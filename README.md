@@ -219,6 +219,10 @@ Gekoppelte Gruppenbedingungen erscheinen als `AND`, nicht als mehrere
 unabhängige Freigaben. Details und ein Integrationsbeispiel stehen in
 [`docs/permission-provider-v1.md`](docs/permission-provider-v1.md).
 
+Die Berechtigungsmatrix registriert auch ihre eigenen sechs Fachrechte über
+diesen Vertrag. Quelle bleibt der vorhandene app-eigene Rechteadapter; seine
+öffentliche Projektion wird im lokalen Matrixaufbau nicht doppelt aufgenommen.
+
 Die oben dokumentierte, versions- und releasegebundene Groupfolders-Quelle ist
 die einzige eng begrenzte Ausnahme von diesem öffentlichen Providerprinzip.
 

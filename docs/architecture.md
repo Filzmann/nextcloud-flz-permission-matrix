@@ -38,6 +38,14 @@ Berechtigungsmatrix.
 
 ## Datenschutz und Rechte
 
+Die sechs app-eigenen Fachrechte werden zusätzlich über den öffentlichen
+V1-`PermissionProvider` registriert. Dieser projiziert ausschließlich den
+bereits vorhandenen `PermissionMatrixAccessAdapter`, einschließlich
+fehlender BR-Identitäten und der kombinierten Admin-/Freigabebedingung.
+Der lokale Matrixaufbau verwendet weiterhin diesen nativen Adapter und
+überspringt seine öffentliche Projektion, damit dieselben Regeln nicht
+doppelt erscheinen. Der Provider führt keine Berechtigungsänderung aus.
+
 Standardscans und Exporte vermeiden Benutzerlisten, Secrets, Dateiinhalte und
 personenbezogene Pfade. Viewer-, Administrations-, Baseline-, Scan- und
 Exportrechte werden serverseitig geprüft. Native Administration allein

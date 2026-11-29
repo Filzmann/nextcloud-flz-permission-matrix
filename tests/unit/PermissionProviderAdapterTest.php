@@ -14,7 +14,7 @@ use OCA\FlzPermissionMatrix\Service\PermissionProviderSourceInterface;
 final class PermissionProviderInventory extends InventoryService {
     public function __construct() {}
     public function groups(): array { return ['ad-team-a', 'ad-team-b', 'other']; }
-    public function enabledAppIds(): array { return ['flzplaner', 'failing_app']; }
+    public function enabledAppIds(): array { return ['flzplaner', 'failing_app', 'flz_permission_matrix', 'empty_inventory']; }
 }
 
 $provider = new class implements PermissionProvider {
@@ -42,9 +42,21 @@ $failing = new class implements PermissionProvider {
     }
     public function collect(): PermissionProviderResult { throw new RuntimeException('private failure detail'); }
 };
-$source = new class($provider, $failing) implements PermissionProviderSourceInterface {
-    public function __construct(private PermissionProvider $provider, private PermissionProvider $failing) {}
-    public function providers(): array { return ['flzplaner' => $this->provider, 'failing_app' => $this->failing]; }
+$own = new class implements PermissionProvider {
+    public function descriptor(): PermissionProviderDescriptor {
+        return new PermissionProviderDescriptor('flz_permission_matrix', 'Berechtigungsmatrix', '1.0', ['permissions']);
+    }
+    public function collect(): PermissionProviderResult { throw new RuntimeException('The local access adapter already projects these rules.'); }
+};
+$empty = new class implements PermissionProvider {
+    public function descriptor(): PermissionProviderDescriptor {
+        return new PermissionProviderDescriptor('empty_inventory', 'Empty inventory', '1.0', ['permissions']);
+    }
+    public function collect(): PermissionProviderResult { return new PermissionProviderResult([]); }
+};
+$source = new class($provider, $failing, $own, $empty) implements PermissionProviderSourceInterface {
+    public function __construct(private PermissionProvider $provider, private PermissionProvider $failing, private PermissionProvider $own, private PermissionProvider $empty) {}
+    public function providers(): array { return ['flzplaner' => $this->provider, 'failing_app' => $this->failing, 'flz_permission_matrix' => $this->own, 'empty_inventory' => $this->empty]; }
     public function registrationFailures(): array { return []; }
     public function hasProvider(string $appId): bool { return in_array($appId, ['flzplaner', 'failing_app'], true); }
 };
@@ -62,5 +74,6 @@ assertContainsText('Nextcloud-Administration UND Aktive zeitlich begrenzte App-A
 assertSameValue('UNKNOWN', $rows[4]->status(), 'A failing provider must produce visible unknown coverage.');
 assertSameValue(['?', '?', '?'], array_values($rows[4]->cells()), 'A failing provider must not synthesize denies or grants.');
 assertSameValue(false, str_contains(implode(' ', $rows[4]->warnings()), 'private failure detail'), 'Provider exceptions must not leak internal details.');
+assertSameValue(false, str_contains(implode(' ', $result->warnings()), 'empty_inventory'), 'An explicitly complete empty permission inventory must not be mislabeled incomplete.');
 
 echo 'Permission provider adapter tests passed' . PHP_EOL;
