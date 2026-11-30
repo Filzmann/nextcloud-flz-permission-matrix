@@ -65,9 +65,9 @@ namespace {
     use OCA\FlzPermissionMatrix\Service\ConfigService;
     use OCA\FlzPermissionMatrix\Service\TemporaryAdminAccessService;
 
-    // $GLOBALS statt plain $request: Der CI-Coverage-Runner lädt Testdateien in Closure-Scope,
-    // daher sieht `global $request` sonst null.
-    $GLOBALS['request'] = new class implements OCP\IRequest {};
+    // Factory statt geteilter Variable: Der CI-Coverage-Runner lädt Testdateien in
+    // Closure-Scope, daher wären top-level-Variablen/`global` dort null.
+    function pageRequest(): OCP\IRequest { return new class implements OCP\IRequest {}; }
 
     function pageConfig(): ConfigService { return new ConfigService(); }
 
@@ -79,9 +79,8 @@ namespace {
     }
 
     function missingGrantResponse(): OCP\AppFramework\Http\TemplateResponse {
-        global $request;
         return (new PageController(
-            $request,
+            pageRequest(),
             new AccessService(false, false),
             new AuditLogService(),
             new TemporaryAdminAccessService(false, true),
@@ -91,7 +90,7 @@ namespace {
 
     $audit = new AuditLogService();
     $ordinaryResponse = (new PageController(
-        $request,
+        pageRequest(),
         new AccessService(false, false),
         $audit,
         new TemporaryAdminAccessService(false, false),
@@ -102,7 +101,7 @@ namespace {
 
     $brConfig = pageConfig();
     $brResponse = (new PageController(
-        $request,
+        pageRequest(),
         new AccessService(true, false, true),
         new AuditLogService(),
         new TemporaryAdminAccessService(false, false),
@@ -115,7 +114,7 @@ namespace {
     $audit = new AuditLogService();
     OCP\Server::$capabilitiesManager = capabilitiesManager(['flz_data_protection' => ['available' => true, 'dpo_configured' => true]]);
     $adminResponse = (new PageController(
-        $request,
+        pageRequest(),
         new AccessService(false, false),
         $audit,
         new TemporaryAdminAccessService(false, true),
@@ -131,7 +130,7 @@ namespace {
     $audit = new AuditLogService();
     $dpoConfig = pageConfig();
     $dpoResponse = (new PageController(
-        $request,
+        pageRequest(),
         new AccessService(true, true, true),
         $audit,
         new TemporaryAdminAccessService(true, false),
@@ -146,7 +145,7 @@ namespace {
     assertSameValue(['page.index'], $audit->actions, 'The DPO matrix entry must use the regular authorized audit action.');
 
     $combinedResponse = (new PageController(
-        $request,
+        pageRequest(),
         new AccessService(false, false),
         new AuditLogService(),
         new TemporaryAdminAccessService(true, true),
