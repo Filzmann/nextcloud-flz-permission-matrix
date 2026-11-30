@@ -3,6 +3,21 @@
 declare(strict_types=1);
 
 namespace OCP { interface IRequest {} }
+namespace OCP\Capabilities {
+    interface ICapabilitiesManager { public function getCapabilities(): array; }
+}
+namespace OCP {
+    final class Server {
+        public static ?\OCP\Capabilities\ICapabilitiesManager $capabilitiesManager = null;
+        public static function get(string $class): mixed {
+            if ($class === \OCP\Capabilities\ICapabilitiesManager::class) {
+                if (self::$capabilitiesManager === null) throw new \RuntimeException('capabilities manager unavailable');
+                return self::$capabilitiesManager;
+            }
+            throw new \RuntimeException('unknown service: ' . $class);
+        }
+    }
+}
 namespace OCP\AppFramework {
     class Controller { public function __construct(string $appId, \OCP\IRequest $request) {} }
     final class Http { public const STATUS_FORBIDDEN = 403; }
@@ -50,13 +65,32 @@ namespace {
     use OCA\FlzPermissionMatrix\Service\ConfigService;
     use OCA\FlzPermissionMatrix\Service\TemporaryAdminAccessService;
 
-    $request = new class implements OCP\IRequest {};
+    // Factory statt geteilter Variable: Der CI-Coverage-Runner lädt Testdateien in
+    // Closure-Scope, daher wären top-level-Variablen/`global` dort null.
+    function pageRequest(): OCP\IRequest { return new class implements OCP\IRequest {}; }
 
     function pageConfig(): ConfigService { return new ConfigService(); }
 
+    function capabilitiesManager(array $caps): OCP\Capabilities\ICapabilitiesManager {
+        return new class($caps) implements OCP\Capabilities\ICapabilitiesManager {
+            public function __construct(private array $caps) {}
+            public function getCapabilities(): array { return $this->caps; }
+        };
+    }
+
+    function missingGrantResponse(): OCP\AppFramework\Http\TemplateResponse {
+        return (new PageController(
+            pageRequest(),
+            new AccessService(false, false),
+            new AuditLogService(),
+            new TemporaryAdminAccessService(false, true),
+            pageConfig(),
+        ))->index();
+    }
+
     $audit = new AuditLogService();
     $ordinaryResponse = (new PageController(
-        $request,
+        pageRequest(),
         new AccessService(false, false),
         $audit,
         new TemporaryAdminAccessService(false, false),
@@ -67,7 +101,7 @@ namespace {
 
     $brConfig = pageConfig();
     $brResponse = (new PageController(
-        $request,
+        pageRequest(),
         new AccessService(true, false, true),
         new AuditLogService(),
         new TemporaryAdminAccessService(false, false),
@@ -78,8 +112,9 @@ namespace {
     assertSameValue(0, $brConfig->reads, 'A BR-only account must not receive administrative configuration data.');
 
     $audit = new AuditLogService();
+    OCP\Server::$capabilitiesManager = capabilitiesManager(['flz_data_protection' => ['available' => true, 'dpo_configured' => true]]);
     $adminResponse = (new PageController(
-        $request,
+        pageRequest(),
         new AccessService(false, false),
         $audit,
         new TemporaryAdminAccessService(false, true),
@@ -95,7 +130,7 @@ namespace {
     $audit = new AuditLogService();
     $dpoConfig = pageConfig();
     $dpoResponse = (new PageController(
-        $request,
+        pageRequest(),
         new AccessService(true, true, true),
         $audit,
         new TemporaryAdminAccessService(true, false),
@@ -110,7 +145,7 @@ namespace {
     assertSameValue(['page.index'], $audit->actions, 'The DPO matrix entry must use the regular authorized audit action.');
 
     $combinedResponse = (new PageController(
-        $request,
+        pageRequest(),
         new AccessService(false, false),
         new AuditLogService(),
         new TemporaryAdminAccessService(true, true),
@@ -118,6 +153,24 @@ namespace {
     ))->index();
     assertSameValue(true, $combinedResponse->params()['showMissingAdminGrant'], 'The combined admin/DPO account should see its missing-grant notice.');
     assertSameValue(true, $combinedResponse->params()['showAdminAccessLink'], 'Only the same combined account should receive the direct control link.');
+
+    // Overlay-Gating: Das Warn-Overlay darf nur erscheinen, wenn flz_data_protection mit bestätigter Datenschutzrolle verfügbar ist.
+    OCP\Server::$capabilitiesManager = capabilitiesManager(['flz_data_protection' => ['available' => true, 'dpo_configured' => true]]);
+    assertSameValue(true, missingGrantResponse()->params()['showMissingAdminGrant'] ?? false, 'Positiv: available+dpo_configured=true und Grant fehlt -> Warnung.');
+
+    OCP\Server::$capabilitiesManager = capabilitiesManager([]);
+    $r = missingGrantResponse();
+    assertSameValue(false, $r->params()['showMissingAdminGrant'] ?? false, 'Negativ: Capability fehlt -> keine Warnung trotz fehlendem Grant.');
+    assertSameValue(403, $r->status(), 'Negativ: Ohne Capability und ohne Grant bleibt der sichere Einstieg verweigert.');
+
+    OCP\Server::$capabilitiesManager = capabilitiesManager(['flz_data_protection' => ['available' => true, 'dpo_configured' => false]]);
+    assertSameValue(false, missingGrantResponse()->params()['showMissingAdminGrant'] ?? false, 'Negativ: dpo_configured=false -> keine Warnung trotz fehlendem Grant.');
+
+    OCP\Server::$capabilitiesManager = capabilitiesManager(['flz_data_protection' => ['available' => false, 'dpo_configured' => true]]);
+    assertSameValue(false, missingGrantResponse()->params()['showMissingAdminGrant'] ?? false, 'Negativ: available=false -> keine Warnung trotz fehlendem Grant.');
+
+    OCP\Server::$capabilitiesManager = null;
+    assertSameValue(false, missingGrantResponse()->params()['showMissingAdminGrant'] ?? false, 'Negativ: Capability-Zugriff wirft -> deny by default, keine Warnung trotz fehlendem Grant.');
 
     echo "Permission Matrix page controller admin access tests passed\n";
 }
