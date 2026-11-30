@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- App-eigenen öffentlichen PermissionProvider aus dem bestehenden
+  Rechteadapter abgeleitet und nativ registriert. Sechs Rechte und ihre
+  Deny-/Partial-Grenzen bleiben erhalten; der lokale Matrixaufbau vermeidet
+  die doppelte Aufnahme dieser Projektion.
+- Vollständige leere Providerinventare werden nicht mehr als unvollständig
+  gewarnt; explizit partielle Ergebnisse bleiben sichtbar unvollständig.
+
 - FR-06: Die private Groupfolders-22.x-Ausnahme (Adapter, Sources, Provider,
   Quellgate-Skript) wurde entfernt; `groupfolders`/`files_groupfolders` sind
   wie andere fremde Apps über den GenericAppAdapter sichtbar `UNSUPPORTED`.

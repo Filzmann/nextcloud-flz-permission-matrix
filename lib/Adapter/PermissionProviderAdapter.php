@@ -32,6 +32,11 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
             $warnings[] = $appId . ': ' . $failure;
         }
         foreach ($this->providers->providers() as $appId => $provider) {
+            // MatrixBuilder already includes the app-owned adapter with its native group projection.
+            if ($appId === 'flz_permission_matrix')
+            {
+                continue;
+            }
             if (!isset($enabled[$appId])) {
                 continue;
             }
@@ -40,7 +45,7 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
                 foreach ($result->rules() as $rule) {
                     $rows[] = $this->row($appId, $rule, $groups, $result->complete(), $result->warnings());
                 }
-                if ($result->rules() === [] || !$result->complete()) {
+                if (!$result->complete()) {
                     $warnings[] = $appId . ': Providerabdeckung ist unvollstaendig.';
                 }
                 $statuses[] = [

@@ -8,6 +8,8 @@ use OCA\FlzPermissionMatrix\Listener\StandaloneNavigationListener;
 use OCA\FlzPermissionMatrix\Privacy\PermissionMatrixPersonalDataProviderListener;
 use OCA\FlzPermissionMatrix\Privacy\PermissionMatrixProcessingMetadataProviderListener;
 use OCA\FlzPermissionMatrix\Privacy\PermissionMatrixRetentionProviderListener;
+use OCA\FlzPermissionMatrix\Permission\OwnPermissionProviderListener;
+use OCA\FlzPermissionMatrix\PublicApi\V1\RegisterPermissionProvidersEvent;
 use OCA\FlzPermissionMatrix\Service\NativeSharingSourceInterface;
 use OCA\FlzPermissionMatrix\Service\NextcloudSharingSource;
 use OCA\FlzPermissionMatrix\Service\NextcloudPermissionProviderSource;
@@ -25,14 +27,18 @@ use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\Navigation\Events\LoadAdditionalEntriesEvent;
 
-class Application extends App implements IBootstrap {
+class Application extends App implements IBootstrap
+{
     public const APP_ID = AppId::VALUE;
 
-    public function __construct(array $urlParams = []) {
+    public function __construct(array $urlParams = [])
+    {
         parent::__construct(self::APP_ID, $urlParams);
     }
 
-    public function register(IRegistrationContext $context): void {
+    public function register(IRegistrationContext $context): void
+    {
+        $context->registerEventListener(RegisterPermissionProvidersEvent::class, OwnPermissionProviderListener::class);
         $context->registerEventListener(LoadAdditionalEntriesEvent::class, StandaloneNavigationListener::class);
         $context->registerEventListener(RegisterPersonalDataProvidersEvent::class, PermissionMatrixPersonalDataProviderListener::class);
         $context->registerEventListener(RegisterProcessingMetadataProvidersEvent::class, PermissionMatrixProcessingMetadataProviderListener::class);
@@ -43,6 +49,7 @@ class Application extends App implements IBootstrap {
         $context->registerServiceAlias(TemporaryAdminAccessRepositoryInterface::class, TemporaryAdminAccessRepository::class);
     }
 
-    public function boot(IBootContext $context): void {
+    public function boot(IBootContext $context): void
+    {
     }
 }
