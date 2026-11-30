@@ -53,7 +53,10 @@ foreach (['canManageAdminAccess','showMissingAdminGrant','showAdminAccessLink','
     if (!str_contains($appTemplate.$page,$contract)) throw new RuntimeException('Sichere Rollenprojektion fehlt: '.$contract);
 }
 if (!str_contains($page,'$canManageAdminAccess && $showMissingAdminGrant')) throw new RuntimeException('Direktlink ist nicht auf dasselbe kombinierte Admin- und Datenschutzkonto begrenzt.');
-if (!str_contains($page,'$showMissingAdminGrant = $this->temporaryAdminAccess->currentAdminNeedsGrant()')) throw new RuntimeException('Der fehlende-Freigabe-Hinweis wird nicht unabhängig von der Datenschutzrolle für das betroffene Administrationskonto projiziert.');
+if (!str_contains($page,'$showMissingAdminGrant = $dpActive && $this->temporaryAdminAccess->currentAdminNeedsGrant()')) throw new RuntimeException('Der fehlende-Freigabe-Hinweis wird nicht nur bei aktiver Datenschutz-App mit bestätigter Datenschutzrolle projiziert.');
+if (!str_contains($page,"\$caps['flz_data_protection'] ?? null")) throw new RuntimeException('Die Capability flz_data_protection fehlt als Gate-Quelle.');
+if (!str_contains($page,"(\$dp['available'] ?? false) === true && (\$dp['dpo_configured'] ?? false) === true")) throw new RuntimeException('available und dpo_configured müssen beide true sein.');
+if (!str_contains($page,'catch (\Throwable $e)')) throw new RuntimeException('Deny-by-default bei Capability-Fehlern fehlt.');
 if (!str_contains($page,'!$showMissingAdminGrant')) throw new RuntimeException('Das betroffene Administrationskonto kann die sichere Eintrittswarnung nicht erreichen.');
 foreach (['Datenschutzbeauftragte'] as $contract) {
     if (!str_contains($appTemplate, $contract)) throw new RuntimeException("Warntext fehlt: {$contract}");

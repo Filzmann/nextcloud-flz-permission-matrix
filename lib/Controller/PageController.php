@@ -32,7 +32,15 @@ class PageController extends Controller {
     public function index(): TemplateResponse {
         $hasMatrixAccess = $this->access->canViewCurrentUser();
         $canManageAdminAccess = $this->temporaryAdminAccess->canManage();
-        $showMissingAdminGrant = $this->temporaryAdminAccess->currentAdminNeedsGrant();
+        $dpActive = false;
+        try {
+            $caps = \OCP\Server::get(\OCP\Capabilities\ICapabilitiesManager::class)->getCapabilities();
+            $dp = $caps['flz_data_protection'] ?? null;
+            $dpActive = is_array($dp) && ($dp['available'] ?? false) === true && ($dp['dpo_configured'] ?? false) === true;
+        } catch (\Throwable $e) {
+            $dpActive = false;
+        }
+        $showMissingAdminGrant = $dpActive && $this->temporaryAdminAccess->currentAdminNeedsGrant();
         if (!$hasMatrixAccess && !$canManageAdminAccess && !$showMissingAdminGrant) {
             $this->auditLog->record('page.index.denied');
             $response = new TemplateResponse(Application::APP_ID, 'denied');
