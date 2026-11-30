@@ -65,7 +65,9 @@ namespace {
     use OCA\FlzPermissionMatrix\Service\ConfigService;
     use OCA\FlzPermissionMatrix\Service\TemporaryAdminAccessService;
 
-    $request = new class implements OCP\IRequest {};
+    // $GLOBALS statt plain $request: Der CI-Coverage-Runner lädt Testdateien in Closure-Scope,
+    // daher sieht `global $request` sonst null.
+    $GLOBALS['request'] = new class implements OCP\IRequest {};
 
     function pageConfig(): ConfigService { return new ConfigService(); }
 
