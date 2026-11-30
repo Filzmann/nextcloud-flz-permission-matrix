@@ -247,6 +247,7 @@ php occ permission-matrix:status
 - Die App veraendert keine Nextcloud-Berechtigungen.
 - Die App schreibt nur in eigene Tabellen mit Prefix `flz_pm_*`.
 - Exporte enthalten standardmaessig keine Dateiinhalte, Passwoerter, Tokens, privaten Schluessel, Benutzerlisten oder personenbezogenen Dateipfade.
+- CSV ist eine passive Tabellenansicht: mögliche Formelpräfixe erhalten ein Apostroph. Für verlustfreie maschinelle Weiterverarbeitung ist JSON vorgesehen.
 - Unbekannte oder nicht unterstuetzte Rechtequellen werden nicht als erlaubt dargestellt.
 - Matrix, Snapshots, Exporte und manuelle Scans sind auf die kanonische
   BR-Mitgliedergruppe, `Datenschutzbeauftragte` sowie Nextcloud-Admins mit

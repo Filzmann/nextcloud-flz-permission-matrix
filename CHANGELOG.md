@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Sicherheitskorrektur: CSV-Exporte neutralisieren Formelpräfixe in
+  Gruppenüberschriften und allen Datenzellen mit einem vorangestellten
+  Apostroph. Das ursprüngliche Snapshot-/JSON-Datum bleibt unverändert; die
+  CSV-Darstellung ist ausdrücklich für die passive Tabellenansicht bestimmt.
+  CSV-Anführungszeichen werden durch Verdopplung codiert; Backslashes bleiben
+  wörtlich, damit fremde Werte keine zusätzlichen Zellen erzeugen.
+
 - App-eigenen öffentlichen PermissionProvider aus dem bestehenden
   Rechteadapter abgeleitet und nativ registriert. Sechs Rechte und ihre
   Deny-/Partial-Grenzen bleiben erhalten; der lokale Matrixaufbau vermeidet

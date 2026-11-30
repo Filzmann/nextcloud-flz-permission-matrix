@@ -101,18 +101,31 @@ class ExportService {
         ];
     }
 
-    private function csv(Snapshot $snapshot): array {
+    private function csv(Snapshot $snapshot): array
+    {
         $handle = fopen('php://temp', 'w+');
         $organization = $this->organizationMetadata($snapshot);
         $header = [
-            'Objekttyp', 'App-ID', 'Objekt/Funktion', 'Berechtigungsart', 'Bedingung',
-            'Technische Quelle', 'Aussagesicherheit', 'Status', ...$snapshot->groups(),
-            'Organisationsstatus', 'Organisationsvertrag', 'Organisationsdefinition', 'Organisationsprüfsumme',
+            'Objekttyp',
+            'App-ID',
+            'Objekt/Funktion',
+            'Berechtigungsart',
+            'Bedingung',
+            'Technische Quelle',
+            'Aussagesicherheit',
+            'Status',
+            ...$snapshot->groups(),
+            'Organisationsstatus',
+            'Organisationsvertrag',
+            'Organisationsdefinition',
+            'Organisationsprüfsumme',
         ];
-        fputcsv($handle, $header);
+        // Backslashes stay literal; CSV quotes are escaped by doubling them.
+        fputcsv($handle, array_map([$this, 'csvText'], $header), ',', '"', '');
 
-        foreach ($snapshot->matrix() as $row) {
-            fputcsv($handle, [
+        foreach ($snapshot->matrix() as $row)
+        {
+            $cells = [
                 $row->objectType(),
                 $row->appId(),
                 $this->exportObjectName($snapshot, $row),
@@ -126,7 +139,8 @@ class ExportService {
                 $organization['contract_version'],
                 $organization['definition_version'],
                 $organization['checksum'],
-            ]);
+            ];
+            fputcsv($handle, array_map([$this, 'csvText'], $cells), ',', '"', '');
         }
 
         rewind($handle);
@@ -138,6 +152,14 @@ class ExportService {
             'filename' => $snapshot->snapshotId() . '.csv',
             'content_type' => 'text/csv; charset=utf-8',
         ];
+    }
+
+    /** CSV quoting alone does not prevent spreadsheet formula interpretation. */
+    private function csvText(string $value): string
+    {
+        return preg_match('/^[\x00-\x20]*[=+\-@]/', $value) === 1
+            ? "'" . $value
+            : $value;
     }
 
     private function markdown(Snapshot $snapshot): array {

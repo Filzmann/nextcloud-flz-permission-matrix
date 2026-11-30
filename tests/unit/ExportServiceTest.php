@@ -171,4 +171,49 @@ try {
     assertSameValue('Exportformat nicht unterstuetzt.', $e->getMessage(), 'Unimplemented formats need a distinct validation error.');
 }
 
-echo 'ExportService tests passed' . PHP_EOL;
+
+// CSV is a spreadsheet presentation; JSON remains the lossless machine format.
+foreach ([
+    '=1+1',
+    '+SUM(1,1)',
+    '-2+3',
+    '@SUM(1,1)',
+    "\t=1+1",
+    "\r=1+1",
+    "\n=1+1",
+    ' =1+1',
+    'Normal group',
+    "'Literal quote",
+    'prefix\\",=1+1,tail',
+    "prefix\\\",=1+1,tail\nsecond line",
+    'prefix,"quoted",tail',
+] as $text)
+{
+    $untrustedSnapshot = new Snapshot(
+        'pm-csv-synthetic',
+        '2026-11-30T00:00:00+00:00',
+        '35.0.0',
+        [$text],
+        [],
+        [new MatrixRow('Policy', 'core', $text, 'Read', 'Read', 'APPROVED', 'synthetic', 'high', [$text => 'X'])],
+    );
+    $csvContent = $service->export($untrustedSnapshot, 'csv')['content'];
+    $stream = fopen('php://temp', 'w+');
+    fwrite($stream, $csvContent);
+    rewind($stream);
+    $csvHeader = fgetcsv($stream, 0, ',', '"', '');
+    $csvRow = fgetcsv($stream, 0, ',', '"', '');
+    assertSameValue(false, fgetcsv($stream, 0, ',', '"', ''), 'CSV content must contain exactly the declared header and data row.');
+    fclose($stream);
+    $dangerous = preg_match('/^[\x00-\x20]*[=+\-@]/', $text) === 1;
+    $expected = $dangerous ? "'" . $text : $text;
+    assertSameValue(13, count($csvHeader), 'CSV quoting must preserve one header cell per declared column.');
+    assertSameValue(13, count($csvRow), 'CSV quoting must preserve one data cell per declared column.');
+    assertSameValue($expected, $csvHeader[8], 'CSV group headers must be passive text without discarding their source value.');
+    assertSameValue($expected, $csvRow[2], 'CSV data cells must be passive text without discarding their source value.');
+    $jsonContent = json_decode($service->export($untrustedSnapshot, 'json')['content'], true, 512, JSON_THROW_ON_ERROR);
+    assertSameValue($text, $jsonContent['groups'][0], 'The JSON export must preserve the original group value.');
+    assertSameValue($text, $jsonContent['matrix'][0]['object'], 'The JSON export must preserve the original object value.');
+}
+
+echo "ExportService tests passed\n";
