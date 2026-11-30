@@ -10,7 +10,7 @@ namespace OCP {
     final class Server {
         public static ?\OCP\Capabilities\ICapabilitiesManager $capabilitiesManager = null;
         public static function get(string $class): mixed {
-            if ($class === \OCP\Capabilities\ICapabilitiesManager::class) {
+            if ($class === '\\OC\\CapabilitiesManager') {
                 if (self::$capabilitiesManager === null) throw new \RuntimeException('capabilities manager unavailable');
                 return self::$capabilitiesManager;
             }
