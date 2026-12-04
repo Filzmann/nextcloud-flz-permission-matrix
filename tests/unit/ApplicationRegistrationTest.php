@@ -18,6 +18,22 @@ namespace OCP {
     interface IDBConnection {}
     interface IGroupManager {}
 }
+namespace OCP\Lock {
+    if (!interface_exists(ILockingProvider::class)) {
+        interface ILockingProvider {
+            public const LOCK_SHARED = 1;
+            public const LOCK_EXCLUSIVE = 2;
+            public function isLocked(string $path, int $type): bool;
+            public function acquireLock(string $path, int $type, ?string $readablePath = null): void;
+            public function releaseLock(string $path, int $type): void;
+            public function changeLock(string $path, int $targetType): void;
+            public function releaseAll(): void;
+        }
+    }
+    if (!class_exists(LockedException::class)) {
+        class LockedException extends \Exception {}
+    }
+}
 
 namespace {
     use OCA\FlzPermissionMatrix\AppInfo\Application;
@@ -111,6 +127,13 @@ namespace {
             return match ($class) {
                 \OCP\IDBConnection::class => new class implements \OCP\IDBConnection {},
                 \OCP\IGroupManager::class => new class implements \OCP\IGroupManager {},
+                \OCP\Lock\ILockingProvider::class => new class implements \OCP\Lock\ILockingProvider {
+                    public function isLocked(string $path, int $type): bool { return false; }
+                    public function acquireLock(string $path, int $type, ?string $readablePath = null): void {}
+                    public function releaseLock(string $path, int $type): void {}
+                    public function changeLock(string $path, int $targetType): void {}
+                    public function releaseAll(): void {}
+                },
                 default => throw new RuntimeException('unknown service: ' . $class),
             };
         }
@@ -121,6 +144,8 @@ namespace {
     assertSameValue(true, $repository instanceof DbTemporaryAdminAccessRepository, 'The repository factory must build the bundled DB repository.');
     $tableProperty = new ReflectionProperty(DbTemporaryAdminAccessRepository::class, 'tableName');
     assertSameValue('flz_pm_admin_access', $tableProperty->getValue($repository), 'The AdminAccess table must stay app-local configured.');
+    $lockingProperty = new ReflectionProperty(DbTemporaryAdminAccessRepository::class, 'locking');
+    assertSameValue(true, $lockingProperty->getValue($repository) instanceof \OCP\Lock\ILockingProvider, 'The repository must be wired with the native locking provider to serialize concurrent grant writes.');
     $policyFactory = $context->services[GroupTemporaryAdminAccessManagerPolicy::class] ?? null;
     assertSameValue(true, is_callable($policyFactory), 'The bundled group policy must be registered as a service factory.');
     $policy = $policyFactory($container);
