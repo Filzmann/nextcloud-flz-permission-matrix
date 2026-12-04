@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCP {
     interface IRequest {
+        public function getParams(): array;
     }
 }
 
@@ -85,6 +86,7 @@ namespace {
     use OCA\FlzPermissionMatrix\Exception\AccessDeniedException;
     use OCA\FlzPermissionMatrix\Model\Snapshot;
     use OCA\FlzPermissionMatrix\Service\AccessService;
+    use OCA\FlzPermissionMatrix\Service\AdminWriteService;
     use OCA\FlzPermissionMatrix\Service\AuditLogService;
     use OCA\FlzPermissionMatrix\Service\BaselineService;
     use OCA\FlzPermissionMatrix\Service\ConfigService;
@@ -95,6 +97,12 @@ namespace {
     use Psr\Log\LoggerInterface;
 
     class ApiAccessTestRequest implements IRequest {
+        public function __construct(private array $params = []) {
+        }
+
+        public function getParams(): array {
+            return $this->params;
+        }
     }
 
     class ApiAccessTestAccess extends AccessService {
@@ -165,11 +173,18 @@ namespace {
     }
 
     class ApiAccessTestBaseline extends BaselineService {
+        public int $setCalls = 0;
+
         public function __construct() {
         }
 
         public function currentBaselineId(): string {
             return '';
+        }
+
+        public function setBaseline(string $snapshotId): Snapshot {
+            $this->setCalls++;
+            return new Snapshot($snapshotId, '2026-10-31T12:00:00+00:00', '34.0.0', [], [], []);
         }
     }
 
@@ -259,6 +274,57 @@ namespace {
         class_exists(\OCA\FlzPermissionMatrix\Controller\ConfigController::class),
         'ConfigController must remain compatible with the protected request property of the Nextcloud base controller.'
     );
+
+    // DP-10 Verwaltungsvertrag V1: Scan und Baseline brauchen ein explizites Opt-in.
+    $optInAccess = new ApiAccessTestAccess();
+    $optInAccess->scanAllowed = true;
+    $optInAccess->manageAllowed = true;
+    $optInSnapshots = new ApiAccessTestSnapshots();
+    $optInScanner = new ApiAccessTestScanner();
+    $optInAudit = new ApiAccessTestAudit();
+    $optInBaseline = new ApiAccessTestBaseline();
+    $buildOptIn = static function (array $params) use ($optInAccess, $optInSnapshots, $optInScanner, $optInAudit, $optInBaseline): ApiController {
+        return new ApiController(
+            new ApiAccessTestRequest($params),
+            $optInAccess,
+            $optInSnapshots,
+            $optInScanner,
+            $optInBaseline,
+            new DiffService(),
+            new ExportService(new ApiAccessTestConfig()),
+            new ApiAccessTestExportMapper(),
+            $optInAudit,
+            new ApiAccessTestLogger(),
+            null,
+            new AdminWriteService()
+        );
+    };
+
+    $scanNoOptIn = $buildOptIn([])->scan();
+    assertSameValue(400, $scanNoOptIn->getStatus(), 'Scan ohne explizites Opt-in muss mit HTTP 400 abgelehnt werden.');
+    assertSameValue(0, $optInScanner->scanCalls, 'Abgelehnter Scan darf den Scanner nicht aufrufen.');
+    assertSameValue(['api.scan.opt_in_missing'], $optInAudit->actions, 'Abgelehntes Scan-Opt-in muss auditiert werden.');
+
+    $scanCoerced = $buildOptIn(['opt_in' => '1'])->scan();
+    assertSameValue(400, $scanCoerced->getStatus(), 'Truthy-koeriertes Opt-in (\'1\') darf nicht akzeptiert werden.');
+    assertSameValue(0, $optInScanner->scanCalls, 'Koeriertes Opt-in darf keinen Scan auslösen.');
+
+    $scanAllowed = $buildOptIn(['opt_in' => 'true'])->scan();
+    assertSameValue(200, $scanAllowed->getStatus(), 'Scan mit explizitem Opt-in muss erlaubt sein.');
+    assertSameValue(1, $optInScanner->scanCalls, 'Erlaubter Scan muss den Scanner genau einmal aufrufen.');
+    assertSameValue('api.scan', $optInAudit->actions[2], 'Erlaubter Scan muss auditiert werden.');
+
+    $baselineNoOptIn = $buildOptIn([])->setBaseline('snap-1');
+    assertSameValue(400, $baselineNoOptIn->getStatus(), 'Baseline ohne Opt-in muss mit HTTP 400 abgelehnt werden.');
+    assertSameValue('api.baseline.set.opt_in_missing', $optInAudit->actions[3], 'Abgelehntes Baseline-Opt-in muss auditiert werden.');
+
+    $baselineAllowed = $buildOptIn(['opt_in' => 'true'])->setBaseline('snap-1');
+    assertSameValue(200, $baselineAllowed->getStatus(), 'Baseline mit explizitem Opt-in muss erlaubt sein.');
+    assertSameValue(1, $optInBaseline->setCalls, 'Erlaubte Baseline muss genau einmal gesetzt werden.');
+    $setCallsBefore = $optInBaseline->setCalls;
+    $baselineCoerced = $buildOptIn(['opt_in' => '0'])->setBaseline('snap-1');
+    assertSameValue(400, $baselineCoerced->getStatus(), 'Falsches Opt-in darf die Baseline nicht ändern.');
+    assertSameValue($setCallsBefore, $optInBaseline->setCalls, 'Abgelehnte Baseline darf nicht persistieren.');
 
     echo 'ApiController access tests passed' . PHP_EOL;
 }

@@ -36,6 +36,25 @@ semantische Zuordnungen. flz_organization bleibt eine optionale Laufzeit-App; ih
 Fehlen verhindert weder Installation noch Scan oder Darstellung der
 Berechtigungsmatrix.
 
+## Owner- und Source-of-Truth-Matrix (DP-10, ADR 0003 Erweiterung 2026-11-27)
+
+Jede Berechtigungsquelle und jede schreibbare Domäne hat genau einen fachlichen Owner;
+die Matrix bleibt read-only Projektion und führt keine zweite Datenwahrheit.
+
+| Domäne / Quelle | Fachlicher Owner | Source of Truth | Rolle der Matrix |
+| --- | --- | --- | --- |
+| Native Nextcloud-Rechte (Files, Shares, Calendar, App-Verfügbarkeit) | Nextcloud-Core bzw. jeweilige Core-App | native Tabellen/OCP-APIs | read-only Projektion via Adapter |
+| App-eigene Fachrechte | Datenschutzbeauftragte (Gruppe) | öffentlicher V1-PermissionProvider | Projektion, keine Änderung |
+| App-Konfiguration (Config) | Datenschutzbeauftragte | app-eigene AppConfig | schreibend über Vertrag V1 (opt-in), Audit mit Alt-/Neuwert |
+| Baseline-Snapshot | Datenschutzbeauftragte | app-eigene Baseline-Tabelle | schreibend über Vertrag V1 (opt-in), Audit |
+| Temporäre Admin-Freigaben | Datenschutzbeauftragte | app-eigene Grant-Tabelle | schreibend über Vertrag V1 (opt-in), Audit |
+| Manueller Scan | BR-Mitglieder (Scan-Recht) + Datenschutzbeauftragte | native Quellen, Snapshot in app-eigener Tabelle | auslösend über Vertrag V1 (opt-in), Audit |
+| Matrix-/Snapshotdaten | fachliche Verantwortung offen (`PRIVACY-DECISION-REQUIRED`) | app-eigene Tabellen | read-only, nie manuell editierbar |
+
+Der versionierte Verwaltungsvertrag V1 (`OCA\FlzPermissionMatrix\PublicApi\V1\AdminWriteContract`,
+`AdminWriteService`) erzwingt pro Domäne ein explizites Opt-in; ohne Opt-in oder ohne
+DPO-Recht ändert sich kein Zustand (HTTP 400 bzw. 403, auditiert).
+
 ## Datenschutz und Rechte
 
 Die sechs app-eigenen Fachrechte werden zusätzlich über den öffentlichen

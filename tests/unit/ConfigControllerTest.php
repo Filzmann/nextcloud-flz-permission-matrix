@@ -81,6 +81,7 @@ namespace {
         public int $saveCalls = 0;
         public array $lastPayload = [];
         public function __construct(private bool $valid) {}
+        public function toArray(): array { return ['retention' => 50, 'strict_mode' => false]; }
         public function save(array $payload): array {
             $this->saveCalls++;
             $this->lastPayload = $payload;

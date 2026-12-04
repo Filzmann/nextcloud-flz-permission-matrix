@@ -9,6 +9,7 @@ if ($hasMatrixAccess) {
 }
 if ($_['can_manage'] ?? false) {
     script('flz_permission_matrix', 'admin');
+    script('flz_permission_matrix', 'manage-overlay');
 }
 style('flz_permission_matrix', 'style');
 ?>
@@ -31,6 +32,7 @@ style('flz_permission_matrix', 'style');
             <?php endif; ?>
             <?php if ($_['can_manage']): ?>
                 <button type="button" id="pm-set-baseline">Baseline</button>
+                <button type="button" id="pm-open-manage" aria-haspopup="dialog" aria-expanded="false" aria-controls="pm-manage-overlay">Verwaltung</button>
             <?php endif; ?>
             <button type="button" data-export="json">JSON</button>
             <button type="button" data-export="csv">CSV</button>
@@ -104,6 +106,40 @@ style('flz_permission_matrix', 'style');
         <?php $config = $_['config']; require __DIR__ . '/settings-form.php'; ?>
     </section>
     <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if ($_['can_manage']): ?>
+    <div id="pm-manage-overlay" class="flz-shared-overlay" hidden>
+        <div class="flz-shared-overlay__panel" role="dialog" aria-modal="true" aria-labelledby="pm-manage-overlay-title">
+            <div class="flz-shared-overlay__head">
+                <h2 id="pm-manage-overlay-title">Verwaltung der Berechtigungsmatrix</h2>
+                <button type="button" id="pm-manage-overlay-close" aria-label="Schließen" title="Schließen">×</button>
+            </div>
+            <div class="flz-shared-overlay__content">
+                <p>Alle schreibenden Aktionen der Matrix sind hier gebündelt. Sie erfordern die Gruppe „Datenschutzbeauftragte“ und ein explizites Opt-in je Aktion; jede Ausführung wird auditiert. Die Matrix selbst bleibt eine read-only Projektion der nativen Berechtigungsquellen.</p>
+                <section class="pm-manage-section" aria-labelledby="pm-manage-scan-h">
+                    <h3 id="pm-manage-scan-h">Scan</h3>
+                    <p>Aktuellen Berechtigungsstand neu einlesen und als Snapshot speichern.</p>
+                    <button type="button" data-manage-action="scan">Scan starten</button>
+                </section>
+                <section class="pm-manage-section" aria-labelledby="pm-manage-baseline-h">
+                    <h3 id="pm-manage-baseline-h">Baseline</h3>
+                    <p>Aktuellen Snapshot als Vergleichs-Beline festlegen.</p>
+                    <button type="button" data-manage-action="baseline">Baseline setzen</button>
+                </section>
+                <section class="pm-manage-section" aria-labelledby="pm-manage-config-h">
+                    <h3 id="pm-manage-config-h">Einstellungen</h3>
+                    <p>Scan-Intervall, Exportformate und Aufbewahrungsfristen konfigurieren.</p>
+                    <button type="button" data-manage-action="settings">Zu den Einstellungen</button>
+                </section>
+                <section class="pm-manage-section" aria-labelledby="pm-manage-grant-h">
+                    <h3 id="pm-manage-grant-h">Admin-Freigaben</h3>
+                    <p>Zeitlich begrenzten fachlichen Admin-Vollzugriff (max. 24 Stunden) erteilen oder widerrufen.</p>
+                    <button type="button" data-manage-action="admin-access" data-open-admin-access>Freigabesteuerung öffnen</button>
+                </section>
+            </div>
+        </div>
+    </div>
     <?php endif; ?>
 
     <?php if (($_['showMissingAdminGrant'] ?? false) || ($_['canManageAdminAccess'] ?? false)): ?>
