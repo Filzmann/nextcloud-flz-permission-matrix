@@ -230,6 +230,8 @@ Der serverseitige `AccessService` trennt BR-Identität, Datenschutzrolle,
 manuelles Scanrecht und Verwaltungsrecht. Weder Navigation noch gespeicherte
 freie Gruppennamen können Rechte erteilen.
 
+**Menü**: Ohne aktive OrgSuite registriert die App ihren eigenen Hauptnavigationseintrag „Berechtigungsmatrix“ (id/app `flz_permission_matrix`, Order 85, Route `flz_permission_matrix.page.index`); bei aktiver OrgSuite entscheidet der öffentliche `SuiteMenuCapability`-Vertrag (verbindliche Fallback-Regel Simon 2026-12-01: eigener Eintrag auch bei `menu_enabled === false` oder wenn `flz_permission_matrix` in `menu_apps.flz` fehlt). Die Consumer-Regel liegt zentral im Kategorie-A-Modul `SuiteNavigation` aus dem app-lokalen Vendor-Bundle `flz_shared` 0.5.0 (`SuiteMenuReader` auf der öffentlichen `OCP\Capabilities\ICapabilitiesManager`-API; korrekte NC-Schnittstelle `OCP\INavigationManager`, `TYPE_APPS === 'link'`); private Nextcloud-APIs werden nicht verwendet. Navigation erteilt keine Rechte.
+
 `occ`-Kommandos:
 
 ```bash

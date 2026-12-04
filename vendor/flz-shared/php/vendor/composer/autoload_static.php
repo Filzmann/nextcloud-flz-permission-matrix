@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitFlzPermissionMatrixFlzShared4b9fb33e96ed4bdf
+class ComposerStaticInitFlzPermissionMatrixFlzSharedaa18abc8d62873a8
 {
     public static $prefixLengthsPsr4 = array (
         'O' => 
@@ -36,14 +36,16 @@ class ComposerStaticInitFlzPermissionMatrixFlzShared4b9fb33e96ed4bdf
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\AppLogger' => __DIR__ . '/../..' . '/src/Service/AppLogger.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\DemoAccountProvisioningService' => __DIR__ . '/../..' . '/src/Service/DemoAccountProvisioningService.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\GroupProvisioningService' => __DIR__ . '/../..' . '/src/Service/GroupProvisioningService.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\StandaloneNavigationListener' => __DIR__ . '/../..' . '/src/SuiteNavigation/StandaloneNavigationListener.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\SuiteMenuReader' => __DIR__ . '/../..' . '/src/SuiteNavigation/SuiteMenuReader.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzShared4b9fb33e96ed4bdf::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzShared4b9fb33e96ed4bdf::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitFlzPermissionMatrixFlzShared4b9fb33e96ed4bdf::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzSharedaa18abc8d62873a8::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzSharedaa18abc8d62873a8::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitFlzPermissionMatrixFlzSharedaa18abc8d62873a8::$classMap;
 
         }, null, ClassLoader::class);
     }

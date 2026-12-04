@@ -28,10 +28,17 @@ use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\App\IAppManager;
+use OCP\Capabilities\ICapabilitiesManager;
 use OCP\IDBConnection;
+use OCP\IL10N;
+use OCP\INavigationManager;
+use OCP\IURLGenerator;
+use OCP\IUserSession;
 use OCP\Lock\ILockingProvider;
 use OCP\IGroupManager;
 use OCP\Navigation\Events\LoadAdditionalEntriesEvent;
+use Throwable;
 
 class Application extends App implements IBootstrap
 {
@@ -46,6 +53,25 @@ class Application extends App implements IBootstrap
     public function register(IRegistrationContext $context): void
     {
         $context->registerEventListener(RegisterPermissionProvidersEvent::class, OwnPermissionProviderListener::class);
+        // Standalone-Navigation konsumiert das zentrale SuiteNavigation-Modul aus
+        // flz_shared 0.5.0 (Vendor-Bundle); der orgsuite-SuiteMenuCapability-Vertrag
+        // wird ausschliesslich ueber die oeffentliche OCP-Capabilities-API gelesen.
+        $context->registerService(StandaloneNavigationListener::class, static function ($c): StandaloneNavigationListener {
+            try {
+                $capabilities = $c->get(ICapabilitiesManager::class);
+            } catch (Throwable) {
+                // Kein aufloesbarer CapabilitiesManager: Listener faellt auf leere Capabilities zurueck.
+                $capabilities = null;
+            }
+            return new StandaloneNavigationListener(
+                $c->get(IUserSession::class),
+                $c->get(IAppManager::class),
+                $c->get(INavigationManager::class),
+                $capabilities,
+                $c->get(IURLGenerator::class),
+                $c->get(IL10N::class),
+            );
+        });
         $context->registerEventListener(LoadAdditionalEntriesEvent::class, StandaloneNavigationListener::class);
         $context->registerEventListener(RegisterPersonalDataProvidersEvent::class, PermissionMatrixPersonalDataProviderListener::class);
         $context->registerEventListener(RegisterProcessingMetadataProvidersEvent::class, PermissionMatrixProcessingMetadataProviderListener::class);

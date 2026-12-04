@@ -14,9 +14,38 @@ namespace OCP\AppFramework\Bootstrap {
         public function registerEventListener(string $event, string $listener): void;
     }
 }
+namespace OCP\EventDispatcher {
+    class Event {}
+    interface IEventListener { public function handle(Event $event): void; }
+}
+namespace OCP\Navigation\Events {
+    class LoadAdditionalEntriesEvent extends \OCP\EventDispatcher\Event {}
+}
 namespace OCP {
     interface IDBConnection {}
     interface IGroupManager {}
+    interface IUser {}
+    interface IUserSession { public function getUser(): ?IUser; }
+    interface IL10N { public function t(string $text, array $parameters = []): string; }
+    interface INavigationManager {
+        public const TYPE_APPS = 'link';
+        public function add(callable $entry): void;
+    }
+    interface IURLGenerator {
+        public function linkToRoute(string $routeName, array $arguments = []): string;
+        public function imagePath(string $appName, string $file): string;
+    }
+}
+namespace OCP\App {
+    interface IAppManager {
+        public function isEnabledForUser(string $appId, ?\OCP\IUser $user = null): bool;
+    }
+}
+namespace OCP\Capabilities {
+    interface ICapabilitiesManager {
+        public function registerCapability(callable $callable): void;
+        public function getCapabilities(): array;
+    }
 }
 namespace OCP\Lock {
     if (!interface_exists(ILockingProvider::class)) {
@@ -37,6 +66,7 @@ namespace OCP\Lock {
 
 namespace {
     use OCA\FlzPermissionMatrix\AppInfo\Application;
+    use OCA\FlzPermissionMatrix\Listener\StandaloneNavigationListener;
     use OCA\FlzPermissionMatrix\Service\NativeSharingSourceInterface;
     use OCA\FlzPermissionMatrix\Service\NextcloudSharingSource;
     use OCA\FlzPermissionMatrix\Service\NextcloudPermissionProviderSource;
@@ -119,6 +149,45 @@ namespace {
         \OCA\FlzPermissionMatrix\Privacy\PermissionMatrixProcessingMetadataProviderListener::class,
         $context->listeners[\OCA\FlzDataProtection\PublicApi\V1\RegisterProcessingMetadataProvidersEvent::class] ?? null,
         'The app must register its optional V1 processing metadata provider lazily.'
+    );
+
+    // Die Standalone-Navigation konsumiert das zentrale SuiteNavigation-Modul aus
+    // flz_shared 0.5.0; die Service-Factory muss auch ohne aufloesbarem
+    // ICapabilitiesManager (Fallback auf leere Capabilities) einen Listener bauen.
+    $container = new class {
+        public function get(string $class): mixed {
+            return match ($class) {
+                \OCP\IDBConnection::class => new class implements \OCP\IDBConnection {},
+                \OCP\IGroupManager::class => new class implements \OCP\IGroupManager {},
+                \OCP\IUserSession::class => new class implements \OCP\IUserSession {
+                    public function getUser(): ?\OCP\IUser { return null; }
+                },
+                \OCP\App\IAppManager::class => new class implements \OCP\App\IAppManager {
+                    public function isEnabledForUser(string $appId, ?\OCP\IUser $user = null): bool { return false; }
+                },
+                \OCP\INavigationManager::class => new class implements \OCP\INavigationManager {
+                    public function add(callable $entry): void {}
+                },
+                \OCP\IURLGenerator::class => new class implements \OCP\IURLGenerator {
+                    public function linkToRoute(string $routeName, array $arguments = []): string { return $routeName; }
+                    public function imagePath(string $appName, string $file): string { return "$appName/$file"; }
+                },
+                \OCP\IL10N::class => new class implements \OCP\IL10N {
+                    public function t(string $text, array $parameters = []): string { return $text; }
+                },
+                \OCP\Capabilities\ICapabilitiesManager::class => throw new \RuntimeException('no capabilities manager'),
+                default => throw new RuntimeException('unknown service: ' . $class),
+            };
+        }
+    };
+    $listenerFactory = $context->services[StandaloneNavigationListener::class] ?? null;
+    assertSameValue(true, is_callable($listenerFactory), 'The standalone navigation listener must be registered as a service factory.');
+    $listener = $listenerFactory($container);
+    assertSameValue(true, $listener instanceof StandaloneNavigationListener, 'The listener factory must build the app-local SuiteNavigation subclass.');
+    assertSameValue(
+        \OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\SuiteNavigation\StandaloneNavigationListener::class,
+        get_parent_class($listener),
+        'The listener must extend the central SuiteNavigation module from the flz_shared 0.5.0 vendor bundle.'
     );
 
     // Die app-lokalen AdminAccess- factories müssen Tabelle und Manager-Gruppe konfigurieren.

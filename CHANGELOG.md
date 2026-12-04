@@ -18,6 +18,7 @@
 
 ## Unreleased
 
+- Migration auf das zentrale Kategorie-A-Modul `SuiteNavigation` aus `flz_shared` 0.5.0 (orgsuite-SuiteMenuCapability-Consumer-Regel Simon 2026-12-01): Vendor-Bundle `vendor/flz-shared` neu gebaut (Lock-Version 0.5.0, inkl. `SuiteNavigation/StandaloneNavigationListener` und `SuiteMenuReader` mit korrekter NC-Schnittstelle `OCP\INavigationManager`, `TYPE_APPS === 'link'`). `lib/Listener/StandaloneNavigationListener.php` ist jetzt eine dünne Subklasse des Vendor-Listeners (app-lokal nur App-ID `flz_permission_matrix`, Suite `flz` und der exakte Navigationseintrag: id/app `flz_permission_matrix`, Order 85, Name „Berechtigungsmatrix“, Route `flz_permission_matrix.page.index`); die DI-Registrierung in `Application.php` übergibt die Parameter inkl. `OCP\Capabilities\ICapabilitiesManager` (mit Fallback auf leere Capabilities) für den Vendor-`SuiteMenuReader`. Ein app-lokaler `SuiteMenuGateway` existierte nicht. Tests auf die Vendor-Klassen umgebogen (`tests/unit/StandaloneNavigationListenerTest.php` mit allen Szenarien inkl. `menu_apps.flz`-Fallback und exaktem Entry-Vergleich); `php tests/run.php` und `node tests/run-js.mjs` grün.
 - App-eigenen öffentlichen PermissionProvider aus dem bestehenden
   Rechteadapter abgeleitet und nativ registriert. Sechs Rechte und ihre
   Deny-/Partial-Grenzen bleiben erhalten; der lokale Matrixaufbau vermeidet
