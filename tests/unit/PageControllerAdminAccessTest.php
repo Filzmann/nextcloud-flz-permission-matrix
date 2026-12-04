@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 namespace OCP { interface IRequest {} }
-namespace OCP\Capabilities {
-    interface ICapabilitiesManager { public function getCapabilities(): array; }
+namespace OC {
+    class CapabilitiesManager { public function getCapabilities(bool $public = false, bool $initialState = false): array { return []; } }
 }
 namespace OCP {
     final class Server {
-        public static ?\OCP\Capabilities\ICapabilitiesManager $capabilitiesManager = null;
+        public static ?\OC\CapabilitiesManager $capabilitiesManager = null;
         public static function get(string $class): mixed {
             if ($class === '\\OC\\CapabilitiesManager') {
                 if (self::$capabilitiesManager === null) throw new \RuntimeException('capabilities manager unavailable');
@@ -74,10 +74,10 @@ namespace {
 
     function pageConfig(): ConfigService { return new ConfigService(); }
 
-    function capabilitiesManager(array $caps): OCP\Capabilities\ICapabilitiesManager {
-        return new class($caps) implements OCP\Capabilities\ICapabilitiesManager {
+    function capabilitiesManager(array $caps): OC\CapabilitiesManager {
+        return new class($caps) extends OC\CapabilitiesManager {
             public function __construct(private array $caps) {}
-            public function getCapabilities(): array { return $this->caps; }
+            public function getCapabilities(bool $public = false, bool $initialState = false): array { return $this->caps; }
         };
     }
 

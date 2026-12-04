@@ -41,10 +41,10 @@ namespace OCP\App {
         public function isEnabledForUser(string $appId, ?\OCP\IUser $user = null): bool;
     }
 }
-namespace OCP\Capabilities {
-    interface ICapabilitiesManager {
-        public function registerCapability(callable $callable): void;
-        public function getCapabilities(): array;
+namespace OC {
+    class CapabilitiesManager {
+        public function registerCapability(callable $callable): void {}
+        public function getCapabilities(bool $public = false, bool $initialState = false): array { return []; }
     }
 }
 namespace OCP\Lock {
@@ -153,7 +153,7 @@ namespace {
 
     // Die Standalone-Navigation konsumiert das zentrale SuiteNavigation-Modul aus
     // flz_shared 0.5.0; die Service-Factory muss auch ohne aufloesbarem
-    // ICapabilitiesManager (Fallback auf leere Capabilities) einen Listener bauen.
+    // CapabilitiesManager (Fallback auf leere Capabilities) einen Listener bauen.
     $container = new class {
         public function get(string $class): mixed {
             return match ($class) {
@@ -175,7 +175,7 @@ namespace {
                 \OCP\IL10N::class => new class implements \OCP\IL10N {
                     public function t(string $text, array $parameters = []): string { return $text; }
                 },
-                \OCP\Capabilities\ICapabilitiesManager::class => throw new \RuntimeException('no capabilities manager'),
+                \OC\CapabilitiesManager::class => throw new \RuntimeException('no capabilities manager'),
                 default => throw new RuntimeException('unknown service: ' . $class),
             };
         }

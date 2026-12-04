@@ -34,17 +34,17 @@ namespace OCP\App {
     }
 }
 
-namespace OCP\Capabilities {
-    interface ICapabilitiesManager {
-        public function registerCapability(callable $callable): void;
-        public function getCapabilities(): array;
+namespace OC {
+    class CapabilitiesManager {
+        public function registerCapability(callable $callable): void {}
+        public function getCapabilities(bool $public = false, bool $initialState = false): array { return []; }
     }
 }
 
 namespace {
     use OCA\FlzPermissionMatrix\Listener\StandaloneNavigationListener;
     use OCP\App\IAppManager;
-    use OCP\Capabilities\ICapabilitiesManager;
+    use OC\CapabilitiesManager;
     use OCP\EventDispatcher\Event;
     use OCP\IL10N;
     use OCP\INavigationManager;
@@ -79,11 +79,11 @@ namespace {
         };
     }
 
-    function createCapabilitiesManager(array $capabilities, bool $throws = false): ICapabilitiesManager {
-        return new class($capabilities, $throws) implements ICapabilitiesManager {
+    function createCapabilitiesManager(array $capabilities, bool $throws = false): CapabilitiesManager {
+        return new class($capabilities, $throws) extends CapabilitiesManager {
             public function __construct(private array $capabilities, private bool $throws) {}
             public function registerCapability(callable $callable): void {}
-            public function getCapabilities(): array {
+            public function getCapabilities(bool $public = false, bool $initialState = false): array {
                 if ($this->throws) { throw new \RuntimeException('capabilities broken'); }
                 return $this->capabilities;
             }

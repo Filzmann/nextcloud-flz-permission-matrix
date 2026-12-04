@@ -8,7 +8,7 @@ use OCA\FlzPermissionMatrix\AppInfo\AppId;
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\SuiteNavigation\StandaloneNavigationListener as SuiteStandaloneNavigationListener;
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\SuiteNavigation\SuiteMenuReader;
 use OCP\App\IAppManager;
-use OCP\Capabilities\ICapabilitiesManager;
+use OC\CapabilitiesManager;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IL10N;
 use OCP\INavigationManager;
@@ -24,8 +24,8 @@ use OCP\Navigation\Events\LoadAdditionalEntriesEvent;
  * nur, wenn orgsuite nicht aktiviert ist, das Suite-Menü deaktiviert ist
  * (menu_enabled === false) oder die eigene App-ID fehlt in menu_apps der
  * eigenen Suite. Der Capability-Vertrag wird ausschließlich über die
- * öffentliche OCP-Capabilities-API (Vendor SuiteMenuReader auf
- * ICapabilitiesManager) gelesen. App-lokal bleiben nur App-ID, Suite und der
+ * DI-registrierten nativen CapabilitiesManager (Vendor SuiteMenuReader auf
+ * OC\CapabilitiesManager; NC 35: keine öffentliche OCP-Reader-Schnittstelle) gelesen. App-lokal bleiben nur App-ID, Suite und der
  * Eintrag selbst. Navigation erteilt keine Rechte; die serverseitige
  * View-Prüfung (AccessService) bleibt alleinige Autorität.
  *
@@ -39,7 +39,7 @@ final class StandaloneNavigationListener extends SuiteStandaloneNavigationListen
         IUserSession $userSession,
         IAppManager $appManager,
         INavigationManager $navigation,
-        ?ICapabilitiesManager $capabilities,
+        ?CapabilitiesManager $capabilitiesManager,
         private IURLGenerator $url,
         private IL10N $l10n,
     ) {
@@ -47,7 +47,7 @@ final class StandaloneNavigationListener extends SuiteStandaloneNavigationListen
             $userSession,
             $appManager,
             $navigation,
-            new SuiteMenuReader($capabilities ?? self::emptyCapabilitiesManager()),
+            new SuiteMenuReader($capabilitiesManager),
             AppId::VALUE,
             self::SUITE,
             fn (): array => [
@@ -67,12 +67,4 @@ final class StandaloneNavigationListener extends SuiteStandaloneNavigationListen
      * SuiteMenuReader null liefert (bisheriges defensives Verhalten bei
      * fehlerhafter Capability: kein eigener Eintrag bei aktiver OrgSuite).
      */
-    private static function emptyCapabilitiesManager(): ICapabilitiesManager {
-        return new class implements ICapabilitiesManager {
-            public function registerCapability(callable $callable): void {}
-            public function getCapabilities(): array {
-                return [];
-            }
-        };
-    }
 }
