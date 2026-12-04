@@ -7,6 +7,8 @@ global.document = {
     }
 };
 
+// gleiches Lade-Reihenfolge wie im Template: shared/ui vor modules/render
+require('../../js/shared/ui.js');
 require('../../js/modules/render.js');
 
 const snapshot = {

@@ -10,6 +10,11 @@ const main = readFileSync(join(root, 'js', 'main.js'), 'utf8');
 const admin = readFileSync(join(root, 'js', 'admin.js'), 'utf8');
 const adminAccess = readFileSync(join(root, 'js', 'admin-access.js'), 'utf8');
 const bundleOverlay = readFileSync(join(root, 'js', 'shared', 'overlay.js'), 'utf8');
+const bundleTabs = readFileSync(join(root, 'js', 'shared', 'tabs.js'), 'utf8');
+const bundleApiClient = readFileSync(join(root, 'js', 'shared', 'api-client.js'), 'utf8');
+const bundleUi = readFileSync(join(root, 'js', 'shared', 'ui.js'), 'utf8');
+const apiModule = readFileSync(join(root, 'js', 'modules', 'api.js'), 'utf8');
+const renderModule = readFileSync(join(root, 'js', 'modules', 'render.js'), 'utf8');
 const style = readFileSync(join(root, 'css', 'style.css'), 'utf8');
 const info = readFileSync(join(root, 'appinfo', 'info.xml'), 'utf8');
 
@@ -44,15 +49,45 @@ assert(settingsForm.includes('name="audit_retention_days"'));
 assert(settingsForm.includes('Keine automatische Löschung'));
 assert(!info.includes('<navigations>'));
 assert(settingsForm.includes('id="pm-admin-notice" class="pm-notice" role="status" aria-live="polite"'));
-assert(main.includes("button.setAttribute('aria-selected', active ? 'true' : 'false')"));
-assert(main.includes("button.setAttribute('tabindex', active ? '0' : '-1')"));
-assert(main.includes("tabs.addEventListener('keydown'"));
+// Tab-Verhalten kommt aus shared.ui.Tabs (Bundle 0.4.0): aria-selected/tabindex-
+// Roving und Panel-Umschaltung sitzen im Bundle, main.js verdrahtet nur noch
+// tablistSelector '.pm-tabs' + onChange (CSS-Klasse .active) + ArrowUp/ArrowDown.
+assert(main.includes('new Tabs({ tablistSelector: \'.pm-tabs\', onChange: syncTabClasses })'));
+assert(main.includes("document.querySelector('.pm-tabs').addEventListener('keydown', handleTabKeydown)"));
+assert(main.includes('tabs.activate(buttons[targetIndex], true)'));
+assert(main.includes('syncTabClasses'));
+assert(!main.includes("querySelectorAll('.pm-tabs [role=\"tab\"]')"), 'main.js darf die Tab-Logik nicht mehr selbst per querySelectorAll verdrahten.');
+assert(!main.includes('function activateTab('), 'activateTab ist in shared.ui.Tabs gewandert.');
+assert(bundleTabs.includes("tab.setAttribute('aria-selected', selected ? 'true' : 'false')"));
+assert(bundleTabs.includes("tab.setAttribute('tabindex', selected ? '0' : '-1')"));
+assert(bundleTabs.includes('panel.hidden = !selected'));
+assert(bundleTabs.includes("this.tablistSelector = options.tablistSelector || '[role=\"tablist\"]'"));
+assert(bundleTabs.includes("event.key === 'ArrowRight'") && bundleTabs.includes("event.key === 'Home'"));
 assert(main.includes("render.byId('pm-reset-filters').addEventListener('click', resetFilters)"));
 assert(main.includes("state.canScan = Boolean(data.can_scan)"));
-assert(main.includes('view.hidden = !active'));
 assert(main.includes("event.target.closest('[data-app-toggle]')"));
 assert(main.includes("event.target.closest('[data-group-focus]')"));
 assert(main.includes("type === 'error' ? 'alert' : 'status'"));
+// Script-Includes: Bundle-Module jeweils vor ihrem Consumer im Template
+assert(template.indexOf("script('flz_permission_matrix', 'shared/api-client')") > -1
+    && template.indexOf("script('flz_permission_matrix', 'shared/api-client')") < template.indexOf("script('flz_permission_matrix', 'modules/api')"));
+assert(template.indexOf("script('flz_permission_matrix', 'shared/ui')") > -1
+    && template.indexOf("script('flz_permission_matrix', 'shared/ui')") < template.indexOf("script('flz_permission_matrix', 'modules/render')"));
+assert(template.indexOf("script('flz_permission_matrix', 'shared/tabs')") > -1
+    && template.indexOf("script('flz_permission_matrix', 'shared/tabs')") < template.indexOf("script('flz_permission_matrix', 'main')"));
+assert(adminTemplate.indexOf("script('flz_permission_matrix', 'shared/api-client')") > -1
+    && adminTemplate.indexOf("script('flz_permission_matrix', 'shared/api-client')") < adminTemplate.indexOf("script('flz_permission_matrix', 'modules/api')"));
+// Transport ueber shared.api.ApiClient, esc() ueber shared.ui.esc
+assert(apiModule.includes('new shared.api.ApiClient({'));
+assert(apiModule.includes("appId: 'flz_permission_matrix'"));
+assert(apiModule.includes('client.request(path'));
+assert(apiModule.includes("'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'"));
+assert(apiModule.includes('data.ok === false'), 'Ok==false-Pruefung bei 200-Antworten bleibt in der Fassade.');
+assert(!apiModule.includes('await fetch('), 'Kein hand-rolled fetch mehr in modules/api.js.');
+assert(bundleApiClient.includes('class ApiClient'));
+assert(renderModule.includes('shared.ui.esc'));
+assert(!renderModule.includes('function esc('), 'Lokale esc()-Kopie in modules/render.js entfernt.');
+assert(bundleUi.includes('function esc(value)'));
 assert(admin.includes("type === 'error' ? 'alert' : 'status'"));
 assert(admin.includes("export_metadata_retention_days: data.get('export_metadata_retention_days') || '180'"));
 assert(admin.includes("audit_retention_days: data.get('audit_retention_days') || '180'"));

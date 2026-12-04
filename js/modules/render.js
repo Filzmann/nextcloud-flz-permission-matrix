@@ -1,15 +1,10 @@
 (function() {
     const translate = (typeof window !== 'undefined' && typeof window.t === 'function') ? window.t : (_app, text, params) => Object.entries(params || {}).reduce((s, [k, v]) => s.split('{' + k + '}').join(String(v)), text)
 
-    function esc(value) {
-        return String(value ?? '').replace(/[&<>"']/g, (char) => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        })[char]);
-    }
+    // HTML-Escaping kommt aus dem app-lokalen flz_shared-Browser-Bundle (shared/ui,
+    // im Template vor diesem Modul geladen); die lokale Kopie entfaellt.
+    const shared = (typeof window !== 'undefined' && window.OCA && window.OCA.FlzPermissionMatrix && window.OCA.FlzPermissionMatrix.Shared) || {};
+    const esc = shared.ui.esc;
 
     function byId(id) {
         return document.getElementById(id);

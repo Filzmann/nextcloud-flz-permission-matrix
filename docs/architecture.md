@@ -127,3 +127,34 @@ Nextcloud-APIs werden nicht verwendet. Die korrekte NC-Schnittstelle ist
 `OCP\INavigationManager` (`TYPE_APPS === 'link'`). Navigation erteilt keine
 Rechte; die serverseitige View-Prüfung (`AccessService`) bleibt alleinige
 Autorität.
+
+## Browser-Bundle (flz_shared)
+
+`js/shared/` ist die committable, app-lokale Kopie des Kategorie-A-Browser-Pakets
+`flz_shared` (Lock: `js/shared/flz-shared.lock.json`, zuletzt 0.4.0 inkl.
+`tabs.js`, `l10n.js`, `pdfjs-loader.js`). Rebuild nach einer neuen
+flz_shared-Version (aus dem flz_shared-Checkout):
+
+```bash
+rm -rf js/shared
+php scripts/build-app-bundle.php --app-id=flz_permission_matrix --app-namespace=FlzPermissionMatrix --component=browser --target=$PWD/js/shared
+```
+
+Das Bundle exponiert `window.OCA.FlzPermissionMatrix.Shared` und wird in den
+Templates per `script()` vor den eigenen Modulen geladen: `shared/api-client`
+vor `modules/api` (index.php und admin.php), `shared/ui` vor `modules/render`,
+`shared/tabs` vor `main.js` (index.php).
+
+Verwendung in den App-Modulen:
+
+- `js/modules/api.js` ist die app-spezifische Endpoint-Fassade; der Transport
+  (URL-Erzeugung, requesttoken, fetch, JSON-Parsing, Fehler) läuft über
+  `shared.api.ApiClient`. Die Fassade behält die `data.ok === false`-Prüfung
+  bei 200-Antworten, sendet `post()` weiterhin form-urlencoded
+  (`URLSearchParams`-Body, Content-Type über `options.headers`) und nutzt die
+  `errorMessage`-Option für die übersetzte Fallback-Meldung.
+- `js/modules/render.js` nutzt `shared.ui.esc` statt einer lokalen Kopie.
+- `js/main.js` nutzt `shared.ui.Tabs` (`tablistSelector: '.pm-tabs'`) für Klick,
+  Pfeiltasten (horizontal via Bundle, ArrowUp/ArrowDown als Tablist-Ergänzung),
+  `aria-selected`/`tabindex`-Roving und Panel-Umschaltung; die CSS-Klasse
+  `.active` wird über `onChange` synchron gehalten.

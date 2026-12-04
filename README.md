@@ -296,6 +296,15 @@ php tests/run.php
 node tests/run-js.mjs
 ```
 
+Das Browser-Bundle `js/shared` (app-lokale Kopie von `flz_shared`, Lock
+`js/shared/flz-shared.lock.json`, zuletzt 0.4.0 inkl. `tabs.js`) ist committable
+und wird per `script()`-Includes vor den eigenen Modulen geladen
+(`shared/api-client` vor `modules/api`, `shared/ui` vor `modules/render`,
+`shared/tabs` vor `main.js`). Transport (`shared.api.ApiClient`), HTML-Escaping
+(`shared.ui.esc`) und Tablist (`shared.ui.Tabs`) kommen aus dem Bundle;
+`tests/js/api-smoke.cjs`, `tests/js/render-smoke.cjs` und
+`tests/js/shared-bundle-runtime-smoke.cjs` prüfen das Zusammenspiel.
+
 Vor jedem Release, der den Groupfolders-Adapter enthält, muss zusätzlich ein
 frischer offizieller `stable34`-Checkout geprüft werden:
 

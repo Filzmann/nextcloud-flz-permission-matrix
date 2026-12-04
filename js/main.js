@@ -4,6 +4,13 @@
     const api = window.PermissionMatrix.api;
     const render = window.PermissionMatrix.render;
 
+    // Tablist-Logik (Klick, Pfeiltasten, aria-selected/tabindex, Panel-Umschaltung)
+    // kommt aus dem app-lokalen flz_shared-Browser-Bundle (shared/tabs, im Template
+    // vor diesem Modul geladen). ArrowUp/ArrowDown ergaenzt der Tablist-Listener hier,
+    // weil shared.ui.Tabs nur ArrowLeft/ArrowRight/Home/End abdeckt.
+    const sharedUi = () => (window.OCA && window.OCA.FlzPermissionMatrix && window.OCA.FlzPermissionMatrix.Shared && window.OCA.FlzPermissionMatrix.Shared.ui) || null;
+    let tabs = null;
+
     function emptyFilters() {
         return {
             app: '',
@@ -52,11 +59,11 @@
     }
 
     function bindEvents() {
-        const tabs = document.querySelector('.pm-tabs');
-        tabs.addEventListener('keydown', handleTabKeydown);
-        document.querySelectorAll('.pm-tabs [role="tab"]').forEach((button) => {
-            button.addEventListener('click', () => activateTab(button.dataset.tab));
-        });
+        const Tabs = sharedUi() && sharedUi().Tabs;
+        if (Tabs) {
+            tabs = new Tabs({ tablistSelector: '.pm-tabs', onChange: syncTabClasses });
+            document.querySelector('.pm-tabs').addEventListener('keydown', handleTabKeydown);
+        }
         document.querySelectorAll('[data-export]').forEach((button) => {
             button.addEventListener('click', () => {
                 window.location.href = api.exportUrl(button.dataset.export, state.snapshot ? state.snapshot.snapshot_id : null);
@@ -93,15 +100,26 @@
     }
 
     function handleTabKeydown(event) {
-        const buttons = Array.from(document.querySelectorAll('.pm-tabs [role="tab"]'));
+        if (!tabs || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+        const buttons = tabs.tabs;
         const current = buttons.indexOf(event.target);
         if (current < 0) return;
         const targetIndex = nextTabIndex(current, event.key, buttons.length);
         if (targetIndex === null) return;
         event.preventDefault();
-        const target = buttons[targetIndex];
-        activateTab(target.dataset.tab);
-        target.focus();
+        tabs.activate(buttons[targetIndex], true);
+    }
+
+    // Hält die CSS-Klasse .active auf Tabs und Panels synchron (aria-selected,
+    // tabindex und panel.hidden setzt shared.ui.Tabs in activate()).
+    function syncTabClasses(activeTab) {
+        if (!tabs) return;
+        tabs.tabs.forEach((button) => {
+            button.classList.toggle('active', button === activeTab);
+        });
+        document.querySelectorAll('.pm-view[role="tabpanel"]').forEach((view) => {
+            view.classList.toggle('active', view.id === `pm-view-${activeTab.dataset.tab}`);
+        });
     }
 
     async function loadState() {
@@ -229,20 +247,6 @@
         const matrix = render.byId('pm-matrix');
         matrix.innerHTML = render.renderMatrix(state.snapshot, state.filters);
         render.bindMatrixScrollTrack(matrix);
-    }
-
-    function activateTab(tab) {
-        document.querySelectorAll('.pm-tabs [role="tab"]').forEach((button) => {
-            const active = button.dataset.tab === tab;
-            button.classList.toggle('active', active);
-            button.setAttribute('aria-selected', active ? 'true' : 'false');
-            button.setAttribute('tabindex', active ? '0' : '-1');
-        });
-        document.querySelectorAll('.pm-view[role="tabpanel"]').forEach((view) => {
-            const active = view.id === `pm-view-${tab}`;
-            view.classList.toggle('active', active);
-            view.hidden = !active;
-        });
     }
 
     window.PermissionMatrix.navigation = { nextTabIndex, emptyFilters };
