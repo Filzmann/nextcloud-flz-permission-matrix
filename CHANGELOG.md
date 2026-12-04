@@ -10,6 +10,10 @@
   `AdminWriteContractRoutesTest` (Routen <-> Domänen, CSRF-Attribut), Scan/Baseline-
   Opt-in-Fälle in `ApiControllerAccessTest`.
 - UI (`js/modules/api.js`) sendet `opt_in` bei allen Schreibaufrufen.
+- Verwaltungs-Overlay (`js/manage-overlay.js`): Button `pm-open-manage` bündelt
+  Scan, Baseline, Einstellungen und Admin-Freigaben in einem zugänglichen
+  Dialog (Shared.ui.Overlay; Fokus, Escape, aria-expanded, Aktions-Weiterleitung;
+  `tests/js/manage-overlay-smoke.cjs`).
 - Owner-/Source-of-Truth-Matrix in `docs/architecture.md` dokumentiert.
 
 ## Unreleased
