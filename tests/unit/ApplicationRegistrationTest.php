@@ -9,22 +9,39 @@ namespace OCP\AppFramework\Bootstrap {
     interface IBootstrap {}
     interface IBootContext {}
     interface IRegistrationContext {
+        public function registerService(string $name, callable $factory): void;
         public function registerServiceAlias(string $alias, string $target): void;
         public function registerEventListener(string $event, string $listener): void;
     }
 }
+namespace OCP {
+    interface IDBConnection {}
+    interface IGroupManager {}
+}
 
 namespace {
     use OCA\FlzPermissionMatrix\AppInfo\Application;
-            use OCA\FlzPermissionMatrix\Service\NativeSharingSourceInterface;
-            use OCA\FlzPermissionMatrix\Service\NextcloudSharingSource;
+    use OCA\FlzPermissionMatrix\Service\NativeSharingSourceInterface;
+    use OCA\FlzPermissionMatrix\Service\NextcloudSharingSource;
     use OCA\FlzPermissionMatrix\Service\NextcloudPermissionProviderSource;
     use OCA\FlzPermissionMatrix\Service\PermissionProviderSourceInterface;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\DbTemporaryAdminAccessRepository;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\GroupTemporaryAdminAccessManagerPolicy;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessChecker;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessManager;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessManagerPolicy;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessRepositoryInterface;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessService;
     use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
     $context = new class implements IRegistrationContext {
+        public array $services = [];
         public array $aliases = [];
         public array $listeners = [];
+
+        public function registerService(string $name, callable $factory): void {
+            $this->services[$name] = $factory;
+        }
 
         public function registerServiceAlias(string $alias, string $target): void {
             $this->aliases[$alias] = $target;
@@ -48,6 +65,26 @@ namespace {
         'The optional V1 permission provider event must be discovered through one cached source.'
     );
     assertSameValue(
+        DbTemporaryAdminAccessRepository::class,
+        $context->aliases[TemporaryAdminAccessRepositoryInterface::class] ?? null,
+        'The AdminAccess repository contract must resolve to the bundled DB repository.'
+    );
+    assertSameValue(
+        GroupTemporaryAdminAccessManagerPolicy::class,
+        $context->aliases[TemporaryAdminAccessManagerPolicy::class] ?? null,
+        'The AdminAccess manager policy contract must resolve to the bundled group policy.'
+    );
+    assertSameValue(
+        TemporaryAdminAccessService::class,
+        $context->aliases[TemporaryAdminAccessChecker::class] ?? null,
+        'The read-only AdminAccess checker must resolve to the bundled service.'
+    );
+    assertSameValue(
+        TemporaryAdminAccessService::class,
+        $context->aliases[TemporaryAdminAccessManager::class] ?? null,
+        'The AdminAccess manager must resolve to the bundled service.'
+    );
+    assertSameValue(
         \OCA\FlzPermissionMatrix\Listener\StandaloneNavigationListener::class,
         $context->listeners[\OCP\Navigation\Events\LoadAdditionalEntriesEvent::class] ?? null,
         'The standalone app must register its own native navigation entry.'
@@ -67,6 +104,29 @@ namespace {
         $context->listeners[\OCA\FlzDataProtection\PublicApi\V1\RegisterProcessingMetadataProvidersEvent::class] ?? null,
         'The app must register its optional V1 processing metadata provider lazily.'
     );
+
+    // Die app-lokalen AdminAccess- factories müssen Tabelle und Manager-Gruppe konfigurieren.
+    $container = new class {
+        public function get(string $class): mixed {
+            return match ($class) {
+                \OCP\IDBConnection::class => new class implements \OCP\IDBConnection {},
+                \OCP\IGroupManager::class => new class implements \OCP\IGroupManager {},
+                default => throw new RuntimeException('unknown service: ' . $class),
+            };
+        }
+    };
+    $repositoryFactory = $context->services[DbTemporaryAdminAccessRepository::class] ?? null;
+    assertSameValue(true, is_callable($repositoryFactory), 'The bundled DB repository must be registered as a service factory.');
+    $repository = $repositoryFactory($container);
+    assertSameValue(true, $repository instanceof DbTemporaryAdminAccessRepository, 'The repository factory must build the bundled DB repository.');
+    $tableProperty = new ReflectionProperty(DbTemporaryAdminAccessRepository::class, 'tableName');
+    assertSameValue('flz_pm_admin_access', $tableProperty->getValue($repository), 'The AdminAccess table must stay app-local configured.');
+    $policyFactory = $context->services[GroupTemporaryAdminAccessManagerPolicy::class] ?? null;
+    assertSameValue(true, is_callable($policyFactory), 'The bundled group policy must be registered as a service factory.');
+    $policy = $policyFactory($container);
+    assertSameValue(true, $policy instanceof GroupTemporaryAdminAccessManagerPolicy, 'The policy factory must build the bundled group policy.');
+    $groupProperty = new ReflectionProperty(GroupTemporaryAdminAccessManagerPolicy::class, 'groupName');
+    assertSameValue('Datenschutzbeauftragte', $groupProperty->getValue($policy), 'The grant manager group must stay Datenschutzbeauftragte.');
 
     echo 'Application registration tests passed' . PHP_EOL;
 }

@@ -109,10 +109,10 @@ class ExportService {
             'Technische Quelle', 'Aussagesicherheit', 'Status', ...$snapshot->groups(),
             'Organisationsstatus', 'Organisationsvertrag', 'Organisationsdefinition', 'Organisationsprüfsumme',
         ];
-        fputcsv($handle, $header);
+        fputcsv($handle, array_map([$this, 'csvCell'], $header));
 
         foreach ($snapshot->matrix() as $row) {
-            fputcsv($handle, [
+            fputcsv($handle, array_map([$this, 'csvCell'], [
                 $row->objectType(),
                 $row->appId(),
                 $this->exportObjectName($snapshot, $row),
@@ -126,7 +126,7 @@ class ExportService {
                 $organization['contract_version'],
                 $organization['definition_version'],
                 $organization['checksum'],
-            ]);
+            ]));
         }
 
         rewind($handle);
@@ -138,6 +138,15 @@ class ExportService {
             'filename' => $snapshot->snapshotId() . '.csv',
             'content_type' => 'text/csv; charset=utf-8',
         ];
+    }
+
+    /** Neutralisiert CSV-Formel-Injection: führendes =, +, -, @, Tab oder CR wird als Text markiert. */
+    private function csvCell(mixed $value): string {
+        $value = (string)$value;
+        if ($value !== '' && strpbrk($value[0], "=+@-\t\r") !== false) {
+            return "'" . $value;
+        }
+        return $value;
     }
 
     private function markdown(Snapshot $snapshot): array {

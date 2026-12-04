@@ -48,10 +48,13 @@ namespace OCA\FlzPermissionMatrix\Service {
         public array $actions = [];
         public function record(string $action): void { $this->actions[] = $action; }
     }
-    class TemporaryAdminAccessService {
+    class TemporaryAdminAccessService implements \OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessManager {
         public function __construct(public bool $manage = false, public bool $missing = false) {}
-        public function canManage(): bool { return $this->manage; }
+        public function canManageGrants(): bool { return $this->manage; }
         public function currentAdminNeedsGrant(): bool { return $this->missing; }
+        public function state(): array { return ['maxDurationMinutes' => 1440, 'history' => []]; }
+        public function activate(string $targetUid, int $durationMinutes): array { return []; }
+        public function revoke(string $targetUid): bool { return true; }
     }
     class ConfigService {
         public int $reads = 0;

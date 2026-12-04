@@ -12,17 +12,11 @@ namespace OCP {
 namespace OCP\AppFramework\Utility {
     interface ITimeFactory extends \Psr\Clock\ClockInterface { public function getTime(): int; public function getDateTime(string $time='now',?\DateTimeZone $timezone=null):\DateTime; public function withTimeZone(\DateTimeZone $timezone):static; public function getTimeZone(?string $timezone=null):\DateTimeZone; }
 }
-namespace OCA\FlzPermissionMatrix\Db {
-    interface TemporaryAdminAccessRepositoryInterface {
-        public function replaceActive(string $targetUid,string $grantedBy,\DateTimeImmutable $startsAt,\DateTimeImmutable $endsAt):array;
-        public function revokeActive(string $targetUid,string $revokedBy,\DateTimeImmutable $revokedAt):bool;
-        public function activeFor(string $targetUid,\DateTimeImmutable $at):?array;
-        public function history():array;
-    }
-}
 namespace {
-    use OCA\FlzPermissionMatrix\Db\TemporaryAdminAccessRepositoryInterface;
-    use OCA\FlzPermissionMatrix\Service\TemporaryAdminAccessService;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\GroupTemporaryAdminAccessManagerPolicy;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessDeniedException;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessRepositoryInterface;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessService;
 
     $actor = new class implements OCP\IUser { public function getUID(): string { return 'privacy-officer'; } };
     $session = new class($actor) implements OCP\IUserSession { public function __construct(public ?OCP\IUser $user) {} public function getUser(): ?OCP\IUser { return $this->user; } };
@@ -52,11 +46,12 @@ namespace {
         public function revokeActive(string $targetUid,string $revokedBy,DateTimeImmutable $revokedAt):bool { foreach($this->rows as &$row)if($row['targetUid']===$targetUid&&$row['revokedAt']===null){$row['revokedAt']=$revokedAt;$row['revokedBy']=$revokedBy;$this->mutations++;return true;}return false; }
         public function activeFor(string $targetUid,DateTimeImmutable $at):?array { foreach(array_reverse($this->rows) as $row)if($row['targetUid']===$targetUid&&$row['revokedAt']===null&&$row['startsAt']<=$at&&$row['endsAt']>$at)return $row;return null; }
         public function history():array { return array_reverse($this->rows); }
+        public function historyForUid(string $uid,int $limit):array { return array_slice($this->history(),0,$limit); }
     };
     $logger = new class implements Psr\Log\LoggerInterface { public array $messages=[];public function emergency(string|Stringable $m,array $c=[]):void{}public function alert(string|Stringable $m,array $c=[]):void{}public function critical(string|Stringable $m,array $c=[]):void{}public function error(string|Stringable $m,array $c=[]):void{$this->messages[]=['error',(string)$m,$c];}public function warning(string|Stringable $m,array $c=[]):void{}public function notice(string|Stringable $m,array $c=[]):void{}public function info(string|Stringable $m,array $c=[]):void{$this->messages[]=['info',(string)$m,$c];}public function debug(string|Stringable $m,array $c=[]):void{}public function log($l,string|Stringable $m,array $c=[]):void{} };
-    $service = new TemporaryAdminAccessService($session,$groups,$repository,$clock,$logger);
+    $service = new TemporaryAdminAccessService($session,$groups,$repository,$clock,$logger,new GroupTemporaryAdminAccessManagerPolicy($groups,'Datenschutzbeauftragte'));
 
-    if (!$service->canManage() || $service->currentAdminNeedsGrant()) throw new RuntimeException('Datenschutzbeauftragte ohne Adminstatus müssen die Freigaben verwalten können.');
+    if (!$service->canManageGrants() || $service->currentAdminNeedsGrant()) throw new RuntimeException('Datenschutzbeauftragte ohne Adminstatus müssen die Freigaben verwalten können.');
     if ($service->state()['history'] !== []) throw new RuntimeException('Datenschutzbeauftragte müssen die Historie lesen können.');
     try { $service->activate('admin-target',1441); throw new RuntimeException('Mehr als 24 Stunden wurden akzeptiert.'); } catch (InvalidArgumentException) {}
     try { $service->activate('ordinary',60); throw new RuntimeException('Ein manipuliertes Nicht-Admin-Ziel wurde akzeptiert.'); } catch (InvalidArgumentException $error) { if ($error->getMessage()==='Ein manipuliertes Nicht-Admin-Ziel wurde akzeptiert.') throw $error; }
@@ -72,7 +67,7 @@ namespace {
     $groups->admins=['admin-operator','admin-target'];
     $groups->privacyOfficers=[];
     $before=$repository->mutations;
-    try { $service->revoke('admin-target'); throw new RuntimeException('Nach Rollenverlust durfte widerrufen werden.'); } catch (RuntimeException $error) { if ($error->getMessage()==='Nach Rollenverlust durfte widerrufen werden.') throw $error; }
+    try { $service->revoke('admin-target'); throw new RuntimeException('Nach Rollenverlust durfte widerrufen werden.'); } catch (TemporaryAdminAccessDeniedException) {}
     if ($repository->mutations!==$before) throw new RuntimeException('Rollenverlust muss ohne Mutation verweigern.');
     $groups->privacyOfficers=['privacy-officer'];
     if (!$service->revoke('admin-target')||$service->hasActiveGrant('admin-target')) throw new RuntimeException('Widerruf muss den aktiven Zeitraum beenden.');
@@ -81,15 +76,14 @@ namespace {
     foreach (['admin-operator','ordinary'] as $deniedUid) {
         $session->user=new class($deniedUid) implements OCP\IUser { public function __construct(private string $uid){} public function getUID():string{return $this->uid;} };
         $before=$repository->mutations;
-        if ($service->canManage()) throw new RuntimeException('Native Administration oder gewöhnliches Konto darf keine Freigaben verwalten.');
+        if ($service->canManageGrants()) throw new RuntimeException('Native Administration oder gewöhnliches Konto darf keine Freigaben verwalten.');
         foreach (['state','activate','revoke'] as $operation) {
             try {
                 if ($operation==='state') $service->state();
                 elseif ($operation==='activate') $service->activate('admin-target',60);
                 else $service->revoke('admin-target');
                 throw new RuntimeException('Unberechtigter Zugriff wurde akzeptiert: '.$operation);
-            } catch (RuntimeException $error) {
-                if (str_starts_with($error->getMessage(),'Unberechtigter Zugriff wurde akzeptiert:')) throw $error;
+            } catch (TemporaryAdminAccessDeniedException) {
             }
         }
         if ($repository->mutations!==$before) throw new RuntimeException('Abgewiesene Aktionen dürfen nichts persistieren.');
@@ -98,8 +92,7 @@ namespace {
     $session->user=new class implements OCP\IUser { public function getUID():string{return 'admin-operator';} };
     if (!$service->currentAdminNeedsGrant()) throw new RuntimeException('Ein aktueller Admin ohne Freigabe benötigt den sicheren Hinweis.');
     $groups->privacyOfficers=['privacy-officer','admin-operator'];
-    if (!$service->canManage() || !$service->currentAdminNeedsGrant()) throw new RuntimeException('Nur dasselbe kombinierte Admin-/Datenschutzkonto darf Link und Hinweis erhalten.');
+    if (!$service->canManageGrants() || !$service->currentAdminNeedsGrant()) throw new RuntimeException('Nur dasselbe kombinierte Admin-/Datenschutzkonto darf Link und Hinweis erhalten.');
 
     echo "Permission Matrix temporary admin access service tests passed\n";
 }
-

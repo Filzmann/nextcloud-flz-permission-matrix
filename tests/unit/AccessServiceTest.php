@@ -16,13 +16,11 @@ namespace OCP {
         public function isInGroup(string $uid, string $groupId): bool;
     }
 }
-namespace OCA\FlzPermissionMatrix\Service { interface TemporaryAdminAccessChecker { public function hasActiveGrant(string $uid): bool; } }
-
 namespace {
     use OCA\FlzPermissionMatrix\Exception\AccessDeniedException;
     use OCA\FlzPermissionMatrix\Service\AccessService;
     use OCA\FlzPermissionMatrix\Service\BrMembershipService;
-    use OCA\FlzPermissionMatrix\Service\TemporaryAdminAccessChecker;
+    use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessChecker;
     use OCP\IGroupManager;
     use OCP\IUser;
     use OCP\IUserSession;

@@ -129,7 +129,7 @@ final class PermissionMatrixAccessAdapter implements PermissionAdapterInterface 
             'Ausschließlich Datenschutzbeauftragte erteilen, lesen und widerrufen Freigaben',
             'Administrieren',
             $hasPrivacyOfficer ? 'NEW' : 'UNKNOWN',
-            'flz_permission_matrix:TemporaryAdminAccessService::canManage',
+            'flz_permission_matrix:TemporaryAdminAccessService::canManageGrants',
             $hasPrivacyOfficer ? 'high' : 'low',
             $cells,
             $hasPrivacyOfficer ? [] : ['Die kanonische Gruppe Datenschutzbeauftragte fehlt.'],
@@ -138,7 +138,7 @@ final class PermissionMatrixAccessAdapter implements PermissionAdapterInterface 
                 'allow',
                 'app:flz_permission_matrix',
                 AccessCondition::group(self::PRIVACY_OFFICER_GROUP),
-                'flz_permission_matrix:TemporaryAdminAccessService::canManage',
+                'flz_permission_matrix:TemporaryAdminAccessService::canManageGrants',
                 $hasPrivacyOfficer ? 'high' : 'low',
             )],
         );

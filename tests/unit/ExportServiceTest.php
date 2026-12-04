@@ -150,6 +150,31 @@ assertSameValue(false, str_contains($json['content'], '/Removed/Folder'), 'JSON 
 assertSameValue(false, str_contains($md['content'], '/Removed/Folder'), 'Markdown must also redact paths that occur only in a removed baseline diff.');
 assertContainsText('[Pfad redigiert 2]', $json['content'], 'Removed path-only diffs should receive a neutral export-local alias.');
 
+// CSV-Formel-Injection: Zellwerte mit =,+,-,@,Tab,CR duerfen nicht als Formel interpretierbar exportiert werden.
+$evilSnapshot = new Snapshot(
+    'pm-evil',
+    '2026-07-05T12:00:00+00:00',
+    '34.0.0',
+    ['=HYPERLINK("https://evil.example","x")', "@SUM(1+1)", "+cmd|' /C calc'!A0", '-2+3'],
+    [['app_id' => 'files', 'display_name' => 'Dateien', 'version' => '1.0', 'source' => 'shipped', 'restricted' => false, 'groups' => []]],
+    [
+        new MatrixRow('App', 'files', '=HYPERLINK("https://evil.example","x")', 'App-Nutzung', 'App-Verfuegbarkeit', 'APPROVED', 'core-app-config', 'high', [
+            '=HYPERLINK("https://evil.example","x")' => 'X',
+            "@SUM(1+1)" => 'R',
+            "+cmd|' /C calc'!A0" => 'W',
+            '-2+3' => '-',
+        ]),
+    ],
+    [], [], [], [], []
+);
+$evilCsv = $service->export($evilSnapshot, 'csv');
+assertContainsText("'=HYPERLINK", $evilCsv['content'], 'CSV cells starting with = must be neutralized with a text marker.');
+assertContainsText("'@SUM", $evilCsv['content'], 'CSV cells starting with @ must be neutralized.');
+assertContainsText("'+cmd", $evilCsv['content'], 'CSV cells starting with + must be neutralized.');
+assertSameValue(false, (bool)preg_match('/^["\']?[-+@=]/m', $evilCsv['content']), 'No CSV line may start with a formula prefix.');
+$normalCsv = $service->export($snapshot, 'csv');
+assertContainsText('Dateien', $normalCsv['content'], 'Ordinary cell values must stay unchanged.');
+
 $unredactedService = new ExportService(new ExportTestConfig(['json'], false));
 assertContainsText('/Personal/Akte', $unredactedService->export($snapshot, 'json')['content'], 'An explicit administrative opt-out should retain paths in the protected export.');
 assertContainsText('/Removed/Folder', $unredactedService->export($snapshot, 'json')['content'], 'An explicit opt-out should also retain path-only diff details.');

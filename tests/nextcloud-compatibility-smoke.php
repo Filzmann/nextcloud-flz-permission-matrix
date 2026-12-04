@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use OCA\FlzPermissionMatrix\Service\OrganizationSnapshotService;
-use OCA\FlzPermissionMatrix\Service\TemporaryAdminAccessService;
+use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessService;
 
 return [
     'providerRegistrations' => [
