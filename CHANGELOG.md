@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased – DP-10 Verwaltungsvertrag V1 (04.12.2026)
+
+- `AdminWriteService` + `PublicApi\V1\AdminWriteContract` V1: versionierter opt-in
+  Verwaltungsvertrag für die Domänen config, baseline, scan, admin_grant; explizites
+  Opt-in (bool true / 'true', keine truthy-Koercion), HTTP 400 ohne Opt-in ohne
+  Zustandsänderung, CSRF unberührt, Audit mit Domäne und Alt-/Neuwert (Config).
+- Contract-Tests: `AdminWriteContractTest` (Allow/Deny/Manipulation/Lifecycle),
+  `AdminWriteContractRoutesTest` (Routen <-> Domänen, CSRF-Attribut), Scan/Baseline-
+  Opt-in-Fälle in `ApiControllerAccessTest`.
+- UI (`js/modules/api.js`) sendet `opt_in` bei allen Schreibaufrufen.
+- Owner-/Source-of-Truth-Matrix in `docs/architecture.md` dokumentiert.
+
 ## Unreleased
 
 - App-eigenen öffentlichen PermissionProvider aus dem bestehenden

@@ -11,7 +11,9 @@ use OCA\FlzPermissionMatrix\Db\ExportMapper;
 use OCA\FlzPermissionMatrix\Db\SnapshotMapper;
 use OCA\FlzPermissionMatrix\Exception\AccessDeniedException;
 use OCA\FlzPermissionMatrix\Exception\ExportFormatNotAllowedException;
+use OCA\FlzPermissionMatrix\Exception\OptInMissingException;
 use OCA\FlzPermissionMatrix\Service\AccessService;
+use OCA\FlzPermissionMatrix\Service\AdminWriteService;
 use OCA\FlzPermissionMatrix\Service\AuditLogService;
 use OCA\FlzPermissionMatrix\Service\BaselineService;
 use OCA\FlzPermissionMatrix\Service\DiffService;
@@ -51,6 +53,7 @@ class ApiController extends Controller {
         private AuditLogService $auditLog,
         private LoggerInterface $logger,
         private ?IL10N $l10n = null,
+        private ?AdminWriteService $adminWrite = null,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -82,6 +85,7 @@ class ApiController extends Controller {
     #[NoAdminRequired]
     public function scan(): DataResponse {
         return $this->respondScan('api.scan', function(): array {
+            $this->adminWrite?->assertOptIn('scan', $this->request->getParams()['opt_in'] ?? null);
             $snapshot = $this->scanner->scan($this->access->currentUserId());
             $this->auditLog->record('api.scan', false, $snapshot->snapshotId());
 
@@ -109,6 +113,7 @@ class ApiController extends Controller {
     #[NoAdminRequired]
     public function setBaseline(string $snapshotId): DataResponse {
         return $this->respondManage('api.baseline.set', function() use ($snapshotId): array {
+            $this->adminWrite?->assertOptIn('baseline', $this->request->getParams()['opt_in'] ?? null);
             $snapshot = $this->baseline->setBaseline($snapshotId);
             $this->auditLog->record('api.baseline.set', false, $snapshotId);
 
@@ -190,6 +195,9 @@ class ApiController extends Controller {
         } catch (DomainException $e) {
             $this->auditLog->record($action . '.not_found');
             return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_NOT_FOUND);
+        } catch (OptInMissingException $e) {
+            $this->auditLog->record($action . '.opt_in_missing');
+            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
         } catch (\Throwable $e) {
             $this->auditLog->record($action . '.failed');
             $this->logger->error('API der Berechtigungsmatrix fehlgeschlagen', ['app' => Application::APP_ID, 'exception' => $e]);
@@ -209,6 +217,9 @@ class ApiController extends Controller {
         } catch (DomainException $e) {
             $this->auditLog->record($action . '.not_found');
             return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_NOT_FOUND);
+        } catch (OptInMissingException $e) {
+            $this->auditLog->record($action . '.opt_in_missing');
+            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
         } catch (\Throwable $e) {
             $this->auditLog->record($action . '.failed');
             $this->logger->error('API der Berechtigungsmatrix fehlgeschlagen', ['app' => Application::APP_ID, 'exception' => $e]);
@@ -225,6 +236,9 @@ class ApiController extends Controller {
         } catch (AccessDeniedException $e) {
             $this->auditLog->record($action . '.denied');
             return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_FORBIDDEN);
+        } catch (OptInMissingException $e) {
+            $this->auditLog->record($action . '.opt_in_missing');
+            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
         } catch (\Throwable $e) {
             $this->auditLog->record($action . '.failed');
             $this->logger->error('Scan der Berechtigungsmatrix fehlgeschlagen', ['app' => Application::APP_ID, 'exception' => $e]);

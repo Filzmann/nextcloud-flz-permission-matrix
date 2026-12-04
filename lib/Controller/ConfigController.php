@@ -7,7 +7,9 @@ namespace OCA\FlzPermissionMatrix\Controller;
 use OCA\FlzPermissionMatrix\AppInfo\Application;
 use OCA\FlzPermissionMatrix\Exception\AccessDeniedException;
 use OCA\FlzPermissionMatrix\Exception\ConfigValidationException;
+use OCA\FlzPermissionMatrix\Exception\OptInMissingException;
 use OCA\FlzPermissionMatrix\Service\AccessService;
+use OCA\FlzPermissionMatrix\Service\AdminWriteService;
 use OCA\FlzPermissionMatrix\Service\AuditLogService;
 use OCA\FlzPermissionMatrix\Service\ConfigService;
 use OCP\AppFramework\Controller;
@@ -27,6 +29,7 @@ class ConfigController extends Controller {
         private AuditLogService $auditLog,
         private LoggerInterface $logger,
         private ?IL10N $l10n = null,
+        private ?AdminWriteService $adminWrite = null,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -53,6 +56,7 @@ class ConfigController extends Controller {
     #[NoAdminRequired]
     public function save(): DataResponse {
         return $this->respond('api.config.save', function(): array {
+            $this->adminWrite?->assertOptIn('config', $this->request->getParams()['opt_in'] ?? null);
             $payload = array_intersect_key($this->request->getParams(), array_flip([
                 'scan_interval',
                 'strict_mode',
@@ -64,8 +68,9 @@ class ConfigController extends Controller {
                 'export_metadata_retention_days',
                 'audit_retention_days',
             ]));
+            $before = $this->config->toArray();
             $config = $this->config->save($payload);
-            $this->auditLog->record('api.config.save');
+            $this->auditLog->record('api.config.save', false, null, $this->adminWrite?->changeDetails('config', $before, $config) ?? []);
 
             return [
                 'ok' => true,
@@ -84,6 +89,9 @@ class ConfigController extends Controller {
             return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_FORBIDDEN);
         } catch (ConfigValidationException $e) {
             $this->auditLog->record($action . '.rejected');
+            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
+        } catch (OptInMissingException $e) {
+            $this->auditLog->record($action . '.opt_in_missing');
             return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
         } catch (\Throwable $e) {
             $this->auditLog->record($action . '.failed');

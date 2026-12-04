@@ -8,6 +8,7 @@ use DateTimeInterface;
 use InvalidArgumentException;
 use OCA\FlzPermissionMatrix\AppInfo\AppId;
 use OCA\FlzPermissionMatrix\Service\TemporaryAdminAccessDeniedException;
+use OCA\FlzPermissionMatrix\Service\AdminWriteService;
 use OCA\FlzPermissionMatrix\Service\TemporaryAdminAccessService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -21,7 +22,7 @@ use Throwable;
 
 /** Dünne Admin-API für app-lokale, zeitbegrenzte Vollzugriffszeiträume. */
 final class TemporaryAdminAccessController extends Controller {
-    public function __construct(IRequest $request, private TemporaryAdminAccessService $service, private LoggerInterface $logger, private ?IL10N $l10n = null) {
+    public function __construct(IRequest $request, private TemporaryAdminAccessService $service, private LoggerInterface $logger, private ?IL10N $l10n = null, private ?AdminWriteService $adminWrite = null) {
         parent::__construct(AppId::VALUE, $request);
     }
 
@@ -48,6 +49,7 @@ final class TemporaryAdminAccessController extends Controller {
     #[NoAdminRequired]
     public function activate(string $targetUid, int $durationMinutes): JSONResponse {
         try {
+            $this->adminWrite?->assertOptIn('admin_grant', $this->request->getParams()['opt_in'] ?? null);
             return new JSONResponse(['grant' => $this->serializeGrant($this->service->activate($targetUid, $durationMinutes))]);
         } catch (InvalidArgumentException $error) {
             return new JSONResponse(['message' => $this->t($error->getMessage())], Http::STATUS_BAD_REQUEST);
@@ -61,6 +63,7 @@ final class TemporaryAdminAccessController extends Controller {
     #[NoAdminRequired]
     public function revoke(string $targetUid): JSONResponse {
         try {
+            $this->adminWrite?->assertOptIn('admin_grant', $this->request->getParams()['opt_in'] ?? null);
             return new JSONResponse(['revoked' => $this->service->revoke($targetUid)]);
         } catch (InvalidArgumentException $error) {
             return new JSONResponse(['message' => $this->t($error->getMessage())], Http::STATUS_BAD_REQUEST);
