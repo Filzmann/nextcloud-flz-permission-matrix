@@ -36,6 +36,16 @@ semantische Zuordnungen. flz_organization bleibt eine optionale Laufzeit-App; ih
 Fehlen verhindert weder Installation noch Scan oder Darstellung der
 Berechtigungsmatrix.
 
+## Sprache der Snapshotdaten
+
+Snapshots speichern deutsche Quelltexte, damit Anzeige und Exporte locale-unabhängig
+reproduzierbar sind. App-Anzeigenamen löst `InventoryService` deterministisch über die
+`de`-L10N der jeweiligen App auf. Provider-Klartexte hängen vom Scan-Locale ab: Die
+Instanz muss `default_language => 'de'` setzen (DDEV: `occ config:system:set
+default_language --value=de`), damit CLI- und Hintergrund-Scans die Provider-`t()`-Texte
+nicht ins Englische auflösen. Maschinenwerte (Status, Effekt, Scope-IDs, Permission-Keys)
+bleiben sprachneutral; die UI beschriftet sie über `displayLabel()` deutsch.
+
 ## Owner- und Source-of-Truth-Matrix (DP-10, ADR 0003 Erweiterung 2026-11-27)
 
 Jede Berechtigungsquelle und jede schreibbare Domäne hat genau einen fachlichen Owner;

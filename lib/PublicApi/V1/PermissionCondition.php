@@ -12,7 +12,7 @@ final class PermissionCondition {
         private ?string $groupId = null,
         private array $children = [],
     ) {
-        if (!in_array($operator, ['group', 'all', 'any', 'self', 'authenticated', 'nextcloud-admin', 'app-admin-grant'], true)) {
+        if (!in_array($operator, ['group', 'all', 'any', 'self', 'authenticated', 'nextcloud-admin', 'app-admin-grant', 'object-invite'], true)) {
             throw new InvalidArgumentException('Ungültiger Berechtigungsbedingungs-Operator.');
         }
         if ($operator === 'group' && ($groupId === null || trim($groupId) === '')) {
@@ -35,6 +35,7 @@ final class PermissionCondition {
     public static function authenticated(): self { return new self('authenticated'); }
     public static function nextcloudAdmin(): self { return new self('nextcloud-admin'); }
     public static function temporaryAppAdminGrant(): self { return new self('app-admin-grant'); }
+    public static function objectInvite(): self { return new self('object-invite'); }
 
     public function operator(): string { return $this->operator; }
     public function groupId(): ?string { return $this->groupId; }

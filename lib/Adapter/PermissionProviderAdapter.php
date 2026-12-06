@@ -67,10 +67,12 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
     }
 
     private function row(string $appId, PermissionRule $rule, array $groups, bool $complete, array $providerWarnings): MatrixRow {
-        $cells = array_fill_keys($groups, 'n/a');
+        // Grundbelegung '-' = kein Gruppenrecht. Nur rein gruppenbezogene Bedingungen
+        // projizieren auf X/AND/deny; Akteursbedingungen (self, authenticated, Admin)
+        // sind keine Gruppenrechte und bleiben '-', damit eigene Apps keine k.A.-Zellen leave.
+        $cells = array_fill_keys($groups, '-');
         $projection = $this->groupProjection($rule->condition());
         if ($projection !== null) {
-            $cells = array_fill_keys($groups, '-');
             foreach ($projection['groups'] as $groupId) {
                 if (array_key_exists($groupId, $cells)) {
                     $cells[$groupId] = $rule->effect() === 'deny' ? 'deny' : $projection['value'];
@@ -105,6 +107,7 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
             'authenticated' => AccessCondition::authenticated(),
             'nextcloud-admin' => AccessCondition::nextcloudAdmin(),
             'app-admin-grant' => AccessCondition::temporaryAppAdminGrant(),
+            'object-invite' => AccessCondition::objectInvite(),
         };
     }
 

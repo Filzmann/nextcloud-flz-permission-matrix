@@ -247,6 +247,7 @@
         const matrix = render.byId('pm-matrix');
         matrix.innerHTML = render.renderMatrix(state.snapshot, state.filters);
         render.bindMatrixScrollTrack(matrix);
+        render.bindStickyMatrixHeader(matrix);
     }
 
     window.PermissionMatrix.navigation = { nextTabIndex, emptyFilters };

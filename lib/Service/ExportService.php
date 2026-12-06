@@ -168,7 +168,7 @@ class ExportService {
             '',
             '## Legende',
             '',
-            'X = App oder Funktion nutzbar / sichtbar; AND = markierte Gruppenbedingungen muessen gemeinsam erfuellt sein; R = Lesen; W = Schreiben / Bearbeiten; C = Erstellen / Hochladen; D = Loeschen; S = Teilen / Freigeben; A = Administrieren / Verwalten; - = kein Recht; ? = technisch nicht eindeutig auslesbar; UNSUPPORTED = App oder Berechtigungsmodell noch nicht unterstuetzt; NOT_APPROVED = nicht in der Positivliste freigegeben; n/a = nicht anwendbar.',
+            'X = Gruppenrecht vorhanden (Kreuz); - = kein Gruppenrecht (kein Kreuz); AND = markierte Gruppenbedingungen müssen gemeinsam erfüllt sein; allow = erlaubt, deny = verweigert (explizite Richtlinienwirkung); R = Lesen; W = Schreiben / Bearbeiten; C = Erstellen / Hochladen; D = Löschen; S = Teilen / Freigeben; A = Administrieren / Verwalten; n/a (k. A.) = Zeile fachlich nicht auf Gruppen anwendbar, z. B. Datenschutzgrenze Dateiinhalte; ? = technisch nicht eindeutig auslesbar; UNSUPPORTED = App oder Berechtigungsmodell noch nicht unterstützt; NOT_APPROVED = nicht in der Positivliste freigegeben.',
             '',
             '## Zusammenfassung',
             '',

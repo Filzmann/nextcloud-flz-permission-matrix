@@ -82,7 +82,7 @@ class DiffService {
 
         foreach ($baseline->matrix() as $baseRow) {
             if (!isset($currentRows[$baseRow->key()])) {
-                $diffs[] = $this->rowDiff($baseRow, $baseRow->objectType() === 'App' ? 'DISABLED_APP' : 'PERMISSION_REMOVED', 'info', 'present', 'removed');
+                $diffs[] = $this->rowDiff($baseRow, $baseRow->objectType() === 'App' ? 'DISABLED_APP' : 'PERMISSION_REMOVED', 'info', 'vorhanden', 'entfernt');
             }
         }
 
@@ -139,8 +139,24 @@ class DiffService {
             'object_type' => $row->objectType(),
             'app_id' => $row->appId(),
             'object' => $row->objectName(),
-            'message' => $row->objectType() . ' ' . $row->appId() . ' / ' . $row->objectName() . ': ' . $type,
+            'message' => $row->objectType() . ' ' . $row->appId() . ' / ' . $row->objectName() . ': ' . $this->typeLabel($type),
         ];
+    }
+
+    /**
+     * Zweck: Diff-Typen in Meldungen deutsch beschriften; unbekannte Typen bleiben roh.
+     */
+    private function typeLabel(string $type): string {
+        return match ($type) {
+            'NEW_APP' => 'Neue App',
+            'PERMISSION_ADDED' => 'Berechtigung hinzugefügt',
+            'PERMISSION_CHANGED' => 'Berechtigung geändert',
+            'PERMISSION_REMOVED' => 'Berechtigung entfernt',
+            'APP_GROUP_EXPANDED' => 'App-Gruppe erweitert',
+            'DISABLED_APP' => 'App deaktiviert',
+            'UNKNOWN_PERMISSION_SOURCE' => 'Unbekannte Rechtequelle',
+            default => $type,
+        };
     }
 
     private function messageForCellDiff(MatrixRow $row, array $diff, bool $expanded): string {
@@ -152,10 +168,26 @@ class DiffService {
             $row->appId(),
             $row->objectName(),
             (string)$diff['group'],
-            (string)$diff['old'],
-            (string)$diff['new'],
+            $this->cellLabel((string)$diff['old']),
+            $this->cellLabel((string)$diff['new']),
             $direction
         );
+    }
+
+    /**
+     * Zweck: Zellensymbole in Diff-Meldungen deutsch beschriften.
+     *
+     * Vertrag:
+     * - Maschinenwerte (X, -, ?, R/W/C/D/S/A, AND) bleiben unveraendert;
+     *   die Wortwerte allow/deny/n/a werden als deutsche Beschriftung ausgegeben.
+     */
+    private function cellLabel(string $value): string {
+        return match ($value) {
+            'allow' => 'erlaubt',
+            'deny' => 'verweigert',
+            'n/a' => 'k. A.',
+            default => $value,
+        };
     }
 
     private function isExpansion(string $old, string $new): bool {

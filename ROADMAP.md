@@ -77,6 +77,19 @@ unbekannte Apps sichtbar `UNKNOWN` oder `UNSUPPORTED`.
 - Fehlende oder unvollständige Verträge sichtbar fail-closed behandeln.
 - Einen versionsgebundenen Adapter nur nach separater Risiko-, Datenschutz-,
   Update- und Releaseentscheidung implementieren.
+- Scan-Befund DDEV (05.12.2026): Als Fremd-Apps installiert sind nur `guests`
+  und `twofactor_webauthn` (beide deaktiviert; `localbase` ist aufgelöst).
+  `guests` besitzt ein öffentlich über `OCP\IAppConfig` auslesbares
+  Berechtigungsmodell (`create_restricted_to_group` als Gruppenliste,
+  `usewhitelist`/`whitelist` für Gast-Apps, `allow_external_storage`,
+  `hide_users`, `guest_quota`) – das ist derselbe öffentliche Vertrag, den der
+  GenericAppAdapter bereits für `core-app-config` nutzt; im deaktivierten
+  Zustand existieren keine Laufzeitwerte (`oc_appconfig` ohne `guests`-Zeilen),
+  daher bleibt die App aktuell `UNSUPPORTED`. `twofactor_webauthn` hat kein
+  eigenes Gruppen-/Berechtigungsmodell (nur Provider-Registrierung, keine
+  Capabilities, keine Gruppenlogik). App-API/Office sind shipped und fallen
+  damit unter die nativen Quellen. Ein `guests`-Adapter bleibt eine separate
+  Entscheidung nach den obigen Gate-Regeln.
 
 ## Staging und weitere Produkte
 

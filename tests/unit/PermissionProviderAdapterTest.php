@@ -66,10 +66,10 @@ $rows = $result->rows();
 
 assertSameValue(5, count($rows), 'Every provider rule plus a visible provider failure row must be returned.');
 assertSameValue(['AND', 'AND', '-'], array_values($rows[0]->cells()), 'AND policies must not be presented as independent group grants.');
-assertSameValue(['n/a', 'n/a', 'n/a'], array_values($rows[1]->cells()), 'Self policies must not be translated into group grants.');
+assertSameValue(['-', '-', '-'], array_values($rows[1]->cells()), 'Self-Bedingungen sind keine Gruppenrechte und bleiben leer (-), nie ein Kreuz.');
 assertSameValue('self', $rows[1]->accessRules()[0]->toArray()['condition']['operator'], 'Self semantics must remain machine-readable.');
-assertSameValue(['n/a', 'n/a', 'n/a'], array_values($rows[2]->cells()), 'Authenticated policies must not be translated into group grants.');
-assertSameValue(['n/a', 'n/a', 'n/a'], array_values($rows[3]->cells()), 'Temporary admin grants must not be translated into group grants.');
+assertSameValue(['-', '-', '-'], array_values($rows[2]->cells()), 'Authenticated-Bedingungen sind keine Gruppenrechte und bleiben leer (-).');
+assertSameValue(['-', '-', '-'], array_values($rows[3]->cells()), 'Admin-Freigabe-Bedingungen sind keine Gruppenrechte und bleiben leer (-).');
 assertContainsText('Nextcloud-Administration UND Aktive zeitlich begrenzte App-Adminfreigabe', $rows[3]->accessRules()[0]->conditionText(), 'The combined temporary admin condition must remain explicit.');
 assertSameValue('UNKNOWN', $rows[4]->status(), 'A failing provider must produce visible unknown coverage.');
 assertSameValue(['?', '?', '?'], array_values($rows[4]->cells()), 'A failing provider must not synthesize denies or grants.');

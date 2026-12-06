@@ -66,6 +66,8 @@ assert(bundleTabs.includes("event.key === 'ArrowRight'") && bundleTabs.includes(
 assert(main.includes("render.byId('pm-reset-filters').addEventListener('click', resetFilters)"));
 assert(main.includes("state.canScan = Boolean(data.can_scan)"));
 assert(main.includes("event.target.closest('[data-app-toggle]')"));
+assert(main.includes('render.bindMatrixScrollTrack(matrix)'));
+assert(main.includes('render.bindStickyMatrixHeader(matrix)'), 'Matrix-Kopfzeile muss beim vertikalen Scroll sichtbar bleiben (App-Root scrollt vertikal, Wrap nur horizontal).');
 assert(main.includes("event.target.closest('[data-group-focus]')"));
 assert(main.includes("type === 'error' ? 'alert' : 'status'"));
 // Script-Includes: Bundle-Module jeweils vor ihrem Consumer im Template
@@ -101,6 +103,7 @@ assert(!style.includes('#content'));
 assert(/#permission-matrix-app\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none[^}]*height:\s*100%[^}]*min-height:\s*0[^}]*overflow-y:\s*auto[^}]*background:\s*var\(--color-main-background\)/s.test(style));
 assert(/\.pm-admin\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none/s.test(style));
 assert(/\.pm-table-wrap\s*\{[^}]*overflow-x:\s*auto[^}]*overflow-y:\s*visible/s.test(style));
+assert(/\.pm-table td\.pm-detail-cell\s*\{[^}]*white-space:\s*normal[^}]*overflow-wrap:\s*break-word/s.test(style), 'Detailzellen muessen umbrechen, damit Text nicht in Nachbarspalten ueberlappt.');
 assert(/\.pm-matrix-scroll-track:focus-visible\s*,\s*#permission-matrix-app \.pm-table-wrap:focus-visible/s.test(style));
 assert(!style.includes('max-height: calc(100vh - 300px)'));
 assert(/\.pm-head\s*\{[^}]*gap:\s*8px[^}]*margin-bottom:\s*8px/s.test(style));

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased – DP-10 Verwaltungsvertrag V1 (04.12.2026)
+## 0.3.0 (2026-12-06) – DP-10 Verwaltungsvertrag V1 (04.12.2026)
 
 - `AdminWriteService` + `PublicApi\V1\AdminWriteContract` V1: versionierter opt-in
   Verwaltungsvertrag für die Domänen config, baseline, scan, admin_grant; explizites
@@ -15,6 +15,79 @@
   Dialog (Shared.ui.Overlay; Fokus, Escape, aria-expanded, Aktions-Weiterleitung;
   `tests/js/manage-overlay-smoke.cjs`).
 - Owner-/Source-of-Truth-Matrix in `docs/architecture.md` dokumentiert.
+
+### Matrix-Anzeige deutsch, schmalere Detailspalte, fusionierte App-Zeilen (05.–06.12.2026)
+
+- UI zeigt keine englischen Begriffe mehr: Status-/Abdeckungs-Badges, Wirkungen
+  (Erlaubt/Verweigert), Vertrauensstufen, Zellensymbole (`k. A.` statt `n/a`),
+  Objekttypen, Diff-Typen, App-Quellen, Status-Filter und aria-Labels werden über
+  `displayLabel()` in `js/modules/render.js` deutsch beschriftet – auch Werte aus
+  Data-Providern; CSS-Klassen, Filter und Datenattribute behalten die Rohwerte.
+  „Details“ heißt jetzt „Detailabdeckung“; Einstellungen: „Strenger Modus“,
+  „Snapshot-Aufbewahrung“, „Freigabe-Metadaten aufnehmen“, „Datenschutz-Überprüfung“.
+- `adapterCoverage()` wertet `SUPPORTED` (vollständiger PermissionProvider) als
+  `IMPLEMENTED`: eigene Apps mit Provider zeigten bisher fälschlich „Details UNKNOWN“.
+- Apps ohne Detailabdeckung (nicht `IMPLEMENTED`/`PARTIAL`, nur eine Zeile) werden
+  ohne Aufklapp-Schalter direkt mit ihren X-Zellen in der Zeile angezeigt
+  (`pm-app-section-flat`); Auf-/Einklappen betrifft nur noch Apps mit Detailbereich.
+- Detail-Spalte schmaler: `.pm-detail-col`/`.pm-detail-cell` (max. 250px, Umbruch)
+  in `css/style.css`. Dabei Textueberlagerungen behoben: `.pm-table td` setzte
+  `white-space: nowrap` mit hoeherer Spezifitaet als `.pm-detail-cell`, sodass lange
+  Detailtexte in die Nachbarspalte liefen; die Detailzellen tragen jetzt
+  `.pm-table td.pm-detail-cell { white-space: normal; overflow-wrap: break-word }`.
+- Zellzeichen semantics geklaert und bereinigt: `X` = Gruppenrecht vorhanden (Kreuz),
+  `-` = kein Gruppenrecht (kein Kreuz), `k. A.` = Zeile fachlich nicht auf Gruppen
+  anwendbar (nur noch Datenschutzgrenzen wie Dateiinhalte), `?` = technisch nicht
+  eindeutig auslesbar. UI-Legende (`pm-legend`) und Export-Legende erlaeutern das.
+- `PermissionProviderAdapter` projiziert nicht gruppenbezogene Akteursbedingungen
+  (`self`, `authenticated`, Admin+Freigabe) jetzt auf `-` statt `n/a`: Es ist kein
+  Gruppenrecht, also kein Kreuz. `CoreAdapter` markiert Subadmins (personenbezogene
+  Delegationen, kein Gruppenrecht) ebenfalls mit `-` statt `?` — damit hat der ganze
+  Snapshot keine `?`-Zellen mehr. Verifiziert per `occ permission-matrix:scan`
+  (Snapshot pm-20261206174551-f32280c2): eigene Apps enthalten nur noch
+  X/-/-/UND/A-Zellen, alle eigenen PermissionProvider melden `SUPPORTED`/hoch —
+  keine `Unklar`-Badges mehr.
+- Neuer V1-Operator `object-invite` (`PermissionCondition::objectInvite()`,
+  `AccessCondition::objectInvite()`): objektbezogene Einladung, fachlich kein
+  Gruppenrecht; projiziert auf `-`-Zellen. In `docs/permission-provider-v1.md`
+  dokumentiert, Contract-Test angepasst.
+- Bedingungstexte der Access-Regeln sind deutsch, z. B.
+  `(Gruppe BR-Mitglieder UND Gruppe br_dpo)` und
+  `(Gruppe BR-Mitglieder UND Objektbezogene Einladung (kein Gruppenrecht))`;
+  die Provider `brtop` (`brtop.br_dpo`, gruppenbasiert über `br_dpo`) und
+  `brsprechstundenbuch` (`brsprechstundenbuch.sprechstunde.write-invited`) liefern
+  jetzt `complete: true` und erscheinen als `SUPPORTED` (Änderungen in deren Repos).
+- Erste Zeile jeder App ist die generelle App-Nutzung über die Nextcloud-Berechtigung:
+  Zeilen sortieren innerhalb der App mit App-Nutzung zuerst (`isAppUsageRow`).
+- Apps ohne Detailabdeckung: graue Kopfzeile und App-Nutzungs-Zeile zu einer einzigen
+  Zeile fusioniert (`flatRow`) — App-Titel, App-ID, Abdeckung und die Detail-Subline
+  („App-Nutzung“) in der ersten Spalte, X-Zellen direkt in der grauen Zeile; keine
+  doppelte App-Zeile, kein Leerraum.
+- Kern-Apps (Quelle „Nextcloud-Kern“) ohne Detailadapter zeigen „Nextcloud-Default“
+  statt „Nicht unterstützt“ (`coverageBadge`); Fremd-Apps ohne Adapter bleiben
+  „Nicht unterstützt“. Neuer l10n-Schlüssel `Nextcloud-Default` (160 Schlüssel).
+- Matrix-Kopfzeile bleibt beim vertikalen Scrollen immer sichtbar: Der App-Root ist
+  der vertikale Scrollcontainer, der Wrap scrollt nur horizontal — daher klebt
+  `position: sticky` am thead nicht am App-Root-Scroll. `bindStickyMatrixHeader()`
+  in `js/modules/render.js` verschiebt die Kopfzellen per Transform, geklemmt auf den
+  Tabellenboden (erste Spalte bleibt wie bisher per sticky left sichtbar); Drahtung in
+  `main.js` `drawMatrix()`, Schatten-Klasse `.pm-table-head-pinned`.
+- `DiffService` beschriftet Zellensymbole und Diff-Typen in Meldungen deutsch
+  (`erlaubt`/`verweigert`/`k. A.`, `Neue App` statt `NEW_APP` usw.) und verwendet
+  `vorhanden`/`entfernt` statt `present`/`removed`.
+- `InventoryService` löst App-Anzeigenamen deterministisch über die `de`-L10N der
+  jeweiligen App auf (`getAppInfo`-Quelltext „Activity“ → „Aktivität“); neues
+  `tests/unit/InventoryServiceTest.php`. Damit Snapshots auch per CLI/Cron deutsch
+  bleiben, muss die Instanz `default_language => 'de'` gesetzt haben (DDEV gesetzt am
+  06.12.2026; in `docs/architecture.md` dokumentiert). Verifiziert per
+  `occ permission-matrix:scan`: Provider-Texte und App-Namen im Snapshot deutsch.
+- l10n-Kataloge (de/de_DE/en/en_GB, json+js) für alle neuen Schlüssel ergänzt;
+  dabei fünf seit FR-06 fehlende `BrRoleSnapshot`-Schlüssel nachgetragen, sodass
+  `tests/Ui/L10nCatalogContractTest.php` erstmals wieder grün ist (159 Schlüssel).
+- `tests/js/render-smoke.cjs` um eine SUPPORTED-Provider-App (`flztest`)
+  erweitert: deckt flache und aufklappbare Sektionen, SUPPORTED→IMPLEMENTED und
+  die deutschen Labels ab. `php tests/run.php`, `node tests/run-js.mjs` und der
+  L10n-Katalogtest sind grün.
 
 ## Unreleased
 

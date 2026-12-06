@@ -7,6 +7,8 @@ namespace OCA\FlzPermissionMatrix\Service;
 use OCP\App\IAppManager;
 use OCP\IConfig;
 use OCP\IGroupManager;
+use OCP\IL10N;
+use OCP\L10N\IFactory;
 
 /**
  * Zweck: Liefert das normalisierte read-only Inventar der aktuellen Nextcloud-Instanz.
@@ -14,12 +16,18 @@ use OCP\IGroupManager;
  * Zusammenspiel:
  * - MatrixBuilder und Adapter verwenden dieselbe Quelle fuer Gruppen, aktivierte Apps,
  *   App-Gruppenbeschraenkungen, Versionen und Installationsquelle.
+ *
+ * Vertrag:
+ * - Anzeigenamen werden deterministisch deutsch geliefert: info.xml-Quelltexte
+ *   (z. B. „Activity“) werden ueber die de-L10N der jeweiligen App uebersetzt;
+ *   ohne de-Katalogeintrag bleibt der Quelltext erhalten.
  */
 class InventoryService {
     public function __construct(
         private IGroupManager $groupManager,
         private IAppManager $appManager,
-        private IConfig $systemConfig
+        private IConfig $systemConfig,
+        private ?IFactory $l10nFactory = null
     ) {
     }
 
@@ -47,18 +55,50 @@ class InventoryService {
     }
 
     public function appSummary(string $appId): array {
-        $info = $this->appManager->getAppInfo($appId) ?? [];
+        $info = $this->appInfo($appId);
         $restriction = $this->appRestriction($appId);
 
         return [
             'app_id' => $appId,
-            'display_name' => (string)($info['name'] ?? $appId),
+            'display_name' => $this->appDisplayName($appId, (string)($info['name'] ?? $appId)),
             'version' => $this->appVersion($appId, $info),
             'enabled' => true,
             'restricted' => $restriction !== [],
             'groups' => $restriction,
             'source' => $this->appSource($appId),
         ];
+    }
+
+    protected function appInfo(string $appId): array {
+        return $this->appManager->getAppInfo($appId) ?? [];
+    }
+
+    protected function appL10N(string $appId): ?IL10N {
+        if ($this->l10nFactory === null) {
+            return null;
+        }
+        try {
+            return $this->l10nFactory->get($appId, 'de');
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    protected function appDisplayName(string $appId, string $name): string {
+        if ($name === '') {
+            return $appId;
+        }
+        $l10n = $this->appL10N($appId);
+        if ($l10n === null) {
+            return $name;
+        }
+        try {
+            $translated = $l10n->t($name);
+        } catch (\Throwable) {
+            return $name;
+        }
+
+        return $translated !== '' ? $translated : $name;
     }
 
     public function isAppEnabled(string $appId): bool {

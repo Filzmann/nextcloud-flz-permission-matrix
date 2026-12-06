@@ -124,8 +124,10 @@ assertContainsText('"(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)",test:files-poli
 assertContainsText('# Berechtigungsmatrix Nextcloud', $md['content'], 'markdown export should contain title');
 assertContainsText('Organisationsvertrag: VALID · Vertrag 1 · Definition 4 · Prüfsumme ' . str_repeat('a', 64), $md['content'], 'markdown should identify its canonical organization source.');
 assertContainsText('Keine Dateiinhalte', $md['content'], 'markdown export should contain security note');
-assertContainsText('AND = markierte Gruppenbedingungen muessen gemeinsam erfuellt sein', $md['content'], 'markdown should explain composite group cells.');
-assertSameValue(1, substr_count($md['content'], 'AND = markierte Gruppenbedingungen muessen gemeinsam erfuellt sein'), 'The export legend must not duplicate the same contract line.');
+assertContainsText('AND = markierte Gruppenbedingungen müssen gemeinsam erfüllt sein', $md['content'], 'markdown should explain composite group cells.');
+assertSameValue(1, substr_count($md['content'], 'AND = markierte Gruppenbedingungen müssen gemeinsam erfüllt sein'), 'The export legend must not duplicate the same contract line.');
+assertContainsText('- = kein Gruppenrecht (kein Kreuz)', $md['content'], 'legend must explain the empty cell as a clear negative.');
+assertContainsText('n/a (k. A.) = Zeile fachlich nicht auf Gruppen anwendbar', $md['content'], 'legend must distinguish k. A. from a missing right.');
 assertContainsText('Technische Quelle', $md['content'], 'markdown should expose the evidence source.');
 assertContainsText('(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)', $md['content'], 'markdown should preserve composite access conditions.');
 assertContainsText('## Hauptmatrix (Gruppenfamilien)', $md['content'], 'markdown should lead with the summarized group-family matrix.');
