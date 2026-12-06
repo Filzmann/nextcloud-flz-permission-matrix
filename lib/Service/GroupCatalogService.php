@@ -16,18 +16,23 @@ class GroupCatalogService {
         'flzplaner_vacation_visibility' => [
             'label' => 'Filzmann Assistenzplanung · Urlaubssichtbarkeit',
             'source_app' => 'flzplaner',
-            'pattern' => '/^flz-ASN-[\p{L}\p{N}]{1,16}-Urlaub$/u',
+            'suffix' => '-Urlaub',
         ],
         'flzplaner_assistance_teams' => [
             'label' => 'Filzmann Assistenzplanung · Assistenznehmer-Teams',
             'source_app' => 'flzplaner',
-            'pattern' => '/^flz-ASN-[\p{L}\p{N}]{1,16}$/u',
+            'suffix' => '',
         ],
     ];
 
     public function catalog(array $groups, array $organizationSnapshot = []): array {
         $groups = array_values(array_unique(array_map('strval', $groups)));
         $validOrganization = ($organizationSnapshot['status'] ?? '') === 'VALID';
+        // Das Team-Gruppenpräfix kommt kanonisch aus dem flz_organization-V1-Vertrag
+        // (definition.teamGroupPrefix) und darf nicht hartkodiert geraten werden.
+        $teamPrefix = $validOrganization && is_array($organizationSnapshot['definition'] ?? null)
+            ? trim((string)($organizationSnapshot['definition']['teamGroupPrefix'] ?? ''))
+            : '';
         if (!$validOrganization) {
             $individual = array_map(
                 fn(string $group): array => $this->entry(
@@ -72,7 +77,7 @@ class GroupCatalogService {
                 continue;
             }
 
-            $familyKey = $this->familyKey($group);
+            $familyKey = $this->familyKey($group, $teamPrefix);
             if ($familyKey === null) {
                 $individual[] = $this->entry(
                     $group,
@@ -105,7 +110,8 @@ class GroupCatalogService {
                 $members,
                 'KNOWN',
                 'family',
-                $key
+                $key,
+                array_map(fn(string $group): array => $this->member($group, $teamPrefix), $members)
             );
         }
 
@@ -140,9 +146,14 @@ class GroupCatalogService {
         return $semantic;
     }
 
-    private function familyKey(string $group): ?string {
+    private function familyKey(string $group, string $teamPrefix): ?string {
+        if ($teamPrefix === '') {
+            return null;
+        }
+        $prefix = preg_quote($teamPrefix, '/');
         foreach (self::FAMILIES as $key => $definition) {
-            if (preg_match($definition['pattern'], $group) === 1) {
+            $suffix = preg_quote((string)$definition['suffix'], '/');
+            if (preg_match('/^' . $prefix . '([\p{L}\p{N}]{1,16})' . $suffix . '$/u', $group) === 1) {
                 return $key;
             }
         }
@@ -177,12 +188,12 @@ class GroupCatalogService {
         ];
     }
 
-    private function member(string $group): array {
+    private function member(string $group, string $teamPrefix = ''): array {
         $team = null;
         $role = null;
         $roleLabel = null;
 
-        if (preg_match('/^flz-ASN-([\p{L}\p{N}]{1,16})(-Urlaub)?$/u', $group, $matches) === 1) {
+        if ($teamPrefix !== '' && preg_match('/^' . preg_quote($teamPrefix, '/') . '([\p{L}\p{N}]{1,16})(-Urlaub)?$/u', $group, $matches) === 1) {
             $team = $matches[1];
             $role = ($matches[2] ?? '') === '-Urlaub' ? 'vacation' : 'assistant';
             $roleLabel = $role === 'vacation' ? 'Urlaub' : 'Assistenz';

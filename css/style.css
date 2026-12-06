@@ -382,6 +382,40 @@
     gap: 5px;
 }
 
+/* First-Start: kanonische BR-Gruppen festlegen */
+.pm-setup-panel {
+    max-width: 640px;
+    padding: 16px;
+}
+
+.pm-setup-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.pm-setup-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.pm-setup-field select {
+    font-weight: 400;
+    max-width: 100%;
+}
+
+.pm-setup-field small {
+    color: var(--color-text-maxcontrast);
+    font-weight: 400;
+}
+
+.pm-setup-form button[type="submit"] {
+    align-self: flex-start;
+}
+
 .pm-rule-list {
     margin: 6px 0 0;
     padding-left: 18px;

@@ -347,4 +347,53 @@ function stickyRoot(appRect, wrapRect, headerHeight) {
     assert.strictEqual(table.classList.pinned, false, 'cleanup removes the pinned class');
 }
 
+// --- Erststart: BR-Gruppen ---
+const setupState = {
+    configured: false,
+    groups: ['Betriebsrat', 'BR-Mitglieder', 'BR-Vorsitzende'],
+    roles: {
+        member: {
+            group_id: null,
+            source: 'none',
+            candidates: [
+                { group_id: 'BR-Mitglieder', detected_via: 'organization' },
+                { group_id: 'Betriebsrat', detected_via: 'name-match' }
+            ]
+        },
+        chair: { group_id: null, source: 'none', candidates: [{ group_id: 'BR-Vorsitzende', detected_via: 'name-match' }] },
+        deputy: { group_id: '', source: 'none', candidates: [] }
+    }
+};
+const setupHtml = render.renderSetup(setupState);
+assert.ok(setupHtml.includes('id="pm-setup-form"'), 'setup form is rendered');
+assert.ok(setupHtml.includes('data-setup-role="member"'), 'member select exists');
+assert.ok(setupHtml.includes('data-setup-role="chair"'), 'chair select exists');
+assert.ok(setupHtml.includes('data-setup-role="deputy"'), 'deputy select exists');
+const memberSelect = setupHtml.match(/<select name="member"[^>]*>([\s\S]*?)<\/select>/);
+assert.ok(memberSelect, 'member select found');
+assert.ok(memberSelect[0].includes('required'), 'member select is required');
+assert.ok(memberSelect[1].includes('<option value="BR-Mitglieder" selected>'), 'detected member candidate is preselected');
+assert.ok(memberSelect[1].includes('<option value="Betriebsrat"'), 'existing groups are selectable');
+assert.ok(setupHtml.includes('data-setup-save'), 'save button exists');
+assert.ok(setupHtml.includes('Organisationsvertrag'), 'organization detection hint is shown');
+assert.ok(setupHtml.includes('Namensabgleich'), 'name-match detection hint is shown');
+assert.ok(setupHtml.includes('noch nicht festgelegt'), 'unresolved source hint is shown');
+
+const configuredSetup = render.renderSetup({
+    configured: true,
+    groups: ['BR-Mitglieder'],
+    roles: {
+        member: { group_id: 'BR-Mitglieder', source: 'app-config', candidates: [] },
+        chair: { group_id: '', source: 'none', candidates: [] },
+        deputy: { group_id: '', source: 'none', candidates: [] }
+    }
+});
+assert.ok(configuredSetup.includes('app-lokal festgelegt'), 'app-config source hint is shown');
+assert.ok(configuredSetup.includes('<option value="BR-Mitglieder" selected>'), 'configured member group stays selected');
+const chairSelect = configuredSetup.match(/<select name="chair"[^>]*>([\s\S]*?)<\/select>/);
+assert.ok(chairSelect[1].includes('<option value="">—</option>'), 'optional roles offer an empty choice');
+assert.ok(!chairSelect[0].includes('required'), 'optional roles are not required');
+
+assert.ok(render.renderSetup(null).includes('Kein Erststart-Stand'), 'missing setup state renders a German empty state');
+
 console.log('Permission Matrix render smoke test passed.');

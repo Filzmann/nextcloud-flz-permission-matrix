@@ -96,6 +96,9 @@ namespace {
         'north' => ['groupId' => 'area-north', 'label' => 'Nord'],
     ], [
         'works_council_member' => ['groupId' => 'BR-Kanonisch', 'label' => 'Betriebsratsmitglieder'],
+    ], [
+        'teamGroupPrefix' => 'ASN-',
+        'teamLabelPrefix' => 'Assistenzteam ',
     ]);
     $logger = new OrganizationTestLogger();
     Server::$service = new FlzOrganizationSnapshotService($validSnapshot);
@@ -110,10 +113,12 @@ namespace {
     assertSameValue($validSnapshot->checksum(), $valid['checksum'], 'The provider checksum must be preserved.');
     assertSameValue('team-eb', $valid['roles']['eb']['groupId'], 'Semantic role mappings must come from the provider.');
     assertSameValue('BR-Kanonisch', $valid['identity_groups']['works_council_member']['groupId'], 'Canonical identity groups must come from the same provider snapshot.');
+    assertSameValue('ASN-', $valid['definition']['teamGroupPrefix'] ?? null, 'The organization definition (e.g. team group prefix) must be projected for group families.');
 
     $missing = (new OrganizationTestService(false, $validSnapshot, new OrganizationTestLogger()))->snapshot();
     assertSameValue('MISSING', $missing['status'], 'A disabled provider must have a controlled missing state.');
     assertSameValue([], $missing['roles'], 'A missing provider must not contribute role meaning.');
+    assertSameValue([], $missing['definition'], 'A missing provider must not contribute a definition.');
 
     $invalidSnapshot = new OrganizationSnapshot(false, 5, [], []);
     $invalid = (new OrganizationTestService(true, $invalidSnapshot, new OrganizationTestLogger()))->snapshot();
@@ -140,6 +145,20 @@ namespace {
     $legacyV1 = (new OrganizationSnapshotService(new OrganizationEnabledApps(), new OrganizationTestLogger()))->snapshot();
     assertSameValue('INCOMPATIBLE', $legacyV1['status'], 'An older V1 snapshot without identity groups must fail closed rather than causing a fatal error.');
     assertSameValue([], $legacyV1['identity_groups'], 'An incomplete V1 snapshot must not expose identities.');
+
+    $legacyV1NoDefinition = new class {
+        public function contractVersion(): string { return '1.0'; }
+        public function definitionVersion(): int { return 5; }
+        public function checksum(): string { return 'legacy'; }
+        public function isValid(): bool { return true; }
+        public function roles(): array { return []; }
+        public function areas(): array { return []; }
+        public function identityGroups(): array { return []; }
+    };
+    Server::$service = new FlzOrganizationSnapshotService($legacyV1NoDefinition);
+    $legacyNoDefinition = (new OrganizationSnapshotService(new OrganizationEnabledApps(), new OrganizationTestLogger()))->snapshot();
+    assertSameValue('INCOMPATIBLE', $legacyNoDefinition['status'], 'A V1 snapshot without the definition accessor must fail closed; group families stay UNKNOWN.');
+    assertSameValue([], $legacyNoDefinition['definition'], 'An incomplete V1 snapshot must not expose a definition.');
 
     $incompatibleError = (new OrganizationTestService(
         true,

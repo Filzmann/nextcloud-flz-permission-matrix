@@ -14,11 +14,13 @@ final class OrganizationSnapshot {
         private array $roles,
         private array $areas,
         private array $identityGroups = [],
+        private array $definition = [],
     ) {
         if (!$valid) {
             $this->roles = [];
             $this->areas = [];
             $this->identityGroups = [];
+            $this->definition = [];
         }
     }
 
@@ -28,6 +30,7 @@ final class OrganizationSnapshot {
     public function roles(): array { return $this->roles; }
     public function areas(): array { return $this->areas; }
     public function identityGroups(): array { return $this->identityGroups; }
+    public function definition(): array { return $this->definition; }
 
     public function checksum(): string {
         return hash('sha256', json_encode([
@@ -37,6 +40,7 @@ final class OrganizationSnapshot {
             'roles' => $this->roles,
             'areas' => $this->areas,
             'identityGroups' => $this->identityGroups,
+            'definition' => $this->definition,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 }

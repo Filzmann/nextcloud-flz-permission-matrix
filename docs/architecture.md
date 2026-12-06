@@ -16,12 +16,29 @@ aber weder Nextcloud-Rechte noch Konfigurationen anderer Apps.
 - Semantische Rollen und Bereiche stammen ausschließlich aus
   `OCA\\FlzOrganization\\PublicApi\\V1`. Die Matrix prüft App-Aktivierung und
   Vertragsversion vor der Nutzung; das Provider-DTO verantwortet
-  Gültigkeit, eindeutige Gruppenabbildungen und Prüfsumme.
+  Gültigkeit, eindeutige Gruppenabbildungen und Prüfsumme. Die
+  Organisations-`definition` (u. a. `teamGroupPrefix`) wird ebenfalls
+  projiziert und ist bei `VALID` die kanonische Quelle der
+  Gruppenfamilien im `group_catalog`; ohne gültigen Stand bleiben alle
+  Gruppen einzeln `UNKNOWN`.
 - Die für den App-Zugriff maßgebliche BR-Mitgliedergruppe stammt aus dem
   `identityGroups['works_council_member']`-Eintrag desselben
   `OCA\FlzOrganization\PublicApi\V1`-Organisationssnapshots. Der Consumer
   prüft Aktivierung, Vertrags- und Definitionsversion sowie Gültigkeit; nur
   ein gültiger Stand darf die BR-Lese-, Export- und Scanrechte erteilen.
+- Kanonische BR-Gruppen (app-übergreifend einheitlich): Die Rollen **Mitglieder,
+  Vorsitz, Stellvertretung** werden von `BrGroupConfigService` mit der Vorrangfolge
+  **app-lokale AppConfig (`br_group_member`/`br_group_chair`/`br_group_deputy`,
+  gesetzt über die Erststart-Seite der Matrix) > flz_organization-V1-Identitäten
+  (`works_council_member`/`works_council_chair`/`works_council_deputy`) > keine
+  Auflösung (fail-closed)** aufgelöst. Die Erststart-Seite erkennt vorhandene
+  Gruppen automatisch (Org-Identität zuerst, dann Namensabgleich) und bietet alle
+  vorhandenen nativen Gruppen als Optionen; die Existenz wird gegen den nativen
+  `IGroupManager` geprüft. `BrMembershipService` und der öffentliche
+  `PublicApi\V1\BrRoleSnapshotService` konsumieren dieselbe Auflösung, sodass
+  alle Suite-Apps dieselben BR-Gruppen nutzen. `configured` (wirksam über eine
+  beliebige Quelle) und `app_configured` (app-lokal gepinnt) sind getrennte
+  Zustände; erst `app_configured=true` schließt den Erststart ab.
 - Fehlende, mehrdeutige oder inkompatible Quellen liefern `UNKNOWN`,
   `UNSUPPORTED` oder eine sichtbar partielle Coverage und niemals eine
   vermutete Freigabe.

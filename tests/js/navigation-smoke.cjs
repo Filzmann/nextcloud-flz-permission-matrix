@@ -16,7 +16,7 @@ assert.strictEqual(navigation.nextTabIndex(2, 'Escape', 6), null);
 assert.deepStrictEqual(navigation.emptyFilters(), {
     app: '',
     group: '',
-    groupMode: 'teams',
+    groupMode: 'summary',
     status: '',
     coverage: '',
     text: '',

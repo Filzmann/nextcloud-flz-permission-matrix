@@ -115,3 +115,25 @@ keine flächige Umstellung oder Übersetzungsimplementierung aus.
 Bei der späteren Umsetzung dürfen sichtbare Meldungen lokalisiert werden;
 Berechtigungsschlüssel, Effekte, Scope-IDs, Snapshotdaten und Adapterstatus
 bleiben sprachneutral. Eine Exportlocale muss reproduzierbar sein.
+
+## Marktanalyse 2026-12-06 (Quelle: Parent docs/market-analysis/, siehe roadmap-empfehlungen.md, produkte/flz_permission_matrix.md, review-2026-12-06.md)
+
+### MKT-PM-01 – Uncommitted Worktree klären
+
+- Aufgabe: Uncommitted Worktree (36 Dateien, u. a. BrSetupController/BrGroupConfigService) klären — committen nach Freigabe oder verwerfen nach Entscheidung.
+- Begründung: Die Marktanalyse wertet uncommittete Arbeitsstände als Risiko für Store-Kandidaten und Lieferbarkeit (Parent `docs/market-analysis/review-2026-12-06.md`, `docs/market-analysis/roadmap-empfehlungen.md`).
+- Status: offen
+- Gate: Freigabe Simon
+
+### MKT-PM-02 – Store-Upload und Compliance-Bundle planen
+
+- Aufgabe: Store-Upload nach Freigabe; Compliance-Bundle mit flz_data_protection + flz_organization planen (Permission-Audit + Art.-15-Auskunft als Paket für Behörden/KMU, NC-Store-Nische schwach besetzt).
+- Begründung: P2-Empfehlung Compliance-Bundle (organization + permission_matrix + data_protection) für Behörden/KMU mit schwach besetzter NC-Store-Nische (Parent `docs/market-analysis/roadmap-empfehlungen.md`, `docs/market-analysis/produkte/flz_permission_matrix.md`).
+- Status: offen
+- Gate: Freigabe Simon
+
+### MKT-PM-03 – DP-10 schreibende Matrix-Oberfläche weiterführen
+
+- Aufgabe: DP-10 schreibende Matrix-Oberfläche (BPM-WRITE-UI) gemäß ADR-0003-Erweiterung weiterführen.
+- Begründung: Der freigegebene schreibende Verwaltungsvertrag differenziert das Compliance-Angebot gegenüber reinen Audit-Apps im Marktvergleich (Parent `docs/market-analysis/produkte/flz_permission_matrix.md`, `docs/market-analysis/review-2026-12-06.md`).
+- Status: offen

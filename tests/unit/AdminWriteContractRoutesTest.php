@@ -26,15 +26,16 @@ foreach ($routes['routes'] as $route) {
     $writeRoutes[$route['name']] = ['verb' => $verb, 'url' => $route['url']];
 }
 assertSameValue(
-    ['api#scan', 'api#setBaseline', 'config#save', 'temporary_admin_access#activate', 'temporary_admin_access#revoke'],
+    ['api#scan', 'api#setBaseline', 'config#save', 'br_setup#save', 'temporary_admin_access#activate', 'temporary_admin_access#revoke'],
     array_keys($writeRoutes),
-    'Genau die fünf bekannten Schreibendpunkte dürfen existieren.'
+    'Genau die sechs bekannten Schreibendpunkte dürfen existieren.'
 );
 
 $expectedDomains = [
     'api#scan' => 'scan',
     'api#setBaseline' => 'baseline',
     'config#save' => 'config',
+    'br_setup#save' => 'config',
     'temporary_admin_access#activate' => 'admin_grant',
     'temporary_admin_access#revoke' => 'admin_grant',
 ];
@@ -46,11 +47,13 @@ foreach ($expectedDomains as $routeName => $domain) {
 $controllers = [
     'api' => $appRoot . '/lib/Controller/ApiController.php',
     'config' => $appRoot . '/lib/Controller/ConfigController.php',
+    'br_setup' => $appRoot . '/lib/Controller/BrSetupController.php',
     'temporary_admin_access' => $appRoot . '/lib/Controller/TemporaryAdminAccessController.php',
 ];
 $writeMethods = [
     'api' => ['scan', 'setBaseline'],
     'config' => ['save'],
+    'br_setup' => ['save'],
     'temporary_admin_access' => ['activate', 'revoke'],
 ];
 foreach ($controllers as $prefix => $file) {

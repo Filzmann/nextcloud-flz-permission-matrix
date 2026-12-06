@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace OCA\FlzPermissionMatrix\Service;
 
 /**
- * Resolves the canonical works-council membership group from the already
- * activation- and version-checked organization snapshot.
+ * Resolves the canonical works-council membership group. Precedence: app-local
+ * configuration (First-Start page) over the activation- and version-checked
+ * organization snapshot (fail-closed without either).
  */
 class BrMembershipService
 {
@@ -15,7 +16,10 @@ class BrMembershipService
     /** @var array<string,mixed>|null */
     private ?array $resolved = null;
 
-    public function __construct(private OrganizationSnapshotService $organization)
+    public function __construct(
+        private BrGroupConfigService $brGroups,
+        private OrganizationSnapshotService $organization,
+    )
     {
     }
 
@@ -28,6 +32,19 @@ class BrMembershipService
         }
 
         $organization = $this->organization->snapshot();
+        $configured = $this->brGroups->roles()['member'];
+        if ($configured['source'] === 'app-config' && $configured['group_id'] !== null)
+        {
+            return $this->resolved = [
+                'status' => 'VALID',
+                'contract_version' => is_string($organization['contract_version'] ?? null) ? $organization['contract_version'] : '',
+                'definition_version' => is_int($organization['definition_version'] ?? null) ? $organization['definition_version'] : 0,
+                'checksum' => is_string($organization['checksum'] ?? null) ? $organization['checksum'] : '',
+                'member_group_id' => $configured['group_id'],
+                'warning' => null,
+            ];
+        }
+
         if (($organization['status'] ?? null) !== 'VALID')
         {
             return $this->resolved = $this->unavailable(
@@ -77,12 +94,8 @@ class BrMembershipService
             return false;
         }
         $groupId = trim($groupId);
-        $characters = preg_match_all('/./us', $groupId, $matches);
 
-        return $groupId !== ''
-            && $characters !== false
-            && $characters <= 64
-            && preg_match('/[\x00-\x1F\x7F]/u', $groupId) !== 1;
+        return ConfigService::isValidGroupIdFormat($groupId);
     }
 
     /** @return array{status:string,contract_version:string,definition_version:int,checksum:string,member_group_id:null,warning:string} */

@@ -25,7 +25,15 @@ assert(template.includes("require __DIR__ . '/settings-form.php'"));
 assert(adminTemplate.includes("require __DIR__ . '/settings-form.php'"));
 assert(template.includes('aria-labelledby="pm-tab-matrix" hidden'));
 assert(template.includes('class="pm-tabs" role="tablist"'));
-assert(template.includes('role="tab" aria-selected="true" tabindex="0"'));
+// Genau ein Tab ist initial aktiv: serverseitig gerechnet ($initialTab), die übrigen
+// Tabs tragen aria-selected="false" tabindex="-1".
+assert(template.includes("<?php $initialTab = ($_['can_manage'] && !(($_['br_setup']['app_configured'] ?? false))) ? 'setup' : 'overview'; ?>"));
+assert(template.includes('id="pm-tab-overview" data-tab="overview" role="tab" aria-selected="<?= $initialTab === \'overview\' ? \'true\' : \'false\' ?>" tabindex="<?= $initialTab === \'overview\' ? \'0\' : \'-1\' ?>"'));
+assert(template.includes('id="pm-tab-setup" data-tab="setup" role="tab" aria-selected="<?= $initialTab === \'setup\' ? \'true\' : \'false\' ?>" tabindex="<?= $initialTab === \'setup\' ? \'0\' : \'-1\' ?>"'));
+assert(template.includes('id="pm-view-setup" class="pm-view <?= $initialTab === \'setup\' ? \'active\' : \'\' ?>" role="tabpanel" aria-labelledby="pm-tab-setup"'));
+assert(template.includes('id="pm-view-overview" class="pm-view <?= $initialTab === \'overview\' ? \'active\' : \'\' ?>" role="tabpanel" aria-labelledby="pm-tab-overview"'));
+assert(template.includes('id="pm-setup"'));
+assert((template.match(/aria-selected="<\?= \$initialTab/g) || []).length === 2, 'nur Uebersicht und Erststart duerfen den initialen Tab wechseln');
 assert(template.includes('role="tabpanel"'));
 assert(template.includes('id="pm-reset-filters"'));
 assert(template.includes('<option value="teams">Teams</option>'));

@@ -390,6 +390,57 @@
         `;
     }
 
+    /**
+     * Zweck: First-Start-Seite — kanonische BR-Gruppen (Mitglieder/Vorsitz/Stellvertretung)
+     * auswählen. Vorhandene Gruppen werden als Optionen angeboten, erkannte Kandidaten
+     * (Organisationsvertrag bzw. Namensabgleich) sind vorausgewählt.
+     */
+    function renderSetup(setup) {
+        if (!setup || !setup.roles) {
+            return empty(translate('flz_permission_matrix', 'Kein Erststart-Stand verfügbar.'));
+        }
+        const roleLabels = {
+            member: translate('flz_permission_matrix', 'BR-Mitglieder (kanonische Gruppe)'),
+            chair: translate('flz_permission_matrix', 'BR-Vorsitzende'),
+            deputy: translate('flz_permission_matrix', 'BR-Stellvertretende'),
+        };
+        const sourceLabels = {
+            'app-config': translate('flz_permission_matrix', 'app-lokal festgelegt'),
+            organization: translate('flz_permission_matrix', 'aus dem Organisationsvertrag übernommen'),
+            none: translate('flz_permission_matrix', 'noch nicht festgelegt'),
+        };
+        const detectedLabels = {
+            organization: translate('flz_permission_matrix', 'Organisationsvertrag'),
+            'name-match': translate('flz_permission_matrix', 'Namensabgleich'),
+        };
+        const groups = Array.isArray(setup.groups) ? setup.groups : [];
+        const roleSelect = (role, required) => {
+            const resolved = setup.roles[role] || { group_id: null, source: 'none', candidates: [] };
+            const candidates = Array.isArray(resolved.candidates) ? resolved.candidates : [];
+            const selected = resolved.group_id || (candidates[0] && candidates[0].group_id) || '';
+            const options = groups.map((gid) => `<option value="${esc(gid)}"${gid === selected ? ' selected' : ''}>${esc(gid)}</option>`).join('');
+            const sources = candidates.map((c) => detectedLabels[c.detected_via] || c.detected_via).join(', ');
+            const hint = [
+                sourceLabels[resolved.source] || resolved.source,
+                candidates.length ? translate('flz_permission_matrix', 'Vorschläge erkannt über: {sources}', { sources }) : '',
+            ].filter(Boolean).join(' · ');
+            return `<label class="pm-setup-field">${esc(roleLabels[role])}
+                <select name="${esc(role)}" data-setup-role="${esc(role)}"${required ? ' required' : ''}>${required ? '' : '<option value="">—</option>'}${options}</select>
+                <small>${esc(hint)}</small>
+            </label>`;
+        };
+
+        return `
+            <section class="pm-setup-panel" aria-labelledby="pm-setup-heading">
+                <h2 id="pm-setup-heading">${esc(translate('flz_permission_matrix', 'Erststart: BR-Gruppen festlegen'))}</h2>
+                <p>${esc(translate('flz_permission_matrix', 'Legen Sie die kanonischen Gruppen für Betriebsratsmitglieder, Vorsitzende und Stellvertretende fest. Alle Apps der Suite nutzen dieselben Gruppen; vorhandene Gruppen werden erkannt und vorgeschlagen.'))}</p>
+                <form id="pm-setup-form" class="pm-setup-form">
+                    ${roleSelect('member', true)}${roleSelect('chair', false)}${roleSelect('deputy', false)}
+                    <button type="submit" data-setup-save>${esc(translate('flz_permission_matrix', 'Grundeinstellungen speichern'))}</button>
+                </form>
+            </section>`;
+    }
+
     function renderGroups(snapshot) {
         if (!snapshot) {
             return empty(translate('flz_permission_matrix', 'Keine Gruppendaten vorhanden.'));
@@ -740,6 +791,7 @@
         renderGroups,
         renderDiffs,
         renderSnapshots,
+        renderSetup,
         fillFilters,
         adapterCoverage,
         matrixSections,

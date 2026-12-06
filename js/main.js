@@ -15,7 +15,7 @@
         return {
             app: '',
             group: '',
-            groupMode: 'teams',
+            groupMode: 'summary',
             status: '',
             coverage: '',
             text: '',
@@ -38,6 +38,7 @@
         baseline: '',
         canScan: false,
         canManage: false,
+        brSetup: null,
         exportFormats: ['md', 'csv', 'json', 'html'],
         filters: emptyFilters()
     };
@@ -130,6 +131,7 @@
             state.canScan = Boolean(data.can_scan);
             state.canManage = Boolean(data.can_manage);
             state.exportFormats = Array.isArray(data.export_formats) ? data.export_formats : state.exportFormats;
+            state.brSetup = data.br_setup || null;
             const snapshots = await api.snapshots();
             state.snapshots = snapshots.snapshots || [];
             render.fillFilters(state.snapshot, state.filters.groupMode);
@@ -238,8 +240,36 @@
         render.byId('pm-groups').innerHTML = render.renderGroups(state.snapshot);
         render.byId('pm-diffs').innerHTML = render.renderDiffs(state.snapshot);
         render.byId('pm-snapshots').innerHTML = render.renderSnapshots(state.snapshots, state.baseline, state.canManage);
+        const setupBox = render.byId('pm-setup');
+        if (setupBox) {
+            setupBox.innerHTML = render.renderSetup(state.brSetup);
+            bindSetupForm();
+        }
         document.querySelectorAll('[data-export]').forEach((button) => {
             button.hidden = !state.exportFormats.includes(button.dataset.export);
+        });
+    }
+
+    function bindSetupForm() {
+        const form = render.byId('pm-setup-form');
+        if (!form) {
+            return;
+        }
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const payload = {
+                member: form.querySelector('[data-setup-role="member"]')?.value || '',
+                chair: form.querySelector('[data-setup-role="chair"]')?.value || '',
+                deputy: form.querySelector('[data-setup-role="deputy"]')?.value || '',
+            };
+            try {
+                const data = await api.saveBrSetup(payload);
+                state.brSetup = data.setup;
+                draw();
+                notice(translate('flz_permission_matrix', 'BR-Gruppen gespeichert.'), 'success');
+            } catch (error) {
+                notice(error.message || translate('flz_permission_matrix', 'BR-Gruppen konnten nicht gespeichert werden.'), 'error');
+            }
         });
     }
 

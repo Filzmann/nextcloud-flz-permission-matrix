@@ -1,5 +1,54 @@
 # Changelog
 
+## Unreleased – Gruppenfamilien aus dem Organisationsvertrag
+
+- `OrganizationSnapshotService` projiziert zusätzlich `definition` aus dem
+  öffentlichen `flz_organization` V1-Snapshot und bleibt fail-closed: Ein Snapshot
+  ohne `definition()`-Accessor wird `INCOMPATIBLE`, alle nicht-VALID-Zustände liefern
+  `definition: []`. `GroupCatalogService` liest das Team-Gruppenpräfix kanonisch aus
+  `definition.teamGroupPrefix` (nicht hartkodiert) und bildet bei `VALID` die Familie
+  `family:flzplaner_assistance_teams` („Assistenznehmer-Teams“) als `KNOWN` über alle
+  `ASN-*`-Gruppen; ohne Präfix bleiben die Gruppen einzeln `UNKNOWN`.
+- Standard-Gruppenansicht der Matrix ist jetzt „Gruppenfamilien"
+  (`groupMode: 'summary'` in `js/main.js` und `templates/index.php`), sodass
+  ASN-A/ASN-B/… als eine Spalte mit aggregierter Zelle (X / UND / k. A. /
+  „gemischt (n/m)“ über die Familienmitglieder) erscheinen; „Teams“ und
+  „Rohgruppen“ bleiben wählbar.
+
+## Unreleased – Erststart: kanonische BR-Gruppen (app-lokal > Organisationsvertrag)
+
+- Neuer Service `BrGroupConfigService`: kanonische BR-Rollen (Mitglieder, Vorsitz,
+  Stellvertretung) mit Vorrang **app-lokale AppConfig (`br_group_*`, gesetzt über die
+  Erststart-Seite) > `flz_organization` V1 `identity_groups` > keine Auflösung
+  (fail-closed)**. Automatische Erkennung vorhandener Gruppen: zuerst die
+  Org-Identität (`detected_via: organization`), dann Namensabgleich
+  (`detected_via: name-match`); alle vorhandenen nativen Gruppen stehen als Optionen.
+  Existenz wird gegen den nativen `IGroupManager` geprüft, Format zentral über
+  `ConfigService::isValidGroupIdFormat()`.
+- Erststart-Seite: verwaltende Personen landen bei offenem Erststart
+  (`app_configured=false`) initial im Tab „Erststart“ und legen die kanonischen
+  BR-Gruppen fest (`renderSetup` in `js/modules/render.js`, `#pm-setup`).
+  `configured` (wirksam, beliebige Quelle) und `app_configured` (app-lokal gepinnt)
+  bleiben getrennte Zustände.
+- Neuer `BrSetupController` mit `GET/POST /api/br-setup`: nur mit Verwaltungsrecht
+  (`assertCanManage`), Schreiben nur mit explizitem Opt-in (Domäne `config`) und
+  CSRF-Schutz, Audit inkl. Alt-/Neuwerten; Fehler 403/400/500 mit `.denied`/`.rejected`/
+  `.opt_in_missing`/`.failed`. `AdminWriteContractRoutesTest` erweitert.
+- `ApiController::state()` und `PageController` liefern `br_setup` nur bei
+  Verwaltungsrecht; Nur-Lese-Nutzer erhalten `null` bzw. keinen Erststart-Tab.
+- `BrMembershipService` und `PublicApi\V1\BrRoleSnapshotService` lösen BR-Rollen
+  über `BrGroupConfigService` auf; alle Suite-Apps folgen damit automatisch der
+  app-lokalen Festlegung (First-Start-Prinzip). Contract: `docs/architecture.md`.
+- Tests: `BrGroupConfigServiceTest`, `BrSetupControllerTest` (Allow/Deny/Opt-in/
+  Validierung/Allowlist/Audit/500), `BrMembershipServiceTest`,
+  `BrRoleSnapshotServiceTest`, `renderSetup`-Assertions in `tests/js/render-smoke.cjs`,
+  Tab-Contract in `tests/js/accessibility-contract.cjs`, l10n-Kataloge (175 Keys).
+- DDEV-Verifikation (Browser): Erststart-Tab initial bei offenem Erststart,
+  Kandidaten-Vorauswahl (BR-Mitglieder via Organisationsvertrag, BR-Vorsitzende via
+  Namensabgleich), Speichern persistiert `br_group_*` (member=BR-Mitglieder,
+  chair=BR-Vorsitzende, deputy=BR-Stellvertreter), POST ohne Opt-in -> 400,
+  Nur-Lese-Nutzer (br-demo-1): kein Tab, `br_setup=null`, GET -> 403.
+
 ## 0.3.0 (2026-12-06) – DP-10 Verwaltungsvertrag V1 (04.12.2026)
 
 - `AdminWriteService` + `PublicApi\V1\AdminWriteContract` V1: versionierter opt-in
