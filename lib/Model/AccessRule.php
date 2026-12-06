@@ -73,6 +73,14 @@ class AccessRule {
     }
 
     /**
+     * Anzeigetext ohne die durch Zellen gedeckten Anteile (Gruppen, nextcloud-admin);
+     * leer, wenn die Bedingung vollstaendig in der Matrix sichtbar ist.
+     */
+    public function conditionTextResidual(): string {
+        return $this->condition->describeResidual() ?? '';
+    }
+
+    /**
      * Reines nextcloud-admin ist keine zusaetzliche Bedingung im Text: die native
      * admin-Spalte traegt dafuer das X (Adapter projiziert den Operator dorthin).
      */
@@ -96,6 +104,7 @@ class AccessRule {
             'scope' => $this->scope,
             'condition' => $this->condition->toArray(),
             'condition_text' => $this->conditionText(),
+            'condition_text_residual' => $this->conditionTextResidual(),
             'source' => $this->source,
             'confidence' => $this->confidence,
         ];

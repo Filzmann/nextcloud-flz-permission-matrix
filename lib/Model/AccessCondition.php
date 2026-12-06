@@ -111,6 +111,41 @@ class AccessCondition {
         return '(' . implode($separator, array_map(static fn(self $child): string => $child->describe(), $this->children)) . ')';
     }
 
+    /**
+     * Residuum fuer die Anzeige: Gruppen- und nextcloud-admin-Bedingungen sind durch
+     * Zellen gedeckt (X/UND bzw. admin-Spalte) und werden weggelassen. Rueckgabe null,
+     * wenn nichts uebrig bleibt. Bei ODER mit gemischten Kindern bleibt der volle Text.
+     */
+    public function describeResidual(): ?string {
+        if ($this->operator === 'group' || $this->operator === 'nextcloud-admin') {
+            return null;
+        }
+        if ($this->operator === 'all') {
+            $parts = [];
+            foreach ($this->children as $child) {
+                $part = $child->describeResidual();
+                if ($part !== null && $part !== '') {
+                    $parts[] = $part;
+                }
+            }
+            if ($parts === []) {
+                return null;
+            }
+            return count($parts) === 1 ? $parts[0] : '(' . implode(' UND ', $parts) . ')';
+        }
+        if ($this->operator === 'any') {
+            $allCovered = true;
+            foreach ($this->children as $child) {
+                if ($child->describeResidual() !== null) {
+                    $allCovered = false;
+                    break;
+                }
+            }
+            return $allCovered ? null : $this->describe();
+        }
+        return $this->describe();
+    }
+
     public function toArray(): array {
         if ($this->operator === 'group') {
             return ['operator' => 'group', 'group_id' => $this->groupId];

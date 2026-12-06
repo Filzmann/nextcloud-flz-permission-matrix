@@ -55,7 +55,8 @@ const snapshot = {
         cells: { Betriebsrat: '-', 'IKT-Ausschuss': 'X', 'flz-ASN-Ada': 'X', 'flz-ASN-Berta': '-', 'flz-EB-Ada': 'X' },
         access_rules: [{
             permission: 'app.use', effect: 'allow', scope: 'app:deck',
-            condition_text: 'Gruppe IKT-Ausschuss', source: 'core-app-config', confidence: 'high'
+            condition: { operator: 'group', group_id: 'IKT-Ausschuss' },
+            condition_text: 'Gruppe IKT-Ausschuss', condition_text_residual: '', source: 'core-app-config', confidence: 'high'
         }]
     },
     {
@@ -82,7 +83,8 @@ const snapshot = {
         cells: { Betriebsrat: 'X', 'IKT-Ausschuss': '-', 'flz-ASN-Ada': '-', 'flz-ASN-Berta': '-', 'flz-EB-Ada': '-' },
         access_rules: [{
             permission: 'flztest.use', effect: 'allow', scope: 'app:flztest',
-            condition_text: 'Gruppe Betriebsrat', source: 'permission-provider:v1', confidence: 'high'
+            condition: { operator: 'group', group_id: 'Betriebsrat' },
+            condition_text: 'Gruppe Betriebsrat', condition_text_residual: '', source: 'permission-provider:v1', confidence: 'high'
         }]
     },
     {
@@ -110,7 +112,25 @@ const snapshot = {
         access_rules: [{
             permission: 'flztest.bereiche.manage', effect: 'allow', scope: 'app-settings',
             condition: { operator: 'nextcloud-admin' },
-            condition_text: 'Nextcloud-Administration', source: 'flztest:AccessService', confidence: 'high'
+            condition_text: 'Nextcloud-Administration', condition_text_residual: '', source: 'flztest:AccessService', confidence: 'high'
+        }]
+    },
+    {
+        object_type: 'Sprechstundenbuch',
+        app_id: 'flztest',
+        object: 'Bearbeiter einladen',
+        detail: 'Weitere BR-Mitglieder einladen',
+        permission_type: 'Bearbeiter einladen',
+        status: 'NEW',
+        source: 'permission-provider:v1',
+        confidence: 'high',
+        cells: { Betriebsrat: 'AND', 'IKT-Ausschuss': '-', 'flz-ASN-Ada': '-', 'flz-ASN-Berta': '-', 'flz-EB-Ada': '-' },
+        access_rules: [{
+            permission: 'flztest.invite', effect: 'allow', scope: 'app:flztest',
+            condition: { operator: 'all', children: [{ operator: 'group', group_id: 'Betriebsrat' }, { operator: 'self' }] },
+            condition_text: '(Gruppe Betriebsrat UND Eigene Person oder eigenes Objekt)',
+            condition_text_residual: 'Eigene Person oder eigenes Objekt',
+            source: 'flztest:AccessService', confidence: 'high'
         }]
     },
     {
@@ -172,8 +192,10 @@ assert(!flatDeck.includes('<tr>'), 'keine separate weiße Datenzeile unter der g
 // App-Nutzung steht innerhalb jeder App an erster Stelle (vor Administration/AppPermission)
 const flzSection = matrix.match(/<tbody class="pm-app-section" data-app-section="flztest">[\s\S]*?<\/tbody>/)[0];
 assert(flzSection.indexOf('App-Nutzung') < flzSection.indexOf('Einstellungen'), 'App-Nutzung-Zeile vor Administration-Zeile');
-assert(matrix.includes('<strong>Bedingung:</strong> Gruppe IKT-Ausschuss'));
+assert(!matrix.includes('<strong>Bedingung:</strong> Gruppe IKT-Ausschuss'), 'reine Gruppenbedingung ist durch die X-Zelle gedeckt und entfaellt als Text');
 assert(!matrix.includes('<strong>Bedingung:</strong> Nextcloud-Administration'), 'reines nextcloud-admin wird nicht als Bedingungstext wiederholt; die admin-Spalte traegt das X');
+assert(matrix.includes('<strong>Bedingung:</strong> Eigene Person oder eigenes Objekt'), 'bei UND bleibt nur das Residuum stehen, das nicht durch Zellen gedeckt ist');
+assert(!matrix.includes('Gruppe Betriebsrat UND Eigene Person'), 'der Gruppenanteil der UND-Bedingung darf nicht doppelt als Text erscheinen');
 assert(matrix.includes('flztest:AccessService · Hoch'), 'Quellzeile bleibt auch ohne Bedingungstext sichtbar');
 assert(matrix.includes('core-app-config · Hoch'));
 assert(matrix.includes('permission-provider:v1 · Hoch'));

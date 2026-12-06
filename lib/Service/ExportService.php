@@ -338,12 +338,14 @@ class ExportService {
      * - Mehrere Regeln einer Zeile bleiben einzeln erkennbar; Zeilen ohne AccessRule bleiben leer.
      */
     private function accessRuleText(MatrixRow $row): string {
+        // Residuum ohne die durch Zellen gedeckten Anteile (Gruppen, nextcloud-admin):
+        // X/UND stehen in den Gruppenspalten, das Admin-X in der admin-Spalte.
         $texts = [];
         foreach ($row->accessRules() as $rule) {
-            if ($rule->hasStandaloneNextcloudAdminCondition()) {
-                continue;
+            $residual = $rule->conditionTextResidual();
+            if ($residual !== '') {
+                $texts[] = $residual;
             }
-            $texts[] = $rule->conditionText();
         }
         return implode('; ', $texts);
     }

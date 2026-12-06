@@ -87,6 +87,10 @@ $adminProvider = new class implements PermissionProvider {
         return new PermissionProviderResult([
             new PermissionRule('Administration', 'Bereichskonfiguration', 'Aktive Bereiche verwalten', 'brsprechstundenbuch.bereiche.manage', 'Bereiche konfigurieren', 'allow', 'app-settings', PermissionCondition::nextcloudAdmin(), 'brsprechstundenbuch:SprechstundenAccessService', 'high'),
             new PermissionRule('Administration', 'Gremiengruppe', 'Gruppe konfigurieren', 'brsprechstundenbuch.membership.configure', 'Gremiengruppe konfigurieren', 'allow', 'app-settings', PermissionCondition::group('BR-Mitglieder'), 'brsprechstundenbuch:SprechstundenAccessService', 'high'),
+            new PermissionRule('Sprechstundenbuch', 'Bearbeiter einladen', 'Weitere BR-Mitglieder einladen', 'brsprechstundenbuch.invite', 'Bearbeiter einladen', 'allow', 'app', PermissionCondition::all([
+                PermissionCondition::group('BR-Mitglieder'),
+                PermissionCondition::self(),
+            ]), 'brsprechstundenbuch:SprechstundenAccessService', 'high'),
         ]);
     }
 };
@@ -101,6 +105,9 @@ assertSameValue(['-', 'X'], array_values($adminRows[0]->cells()), 'Reines nextcl
 assertSameValue(false, str_contains(implode(' ', $adminRows[0]->warnings()), 'Akteursbedingung'), 'Eine reine nextcloud-admin-Bedingung darf keine Akteurs-Warnung erzeugen.');
 assertSameValue('nextcloud-admin', $adminRows[0]->accessRules()[0]->toArray()['condition']['operator'], 'Die Maschinenlesbarkeit des Operators bleibt erhalten.');
 assertSameValue(['X', '-'], array_values($adminRows[1]->cells()), 'Gruppenbedingungen projizieren weiterhin unveraendert.');
+assertSameValue(['AND', '-'], array_values($adminRows[2]->cells()), 'UND mit self(): die Gruppe projiziert als AND, das self landet im Residuum.');
+assertSameValue('Eigene Person oder eigenes Objekt', $adminRows[2]->accessRules()[0]->toArray()['condition_text_residual'], 'Das Residuum enthaelt nur noch den nicht durch Zellen gedeckten Anteil.');
+assertSameValue(false, str_contains(implode(' ', $adminRows[2]->warnings()), 'Akteursbedingung'), 'UND mit projizierbarer Gruppe darf keine Akteurs-Warnung erzeugen.');
 assertSameValue('UNKNOWN', $rows[4]->status(), 'A failing provider must produce visible unknown coverage.');
 assertSameValue(['?', '?', '?'], array_values($rows[4]->cells()), 'A failing provider must not synthesize denies or grants.');
 assertSameValue(false, str_contains(implode(' ', $rows[4]->warnings()), 'private failure detail'), 'Provider exceptions must not leak internal details.');

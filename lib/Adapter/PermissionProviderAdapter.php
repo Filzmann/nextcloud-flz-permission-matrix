@@ -127,9 +127,18 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
         foreach ($condition->children() as $child) {
             $projection = $this->groupProjection($child);
             if ($projection === null) {
-                return null;
+                // UND: nicht projizierbare Kinder (self, object-invite, app-admin-grant)
+                // landen als Residuum im Bedingungstext; projizierbare Gruppen projektieren
+                // trotzdem als AND, sobald mindestens ein Kind projizierbar ist.
+                if ($condition->operator() === 'any') {
+                    return null;
+                }
+                continue;
             }
             $groups = [...$groups, ...$projection['groups']];
+        }
+        if ($groups === []) {
+            return null;
         }
         return ['groups' => array_values(array_unique($groups)), 'value' => $condition->operator() === 'all' ? 'AND' : 'X'];
     }

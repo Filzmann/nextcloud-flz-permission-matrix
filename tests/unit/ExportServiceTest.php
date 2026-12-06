@@ -54,6 +54,24 @@ $snapshot = new Snapshot(
             'flz-ASN-Berta' => '?',
             'flz-EB-Ada' => 'S',
         ]),
+        new MatrixRow('Sprechstundenbuch', 'brsprechstundenbuch', 'Bearbeiter einladen', 'Weitere BR-Mitglieder einladen', 'Bearbeiter einladen', 'NEW', 'permission-provider:v1', 'high', [
+            'Betriebsrat' => 'AND',
+            'IKT-Ausschuss' => '-',
+            'flz-ASN-Ada' => '-',
+            'flz-ASN-Berta' => '-',
+            'flz-EB-Ada' => '-',
+            'admin' => '-',
+        ], [], [new AccessRule(
+            'brsprechstundenbuch.invite',
+            'allow',
+            'app:brsprechstundenbuch',
+            AccessCondition::all([
+                AccessCondition::group('Betriebsrat'),
+                AccessCondition::self(),
+            ]),
+            'brsprechstundenbuch:SprechstundenAccessService',
+            'high'
+        )]),
         new MatrixRow('Administration', 'brsprechstundenbuch', 'Bereichskonfiguration', 'Aktive Bereiche verwalten', 'Bereiche konfigurieren', 'NEW', 'permission-provider:v1', 'high', [
             'Betriebsrat' => '-',
             'IKT-Ausschuss' => '-',
@@ -135,10 +153,13 @@ assertContainsText('"checksum": "' . str_repeat('a', 64) . '"', $json['content']
 assertContainsText('Objekttyp,App-ID', $csv['content'], 'csv export should contain header');
 assertContainsText(str_repeat('a', 64), $csv['content'], 'csv should record the organization source checksum.');
 assertContainsText('Bedingung,"Technische Quelle",Aussagesicherheit', $csv['content'], 'csv should expose the evidence columns separately from status.');
-assertContainsText('"(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)",test:files-policy,high', $csv['content'], 'csv should preserve composite access conditions and their source.');
+assertContainsText('App-Verfuegbarkeit,,test:files-policy,high', $csv['content'], 'reine Gruppen-UND-Bedingungen bleiben in der Bedingungs-Spalte leer; die Zellen tragen AND.');
+assertSameValue(false, str_contains($csv['content'], 'Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada'), 'csv must not repeat group conditions that the cells already express.');
 assertContainsText('"Bereiche konfigurieren",,brsprechstundenbuch:SprechstundenAccessService', $csv['content'], 'reines nextcloud-admin bleibt in der Bedingungs-Spalte leer; die admin-Spalte traegt das X');
 assertSameValue(false, str_contains($csv['content'], 'Nextcloud-Administration'), 'csv must not repeat the hardcoded admin condition as text.');
 assertSameValue(false, str_contains($html['content'], '<td>Nextcloud-Administration</td>'), 'html must not repeat the hardcoded admin condition as text.');
+assertContainsText('Eigene Person oder eigenes Objekt', $csv['content'], 'csv should keep the residual (non-group) part of a mixed AND condition.');
+assertSameValue(false, str_contains($csv['content'], 'Gruppe Betriebsrat UND Eigene Person'), 'csv must not repeat the group part of a mixed AND condition as text.');
 assertContainsText('# Berechtigungsmatrix Nextcloud', $md['content'], 'markdown export should contain title');
 assertContainsText('Organisationsvertrag: VALID · Vertrag 1 · Definition 4 · Prüfsumme ' . str_repeat('a', 64), $md['content'], 'markdown should identify its canonical organization source.');
 assertContainsText('Keine Dateiinhalte', $md['content'], 'markdown export should contain security note');
@@ -147,7 +168,8 @@ assertSameValue(1, substr_count($md['content'], 'AND = markierte Gruppenbedingun
 assertContainsText('- = kein Gruppenrecht (kein Kreuz)', $md['content'], 'legend must explain the empty cell as a clear negative.');
 assertContainsText('n/a (k. A.) = Zeile fachlich nicht auf Gruppen anwendbar', $md['content'], 'legend must distinguish k. A. from a missing right.');
 assertContainsText('Technische Quelle', $md['content'], 'markdown should expose the evidence source.');
-assertContainsText('(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)', $md['content'], 'markdown should preserve composite access conditions.');
+assertSameValue(false, str_contains($md['content'], '(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)'), 'markdown must not repeat group conditions that the cells already express.');
+assertContainsText('Eigene Person oder eigenes Objekt', $md['content'], 'markdown should keep the residual (non-group) part of a mixed AND condition.');
 assertContainsText('## Hauptmatrix (Gruppenfamilien)', $md['content'], 'markdown should lead with the summarized group-family matrix.');
 assertContainsText('Filzmann Assistenzplanung · Assistenznehmer-Teams (2 Gruppen)', $md['content'], 'markdown should identify summarized group families.');
 assertContainsText('Filzmann Assistenzplanung · Einsatzbegleitung (1 Gruppe)', $md['content'], 'markdown should use the singular label for one-member families.');

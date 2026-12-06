@@ -1,18 +1,21 @@
 # Changelog
 
-## Unreleased – nextcloud-admin projiziert in die admin-Spalte
+## Unreleased – Bedingungstext als Residuum (nur Nicht-Zellen-Anteile)
 
 - `PermissionProviderAdapter::groupProjection()` projiziert den Operator
-  `nextcloud-admin` als X auf die native `admin`-Gruppe statt als leere Zellen mit
-  Bedingungstext. Reine `nextcloud-admin`-Regeln (z. B. Bereichskonfiguration und
-  Gremiengruppe in brsprechstundenbuch, Admin-Ausnahmen in flzcalendar) zeigen damit
-  ein Kreuz in der admin-Spalte und erzeugen keine „Akteursbedingung“-Warnung mehr.
-  Die UND-Kombination `all([nextcloud-admin, app-admin-grant])` bleibt als Text
-  erhalten (Vertrag: nie aus einer Bedingung allein abgeleitet).
-- UI (`js/modules/render.js`) und Exporte (`ExportService::accessRuleText()`) blenden
-  die redundante Zeile „Bedingung: Nextcloud-Administration“ aus; die Quellzeile
-  (Erlaubt · Quelle · Aussagesicherheit) bleibt sichtbar. Maschinenlesbarer
-  `condition`-Operator bleibt in `access_rules`/JSON unverändert.
+  `nextcloud-admin` als X auf die native `admin`-Gruppe. Bei UND-Verknuepfungen
+  projizieren die gruppen-/admin-Anteile weiterhin als AND, auch wenn weitere
+  nicht projizierbare Kinder (self, object-invite, app-admin-grant) hinzukommen.
+- Neues Residuums-Modell: `AccessCondition::describeResidual()` streicht die durch
+  Zellen gedeckten Anteile (Gruppe, nextcloud-admin); `AccessRule::toArray()`
+  serialisiert zusaetzlich `condition_text_residual`. UI (`js/modules/render.js`)
+  und Exporte (`ExportService::accessRuleText()`) zeigen nur noch das Residuum —
+  reine Gruppen-/Admin-Bedingungen erzeugen keine „Bedingung“-Zeile mehr, bei
+  UND mit self/object-invite bleibt z. B. nur „Eigene Person oder eigenes Objekt“.
+  Maschinenlesbare `condition`/`condition_text` in `access_rules`/JSON bleiben
+  vollstaendig erhalten. Die UND-Kombination `all([nextcloud-admin,
+  app-admin-grant])` projiziert als UND in der admin-Spalte plus Grant-Residuum
+  (Vertrag: nie aus einer Bedingung allein abgeleitet).
 
 ## Unreleased – Gruppenfamilien aus dem Organisationsvertrag
 

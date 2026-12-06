@@ -155,11 +155,11 @@
         }
 
         return `<ul class="pm-rule-list">${rules.map((rule) => {
-            // Reines nextcloud-admin ist keine zusaetzliche Bedingung im Text: die
-            // admin-Spalte traegt dafuer das X (Adapter projiziert den Operator dorthin).
-            const condition = rule.condition || null;
-            const adminOnly = !!condition && condition.operator === 'nextcloud-admin' && !Array.isArray(condition.children);
-            const conditionHtml = adminOnly ? '' : `<strong>Bedingung:</strong> ${esc(rule.condition_text || '')}`;
+            // Bedingungstext ohne die durch Zellen gedeckten Anteile: Gruppen stehen
+            // als X/UND in ihren Spalten, nextcloud-admin in der admin-Spalte. Ist das
+            // Residuum leer, entfaellt die Bedingungszeile ganz (nur die Quellzeile bleibt).
+            const residual = rule.condition_text_residual !== undefined ? rule.condition_text_residual : rule.condition_text;
+            const conditionHtml = residual ? `<strong>Bedingung:</strong> ${esc(residual)}` : '';
             return `
             <li>${conditionHtml}
                 <small>${esc(displayLabel(rule.effect || 'allow'))} · ${esc(rule.source || row.source || '')} · ${esc(displayLabel(rule.confidence || row.confidence || 'low'))}</small>
