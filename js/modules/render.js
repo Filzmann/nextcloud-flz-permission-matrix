@@ -154,10 +154,17 @@
             return '';
         }
 
-        return `<ul class="pm-rule-list">${rules.map((rule) => `
-            <li><strong>Bedingung:</strong> ${esc(rule.condition_text || '')}
+        return `<ul class="pm-rule-list">${rules.map((rule) => {
+            // Reines nextcloud-admin ist keine zusaetzliche Bedingung im Text: die
+            // admin-Spalte traegt dafuer das X (Adapter projiziert den Operator dorthin).
+            const condition = rule.condition || null;
+            const adminOnly = !!condition && condition.operator === 'nextcloud-admin' && !Array.isArray(condition.children);
+            const conditionHtml = adminOnly ? '' : `<strong>Bedingung:</strong> ${esc(rule.condition_text || '')}`;
+            return `
+            <li>${conditionHtml}
                 <small>${esc(displayLabel(rule.effect || 'allow'))} · ${esc(rule.source || row.source || '')} · ${esc(displayLabel(rule.confidence || row.confidence || 'low'))}</small>
-            </li>`).join('')}</ul>`;
+            </li>`;
+        }).join('')}</ul>`;
     }
 
     function renderAccessRules(row) {

@@ -115,6 +115,11 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
         if ($condition->operator() === 'group') {
             return ['groups' => [$condition->groupId()], 'value' => 'X'];
         }
+        if ($condition->operator() === 'nextcloud-admin') {
+            // Reines nextcloud-admin ist kein Gruppenrecht, sondern genau die native
+            // admin-Spalte: X auf die admin-Gruppe statt Bedingungstext und '-'.
+            return ['groups' => ['admin'], 'value' => 'X'];
+        }
         if (!in_array($condition->operator(), ['all', 'any'], true)) {
             return null;
         }

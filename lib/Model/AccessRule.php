@@ -64,8 +64,21 @@ class AccessRule {
         return $rules;
     }
 
+    public function condition(): AccessCondition {
+        return $this->condition;
+    }
+
     public function conditionText(): string {
         return $this->condition->describe();
+    }
+
+    /**
+     * Reines nextcloud-admin ist keine zusaetzliche Bedingung im Text: die native
+     * admin-Spalte traegt dafuer das X (Adapter projiziert den Operator dorthin).
+     */
+    public function hasStandaloneNextcloudAdminCondition(): bool {
+        $payload = $this->condition->toArray();
+        return ($payload['operator'] ?? '') === 'nextcloud-admin';
     }
 
     public function source(): string {

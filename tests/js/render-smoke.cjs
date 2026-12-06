@@ -98,6 +98,22 @@ const snapshot = {
         access_rules: []
     },
     {
+        object_type: 'Administration',
+        app_id: 'flztest',
+        object: 'Bereichskonfiguration',
+        detail: 'Aktive Bereiche verwalten',
+        permission_type: 'Bereiche konfigurieren',
+        status: 'NEW',
+        source: 'permission-provider:v1',
+        confidence: 'high',
+        cells: { Betriebsrat: '-', 'IKT-Ausschuss': '-', 'flz-ASN-Ada': '-', 'flz-ASN-Berta': '-', 'flz-EB-Ada': '-' },
+        access_rules: [{
+            permission: 'flztest.bereiche.manage', effect: 'allow', scope: 'app-settings',
+            condition: { operator: 'nextcloud-admin' },
+            condition_text: 'Nextcloud-Administration', source: 'flztest:AccessService', confidence: 'high'
+        }]
+    },
+    {
         object_type: 'App',
         app_id: 'coreapp',
         object: 'Kern-App',
@@ -157,6 +173,8 @@ assert(!flatDeck.includes('<tr>'), 'keine separate weiße Datenzeile unter der g
 const flzSection = matrix.match(/<tbody class="pm-app-section" data-app-section="flztest">[\s\S]*?<\/tbody>/)[0];
 assert(flzSection.indexOf('App-Nutzung') < flzSection.indexOf('Einstellungen'), 'App-Nutzung-Zeile vor Administration-Zeile');
 assert(matrix.includes('<strong>Bedingung:</strong> Gruppe IKT-Ausschuss'));
+assert(!matrix.includes('<strong>Bedingung:</strong> Nextcloud-Administration'), 'reines nextcloud-admin wird nicht als Bedingungstext wiederholt; die admin-Spalte traegt das X');
+assert(matrix.includes('flztest:AccessService · Hoch'), 'Quellzeile bleibt auch ohne Bedingungstext sichtbar');
 assert(matrix.includes('core-app-config · Hoch'));
 assert(matrix.includes('permission-provider:v1 · Hoch'));
 assert(matrix.includes('<small>App-Berechtigung</small>'));

@@ -338,10 +338,14 @@ class ExportService {
      * - Mehrere Regeln einer Zeile bleiben einzeln erkennbar; Zeilen ohne AccessRule bleiben leer.
      */
     private function accessRuleText(MatrixRow $row): string {
-        return implode('; ', array_map(
-            static fn($rule): string => $rule->conditionText(),
-            $row->accessRules()
-        ));
+        $texts = [];
+        foreach ($row->accessRules() as $rule) {
+            if ($rule->hasStandaloneNextcloudAdminCondition()) {
+                continue;
+            }
+            $texts[] = $rule->conditionText();
+        }
+        return implode('; ', $texts);
     }
 
     private function accessRuleSources(MatrixRow $row): string {

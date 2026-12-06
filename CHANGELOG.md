@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased – nextcloud-admin projiziert in die admin-Spalte
+
+- `PermissionProviderAdapter::groupProjection()` projiziert den Operator
+  `nextcloud-admin` als X auf die native `admin`-Gruppe statt als leere Zellen mit
+  Bedingungstext. Reine `nextcloud-admin`-Regeln (z. B. Bereichskonfiguration und
+  Gremiengruppe in brsprechstundenbuch, Admin-Ausnahmen in flzcalendar) zeigen damit
+  ein Kreuz in der admin-Spalte und erzeugen keine „Akteursbedingung“-Warnung mehr.
+  Die UND-Kombination `all([nextcloud-admin, app-admin-grant])` bleibt als Text
+  erhalten (Vertrag: nie aus einer Bedingung allein abgeleitet).
+- UI (`js/modules/render.js`) und Exporte (`ExportService::accessRuleText()`) blenden
+  die redundante Zeile „Bedingung: Nextcloud-Administration“ aus; die Quellzeile
+  (Erlaubt · Quelle · Aussagesicherheit) bleibt sichtbar. Maschinenlesbarer
+  `condition`-Operator bleibt in `access_rules`/JSON unverändert.
+
 ## Unreleased – Gruppenfamilien aus dem Organisationsvertrag
 
 - `OrganizationSnapshotService` projiziert zusätzlich `definition` aus dem
@@ -14,6 +28,8 @@
   ASN-A/ASN-B/… als eine Spalte mit aggregierter Zelle (X / UND / k. A. /
   „gemischt (n/m)“ über die Familienmitglieder) erscheinen; „Teams“ und
   „Rohgruppen“ bleiben wählbar.
+
+- info.xml: Marketing-Positionierung (DSGVO/Self-Hosted/AGPL, Filzmann-Brand) in name/summary/description; website/bugs-URL ergänzt; l10n-Kataloge synchronisiert.
 
 ## Unreleased – Erststart: kanonische BR-Gruppen (app-lokal > Organisationsvertrag)
 

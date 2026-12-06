@@ -71,6 +71,36 @@ assertSameValue('self', $rows[1]->accessRules()[0]->toArray()['condition']['oper
 assertSameValue(['-', '-', '-'], array_values($rows[2]->cells()), 'Authenticated-Bedingungen sind keine Gruppenrechte und bleiben leer (-).');
 assertSameValue(['-', '-', '-'], array_values($rows[3]->cells()), 'Admin-Freigabe-Bedingungen sind keine Gruppenrechte und bleiben leer (-).');
 assertContainsText('Nextcloud-Administration UND Aktive zeitlich begrenzte App-Adminfreigabe', $rows[3]->accessRules()[0]->conditionText(), 'The combined temporary admin condition must remain explicit.');
+
+// Reines nextcloud-admin ist kein Gruppenrecht, sondern genau die admin-Spalte:
+// es projiziert als X auf die native admin-Gruppe und erzeugt keine Akteurs-Warnung.
+final class PermissionProviderAdminInventory extends InventoryService {
+    public function __construct() {}
+    public function groups(): array { return ['BR-Mitglieder', 'admin']; }
+    public function enabledAppIds(): array { return ['brsprechstundenbuch']; }
+}
+$adminProvider = new class implements PermissionProvider {
+    public function descriptor(): PermissionProviderDescriptor {
+        return new PermissionProviderDescriptor('brsprechstundenbuch', 'BR-Sprechstundenbuch', '1.0', ['permissions']);
+    }
+    public function collect(): PermissionProviderResult {
+        return new PermissionProviderResult([
+            new PermissionRule('Administration', 'Bereichskonfiguration', 'Aktive Bereiche verwalten', 'brsprechstundenbuch.bereiche.manage', 'Bereiche konfigurieren', 'allow', 'app-settings', PermissionCondition::nextcloudAdmin(), 'brsprechstundenbuch:SprechstundenAccessService', 'high'),
+            new PermissionRule('Administration', 'Gremiengruppe', 'Gruppe konfigurieren', 'brsprechstundenbuch.membership.configure', 'Gremiengruppe konfigurieren', 'allow', 'app-settings', PermissionCondition::group('BR-Mitglieder'), 'brsprechstundenbuch:SprechstundenAccessService', 'high'),
+        ]);
+    }
+};
+$adminSource = new class($adminProvider) implements PermissionProviderSourceInterface {
+    public function __construct(private PermissionProvider $provider) {}
+    public function providers(): array { return ['brsprechstundenbuch' => $this->provider]; }
+    public function registrationFailures(): array { return []; }
+    public function hasProvider(string $appId): bool { return $appId === 'brsprechstundenbuch'; }
+};
+$adminRows = (new PermissionProviderAdapter(new PermissionProviderAdminInventory(), $adminSource))->collect()->rows();
+assertSameValue(['-', 'X'], array_values($adminRows[0]->cells()), 'Reines nextcloud-admin projiziert als X in der admin-Spalte.');
+assertSameValue(false, str_contains(implode(' ', $adminRows[0]->warnings()), 'Akteursbedingung'), 'Eine reine nextcloud-admin-Bedingung darf keine Akteurs-Warnung erzeugen.');
+assertSameValue('nextcloud-admin', $adminRows[0]->accessRules()[0]->toArray()['condition']['operator'], 'Die Maschinenlesbarkeit des Operators bleibt erhalten.');
+assertSameValue(['X', '-'], array_values($adminRows[1]->cells()), 'Gruppenbedingungen projizieren weiterhin unveraendert.');
 assertSameValue('UNKNOWN', $rows[4]->status(), 'A failing provider must produce visible unknown coverage.');
 assertSameValue(['?', '?', '?'], array_values($rows[4]->cells()), 'A failing provider must not synthesize denies or grants.');
 assertSameValue(false, str_contains(implode(' ', $rows[4]->warnings()), 'private failure detail'), 'Provider exceptions must not leak internal details.');

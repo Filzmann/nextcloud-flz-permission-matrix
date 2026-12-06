@@ -27,7 +27,7 @@ $snapshot = new Snapshot(
     'pm-test',
     '2026-07-05T12:00:00+00:00',
     '34.0.0',
-    ['Betriebsrat', 'IKT-Ausschuss', 'flz-ASN-Ada', 'flz-ASN-Berta', 'flz-EB-Ada'],
+    ['Betriebsrat', 'IKT-Ausschuss', 'flz-ASN-Ada', 'flz-ASN-Berta', 'flz-EB-Ada', 'admin'],
     [['app_id' => 'files', 'display_name' => 'Dateien', 'version' => '1.0', 'source' => 'shipped', 'restricted' => false, 'groups' => []]],
     [
         new MatrixRow('App', 'files', 'Dateien', 'App-Nutzung', 'App-Verfuegbarkeit', 'APPROVED', 'core-app-config', 'high', [
@@ -54,6 +54,21 @@ $snapshot = new Snapshot(
             'flz-ASN-Berta' => '?',
             'flz-EB-Ada' => 'S',
         ]),
+        new MatrixRow('Administration', 'brsprechstundenbuch', 'Bereichskonfiguration', 'Aktive Bereiche verwalten', 'Bereiche konfigurieren', 'NEW', 'permission-provider:v1', 'high', [
+            'Betriebsrat' => '-',
+            'IKT-Ausschuss' => '-',
+            'flz-ASN-Ada' => '-',
+            'flz-ASN-Berta' => '-',
+            'flz-EB-Ada' => '-',
+            'admin' => 'X',
+        ], [], [new AccessRule(
+            'brsprechstundenbuch.bereiche.manage',
+            'allow',
+            'app-settings',
+            AccessCondition::nextcloudAdmin(),
+            'brsprechstundenbuch:SprechstundenAccessService',
+            'high'
+        )]),
         new MatrixRow('SharedFolder', 'files_sharing', '/Personal/Akte', 'Gruppenfreigabe · Referenz test', 'Lesen', 'NEW', 'nextcloud:OCP\\Share\\IManager::getSharesBy', 'high', [
             'Betriebsrat' => 'R',
             'IKT-Ausschuss' => '-',
@@ -121,6 +136,9 @@ assertContainsText('Objekttyp,App-ID', $csv['content'], 'csv export should conta
 assertContainsText(str_repeat('a', 64), $csv['content'], 'csv should record the organization source checksum.');
 assertContainsText('Bedingung,"Technische Quelle",Aussagesicherheit', $csv['content'], 'csv should expose the evidence columns separately from status.');
 assertContainsText('"(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)",test:files-policy,high', $csv['content'], 'csv should preserve composite access conditions and their source.');
+assertContainsText('"Bereiche konfigurieren",,brsprechstundenbuch:SprechstundenAccessService', $csv['content'], 'reines nextcloud-admin bleibt in der Bedingungs-Spalte leer; die admin-Spalte traegt das X');
+assertSameValue(false, str_contains($csv['content'], 'Nextcloud-Administration'), 'csv must not repeat the hardcoded admin condition as text.');
+assertSameValue(false, str_contains($html['content'], '<td>Nextcloud-Administration</td>'), 'html must not repeat the hardcoded admin condition as text.');
 assertContainsText('# Berechtigungsmatrix Nextcloud', $md['content'], 'markdown export should contain title');
 assertContainsText('Organisationsvertrag: VALID · Vertrag 1 · Definition 4 · Prüfsumme ' . str_repeat('a', 64), $md['content'], 'markdown should identify its canonical organization source.');
 assertContainsText('Keine Dateiinhalte', $md['content'], 'markdown export should contain security note');
