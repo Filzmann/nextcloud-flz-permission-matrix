@@ -29,7 +29,7 @@ const element = (id) => ({
 
 const ids = [
     'pm-manage-overlay', 'pm-open-manage', 'pm-manage-overlay-close',
-    'pm-run-scan', 'pm-set-baseline', 'pm-tab-settings',
+    'pm-run-scan', 'pm-set-baseline', 'pm-tab-settings', 'pm-tab-setup',
 ];
 const byId = {};
 for (const id of ids) byId[id] = element(id);
@@ -42,6 +42,12 @@ actionScan.closest = selector => (selector === '[data-manage-action]' ? actionSc
 const actionSettings = element('action-settings');
 actionSettings.setAttribute('data-manage-action', 'settings');
 actionSettings.closest = selector => (selector === '[data-manage-action]' ? actionSettings : null);
+const actionBaseline = element('action-baseline');
+actionBaseline.setAttribute('data-manage-action', 'baseline');
+actionBaseline.closest = selector => (selector === '[data-manage-action]' ? actionBaseline : null);
+const actionBrSetup = element('action-brsetup');
+actionBrSetup.setAttribute('data-manage-action', 'br-setup');
+actionBrSetup.closest = selector => (selector === '[data-manage-action]' ? actionBrSetup : null);
 const actionGrant = element('action-grant');
 actionGrant.setAttribute('data-manage-action', 'admin-access');
 actionGrant.closest = selector => (selector === '[data-manage-action]' ? actionGrant : null);
@@ -89,6 +95,12 @@ assert.equal(byId['pm-manage-overlay'].hidden, true, 'Close-Button schließt das
 byId['pm-open-manage'].click();
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionScan }));
 assert.equal(byId['pm-run-scan'].clicked, 1, 'Scan-Aktion klickt den Scan-Button.');
+byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionBaseline }));
+assert.equal(byId['pm-set-baseline'].clicked, 1, 'Baseline-Aktion klickt den Baseline-Button.');
+byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionBrSetup }));
+assert.equal(byId['pm-tab-setup'].clicked, 1, 'BR-Gruppen-Aktion aktiviert den Erststart-Tab.');
+assert.equal(byId['pm-manage-overlay'].hidden, true, 'BR-Gruppen-Aktion schließt das Verwaltungs-Overlay.');
+byId['pm-open-manage'].click();
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionSettings }));
 assert.equal(byId['pm-tab-settings'].clicked, 1, 'Einstellungen-Aktion aktiviert den Settings-Tab.');
 assert.equal(byId['pm-manage-overlay'].hidden, true, 'Einstellungen-Aktion schließt das Verwaltungs-Overlay.');

@@ -140,4 +140,4 @@ bleiben sprachneutral. Eine Exportlocale muss reproduzierbar sein.
 
 - Aufgabe: DP-10 schreibende Matrix-Oberfläche (BPM-WRITE-UI) gemäß ADR-0003-Erweiterung weiterführen.
 - Begründung: Der freigegebene schreibende Verwaltungsvertrag differenziert das Compliance-Angebot gegenüber reinen Audit-Apps im Marktvergleich (Parent `docs/market-analysis/produkte/flz_permission_matrix.md`, `docs/market-analysis/review-2026-12-06.md`).
-- Status: offen
+- Status: umgesetzt und gebündelt 2026-12-08 — schreibende Aktionen (Scan, Baseline, BR-Gruppen/Erststart, Einstellungen, Admin-Freigaben) sind vollständig im zugänglichen Verwaltungs-Overlay (`pm-manage-overlay`) gebündelt; alle Schreibendpunkte erzwingen serverseitig `AdminWriteService::assertOptIn` (explizites Opt-in, keine truthy-Koercion) + app-lokales Audit mit Alt-/Neuwerten. JS-Smoke deckt alle fünf Overlay-Aktionen ab. Verbleibend offen: realer Provider-Lifecycle auf NC 34 (BPM-ORGANIZATION-V1-LIFECYCLE) und RC-Kompatibilitätsmatrix (BPM-NC-COMPAT) — beide erfordern beauftragte Runtime-Läufe.

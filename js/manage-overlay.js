@@ -35,6 +35,10 @@
                 overlay.close();
                 const tab = byId('pm-tab-settings');
                 if (tab) tab.click();
+            } else if (action === 'br-setup') {
+                overlay.close();
+                const setupTab = byId('pm-tab-setup');
+                if (setupTab) setupTab.click();
             } else if (action === 'admin-access') {
                 // data-open-admin-access wird von der AdminAccessOverlay-Komponente geöffnet
                 overlay.close();

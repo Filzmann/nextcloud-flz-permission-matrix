@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- DP-10 BPM-WRITE-UI vervollständigt (2026-12-08): Das Verwaltungs-Overlay bündelt jetzt alle fünf schreibenden Aktionen — Scan, Baseline, BR-Gruppen (Erststart-Tab), Einstellungen und Admin-Freigaben; `manage-overlay.js` routet `br-setup` auf den Erststart-Tab. JS-Smoke `manage-overlay-smoke.cjs` deckt alle Overlay-Aktionen inkl. Baseline und BR-Gruppen ab. Serverseitig erzwingen alle Schreibendpunkte unverändert das explizite Opt-in (`AdminWriteService::assertOptIn`) plus Audit mit Alt-/Neuwerten.
+
 - Calendar-Adapter (DP-06, nur öffentliche OCP-Verträge): `lib/Adapter/CalendarAdapter.php` projiziert native Kalenderrechte über `OCP\Calendar\IManager::getCalendarsForPrincipal` + `ICalendar::getPermissions` — eine Zeile je Kalender des Principals (READ-Bit entscheidet NEW/UNKNOWN, Gruppenzellen `?` weil Shares über IManager nicht auslesbar), Datenschutzgrenzen-Zeile „Termininhalte“ sowie explizite Share/Public-Link-Zeile `UNKNOWN` mit Vollständigkeitsgrenzen-Warnung; max. 50 Kalenderzeilen + Truncation-Warnung. Registriert in `MatrixBuilder` und `AdapterCatalogService` (`calendar` jetzt implementiert, aus `unsupportedApps` entfernt). TDD: `tests/unit/CalendarAdapterTest.php` (Red→Green); `GenericAppAdapterTest` angepasst. PHP-/JS-Suiten grün.
 
 ## Unreleased – Roadmap-Hygiene (2026-12-06)

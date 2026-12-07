@@ -138,6 +138,11 @@ style('flz_permission_matrix', 'style');
                     <p>Aktuellen Snapshot als Vergleichs-Beline festlegen.</p>
                     <button type="button" data-manage-action="baseline">Baseline setzen</button>
                 </section>
+                <section class="pm-manage-section" aria-labelledby="pm-manage-brsetup-h">
+                    <h3 id="pm-manage-brsetup-h">BR-Gruppen</h3>
+                    <p>Kanonische BR-Gruppen (Mitglieder, Vorsitz, Stellvertretung) im Erststart zuweisen.</p>
+                    <button type="button" data-manage-action="br-setup">Zum Erststart</button>
+                </section>
                 <section class="pm-manage-section" aria-labelledby="pm-manage-config-h">
                     <h3 id="pm-manage-config-h">Einstellungen</h3>
                     <p>Scan-Intervall, Exportformate und Aufbewahrungsfristen konfigurieren.</p>
