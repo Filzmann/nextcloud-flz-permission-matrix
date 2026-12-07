@@ -31,16 +31,13 @@ VALID). Runner: `tests/organization-lifecycle-nc34-ddev.sh`.
 
 ### BPM-NC-COMPAT – RC-Kompatibilität und optionale Adapter getrennt belegen
 
-Läuft 2026-12-08 (beauftragt): RC-Matrix für die Provider-Kette
-(flz_permission_matrix + flz_organization + flz_data_protection auf HEAD)
-über alle deklarierten Majors 33–35 plus NC36-master als Zukunftsobergrenze
-(`scripts/verify-nextcloud-compatibility`, Server-Tags v33.0.11/v34.0.6/
-v35.0.3 sha256-verifiziert + master gepinnt; Evidence
-`docs/compatibility-evidence-2026-12-08.md` und
-`/home/filzmann/br-compat-gate/work/evidence-pm-20261208/`). Ergebnis wird
-nach Gate-Abschluss hier und im CHANGELOG festgehalten. `min-version` bleibt
-33 (belegter Support), `max-version` folgt der höchsten lückenlos grünen
-Major. Der regelmäßige Entwicklungsruntime-Check ist davon getrennt und
+Erledigt 2026-12-08 (beauftragt, RC=0): volle Matrix über alle 18 Apps —
+fresh 33/34/35/36 + upgrade 33→34, 34→35, 35→36, alle Stages grün (Evidence
+`docs/compatibility-evidence-2026-12-08.md`, Rohdaten
+`/home/filzmann/br-compat-gate/work/evidence-rc-20261208/`). Deklarierte
+Range 33–35 vollständig nachgewiesen; NC36-master grün als Zukunftsobergrenze
+(`max-version` bleibt 35 bis zur offiziellen NC-36-Freigabe). `min-version`
+bleibt 33. Der regelmäßige Entwicklungsruntime-Check ist davon getrennt und
 ersetzt keinen RC-Nachweis. Die private Groupfolders-Ausnahme wurde mit FR-06
 entfernt; auf unbekannten Kombinationen liefern unbekannte Apps sichtbar
 `UNKNOWN` oder `UNSUPPORTED`.
