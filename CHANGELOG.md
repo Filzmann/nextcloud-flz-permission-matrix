@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased – Roadmap-Hygiene (2026-12-06)
+
+- Der vormals uncommittete Arbeitsstand (36 Dateien, u. a. BR-Erststart-Seite `6f03977`, BrSetupController/BrGroupConfigService) ist committed; Worktree clean. MKT-PM-01 damit abgeschlossen und aus der ROADMAP entfernt (verbleibend: MKT-PM-02 Store-Upload + Compliance-Bundle).
+
 ## Unreleased – Bedingungstext als Residuum (nur Nicht-Zellen-Anteile)
 
 - `PermissionProviderAdapter::groupProjection()` projiziert den Operator

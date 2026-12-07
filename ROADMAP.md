@@ -118,13 +118,6 @@ bleiben sprachneutral. Eine Exportlocale muss reproduzierbar sein.
 
 ## Marktanalyse 2026-12-06 (Quelle: Parent docs/market-analysis/, siehe roadmap-empfehlungen.md, produkte/flz_permission_matrix.md, review-2026-12-06.md)
 
-### MKT-PM-01 – Uncommitted Worktree klären
-
-- Aufgabe: Uncommitted Worktree (36 Dateien, u. a. BrSetupController/BrGroupConfigService) klären — committen nach Freigabe oder verwerfen nach Entscheidung.
-- Begründung: Die Marktanalyse wertet uncommittete Arbeitsstände als Risiko für Store-Kandidaten und Lieferbarkeit (Parent `docs/market-analysis/review-2026-12-06.md`, `docs/market-analysis/roadmap-empfehlungen.md`).
-- Status: offen
-- Gate: Freigabe Simon
-
 ### MKT-PM-02 – Store-Upload und Compliance-Bundle planen
 
 - Aufgabe: Store-Upload nach Freigabe; Compliance-Bundle mit flz_data_protection + flz_organization planen (Permission-Audit + Art.-15-Auskunft als Paket für Behörden/KMU, NC-Store-Nische schwach besetzt).
