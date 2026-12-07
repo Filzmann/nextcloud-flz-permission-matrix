@@ -20,6 +20,7 @@ class AdapterCatalogService {
         'files_external',
         'files_sharing',
         'files_accesscontrol',
+        'calendar',
         'flz_permission_matrix',
     ];
 

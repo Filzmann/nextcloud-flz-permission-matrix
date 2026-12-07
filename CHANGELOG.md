@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Calendar-Adapter (DP-06, nur öffentliche OCP-Verträge): `lib/Adapter/CalendarAdapter.php` projiziert native Kalenderrechte über `OCP\Calendar\IManager::getCalendarsForPrincipal` + `ICalendar::getPermissions` — eine Zeile je Kalender des Principals (READ-Bit entscheidet NEW/UNKNOWN, Gruppenzellen `?` weil Shares über IManager nicht auslesbar), Datenschutzgrenzen-Zeile „Termininhalte“ sowie explizite Share/Public-Link-Zeile `UNKNOWN` mit Vollständigkeitsgrenzen-Warnung; max. 50 Kalenderzeilen + Truncation-Warnung. Registriert in `MatrixBuilder` und `AdapterCatalogService` (`calendar` jetzt implementiert, aus `unsupportedApps` entfernt). TDD: `tests/unit/CalendarAdapterTest.php` (Red→Green); `GenericAppAdapterTest` angepasst. PHP-/JS-Suiten grün.
+
 ## Unreleased – Roadmap-Hygiene (2026-12-06)
 
 - Der vormals uncommittete Arbeitsstand (36 Dateien, u. a. BR-Erststart-Seite `6f03977`, BrSetupController/BrGroupConfigService) ist committed; Worktree clean. MKT-PM-01 damit abgeschlossen und aus der ROADMAP entfernt (verbleibend: MKT-PM-02 Store-Upload + Compliance-Bundle).

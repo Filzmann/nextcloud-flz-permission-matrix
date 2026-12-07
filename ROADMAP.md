@@ -56,6 +56,17 @@ unbekannte Apps sichtbar `UNKNOWN` oder `UNSUPPORTED`.
 - Für Calendar Scan-Scope, Principal-Auswahl, Eigentümer-, Share- und
   Public-Link-Semantik sowie die Vollständigkeitsgrenze auf Basis von
   `OCP\Calendar\IManager` festlegen.
+  - Teilstand 2026-12-07: `CalendarAdapter` (DP-06, freigegeben 28.11.2026) projiziert
+    Kalender je Principal über `OCP\Calendar\IManager::getCalendarsForPrincipal` +
+    `ICalendar::getPermissions` (READ-Bit), plus Datenschutzgrenzen-Zeile „Termininhalte".
+    Festgelegte Vollständigkeitsgrenze: Gruppen-Freigaben (Shares) und Public Links von
+    Kalendern sind über `IManager` nicht auslesbar und bleiben als `UNKNOWN` mit Warnung
+    sichtbar; max. 50 Kalenderzeilen, danach Truncation-Warnung. Registriert in
+    `MatrixBuilder` und `AdapterCatalogService` (`calendar` ist damit implementiert).
+    TDD: `tests/unit/CalendarAdapterTest.php` (Red→Green: deaktivierte App, Zeilen/Status/
+    Zellen, Truncation). Verbleibend offen: Eigentümer-/Share-Detailtiefe über weitere
+    öffentliche Verträge (z. B. Share-Manager für Kalender-Shares), wenn ein öffentlicher
+    Vertrag nachweisbar ausreicht.
 - Ausschließlich öffentliche OCP-Verträge verwenden; private DAV-Backends,
   fremde Tabellen oder Reflection bleiben ausgeschlossen.
 
