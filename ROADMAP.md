@@ -20,28 +20,30 @@ sowie Lifecycle-Tests; UI gebündelt in einem zugänglichen Overlay.
 
 ### BPM-ORGANIZATION-V1-LIFECYCLE – realen Provider-Lifecycle belegen
 
-Die app-lokalen Consumer-Contract-Tests für den öffentlichen
-`flz_organization`-V1-Vertrag sind vorhanden. Vor einer Auslieferung bleiben
-auf Nextcloud 34 ein Fresh Install mit und ohne Provider sowie Deaktivierung,
-Entfernung und Wiederinstallation zu prüfen. Matrix, Scan, Oberfläche und API
-müssen dabei verfügbar bleiben; ohne gültigen Provider bleiben semantische
-Gruppen `UNKNOWN` und BR-Zugriff verweigert. Der Lauf verändert den
-Nextcloud-/DDEV-Zustand und benötigt deshalb einen ausdrücklich beauftragten
-Runtime-Lauf.
+Erledigt 2026-12-08 (beauftragter Runtime-Lauf, Evidence
+`docs/compatibility-evidence-2026-12-08.md`, Rohdaten in
+`/home/filzmann/br-compat-gate/work/evidence-pm-lifecycle-nc34-20261208/`):
+auf NC 34.0.6 (sha256-verifiziert) in isolierter DDEV-Instanz — Fresh Install
+mit Provider (org VALID, BR-Snapshot valid), Deaktivierung und Entfernung von
+flz_organization (jeweils org MISSING, semantische Gruppen leer/UNKNOWN,
+BR-Zugriff verweigert, Matrix/Scan/UI/API weiterhin 200), Reinstall (wieder
+VALID). Runner: `tests/organization-lifecycle-nc34-ddev.sh`.
 
 ### BPM-NC-COMPAT – RC-Kompatibilität und optionale Adapter getrennt belegen
 
-Die `min-version` muss beim Release Candidate die aktuelle, autoritativ
-ermittelte openDesk-Nextcloud-Hauptversion abdecken. Erst beim Erstellen eines
-veröffentlichungsfähigen RC werden alle deklarierten Core-Majors lückenlos mit
-Fresh Install/Upgrade, DI, Provider-Scan, Permission-V1-Vertrag, Assets und
-sichtbarer Matrix geprüft. `max-version` folgt ausschließlich der höchsten
-lückenlos nachgewiesenen Major aus offiziellen, gepinnten Nextcloud-Git-Quellen;
-eine offiziell benannte und testbare künftige Major (z. B. NC36) wird dabei
-geprüft. Der regelmäßige Check der neuesten veröffentlichten Entwicklungsruntime
-ist davon getrennt und ersetzt keinen RC-Nachweis. Die private Groupfolders-
-Ausnahme wurde mit FR-06 entfernt; auf unbekannten Kombinationen liefern
-unbekannte Apps sichtbar `UNKNOWN` oder `UNSUPPORTED`.
+Läuft 2026-12-08 (beauftragt): RC-Matrix für die Provider-Kette
+(flz_permission_matrix + flz_organization + flz_data_protection auf HEAD)
+über alle deklarierten Majors 33–35 plus NC36-master als Zukunftsobergrenze
+(`scripts/verify-nextcloud-compatibility`, Server-Tags v33.0.11/v34.0.6/
+v35.0.3 sha256-verifiziert + master gepinnt; Evidence
+`docs/compatibility-evidence-2026-12-08.md` und
+`/home/filzmann/br-compat-gate/work/evidence-pm-20261208/`). Ergebnis wird
+nach Gate-Abschluss hier und im CHANGELOG festgehalten. `min-version` bleibt
+33 (belegter Support), `max-version` folgt der höchsten lückenlos grünen
+Major. Der regelmäßige Entwicklungsruntime-Check ist davon getrennt und
+ersetzt keinen RC-Nachweis. Die private Groupfolders-Ausnahme wurde mit FR-06
+entfernt; auf unbekannten Kombinationen liefern unbekannte Apps sichtbar
+`UNKNOWN` oder `UNSUPPORTED`.
 
 ## Priorisierte offene Adapter
 
