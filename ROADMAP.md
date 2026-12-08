@@ -132,7 +132,7 @@ bleiben sprachneutral. Eine Exportlocale muss reproduzierbar sein.
 
 - Aufgabe: Store-Upload nach Freigabe; Compliance-Bundle mit flz_data_protection + flz_organization planen (Permission-Audit + Art.-15-Auskunft als Paket für Behörden/KMU, NC-Store-Nische schwach besetzt).
 - Begründung: P2-Empfehlung Compliance-Bundle (organization + permission_matrix + data_protection) für Behörden/KMU mit schwach besetzter NC-Store-Nische (Parent `docs/market-analysis/roadmap-empfehlungen.md`, `docs/market-analysis/produkte/flz_permission_matrix.md`).
-- Status: offen
+- Status: offen. Stand 08.12.2026: Zertifikats-PR nextcloud/app-certificate-requests#1571 gestellt (Branch `cert-flz_permission_matrix`, DCO grün, AI-Section im Template vollständig) — wartet auf Review/Merge; danach crt holen + signierten Kandidaten bauen + Store-Upload (Freigabe Simon).
 - Gate: Freigabe Simon
 
 ### MKT-PM-03 – DP-10 schreibende Matrix-Oberfläche weiterführen
