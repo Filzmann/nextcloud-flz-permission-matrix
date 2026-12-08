@@ -71,13 +71,20 @@ entfernt; auf unbekannten Kombinationen liefern unbekannte Apps sichtbar
 
 ### BPM-FOLDER-RIGHTS – weitere konkrete Ordnerrechte
 
-- Files Access Control und externe Speicher jeweils über eigene read-only
-  Adapter mit Quellen- und Confidence-Angabe abbilden (Groupfolders-ACLs
-  sind mit FR-06 entfallen).
-- Lesen, Schreiben/Ändern, Erstellen, Löschen, Teilen und nur tatsächlich
-  gelieferte Ausführungsrechte getrennt darstellen.
-- Pfadredaktion, Datenschutzgrenzen sowie positive, negative, unbekannte und
-  widersprüchliche Zustände testen.
+- Evaluiert 2026-12-08 (Simon: BPM-FOLDER-RIGHTS beauftragt): NC 33–35 bietet
+  **keinen öffentlichen OCP-Vertrag** weder für `files_accesscontrol`-ACL-Regeln
+  noch für `files_external`-Mounts (kein `OCP\Files\External` in lib/public;
+  private Backends, fremde Tabellen und Reflection bleiben ausgeschlossen).
+  Ergebnis: fail-closed by design — neuer `ExternalStorageAdapter` +
+  präzisierter `FilesAccessControlAdapter`, beide liefern bei aktiver App eine
+  UNKNOWN-Zeile (confidence low, PARTIAL) mit sichtbarem Warning und behaupten
+  keine Rechte; deaktiviert liefern sie leer. Tests:
+  `tests/unit/FolderRightsAdaptersTest.php` (aktiv/deaktiviert, UNKNOWN, Zellen
+  nur `?`, Warning, supports). PHP-/JS-Suiten grün.
+- Offen bleibt ein **versionierter read-only OCP-Vertrag** (Regelgruppen/Mounts,
+  Aktionen read/update/create/delete/share getrennt, Pfadredaktion, keine
+  Dateiinhalte), sobald Nextcloud einen solchen anbietet — dann Adapter auf
+  PARTIAL→vollständig heben.
 
 ### BPM-THIRD-PARTY-COVERAGE – Fremd-App-Coverage kontrolliert bewerten
 

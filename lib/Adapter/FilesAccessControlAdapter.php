@@ -22,7 +22,7 @@ class FilesAccessControlAdapter implements PermissionAdapterInterface {
             return AdapterResult::empty();
         }
 
-        $warning = 'Files Access Control ist negativlogisch; konkrete Regelgruppen werden in Phase 3 ausgelesen und bis dahin nicht als erlaubt dargestellt.';
+        $warning = 'Files Access Control ist negativlogisch; NC 33–35 bietet keinen öffentlichen OCP-Vertrag für ACL-Regeln — Regelgruppen bleiben UNKNOWN und werden nicht als erlaubt dargestellt (evaluiert 2026-12-08, BPM-FOLDER-RIGHTS).';
 
         return new AdapterResult([
             new MatrixRow(
