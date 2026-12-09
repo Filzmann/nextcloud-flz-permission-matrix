@@ -27,7 +27,7 @@ $snapshot = new Snapshot(
     'pm-test',
     '2026-07-05T12:00:00+00:00',
     '34.0.0',
-    ['Betriebsrat', 'IKT-Ausschuss', 'flz-ASN-Ada', 'flz-ASN-Berta', 'flz-EB-Ada'],
+    ['Betriebsrat', 'IKT-Ausschuss', 'flz-ASN-Ada', 'flz-ASN-Berta', 'flz-EB-Ada', 'admin'],
     [['app_id' => 'files', 'display_name' => 'Dateien', 'version' => '1.0', 'source' => 'shipped', 'restricted' => false, 'groups' => []]],
     [
         new MatrixRow('App', 'files', 'Dateien', 'App-Nutzung', 'App-Verfuegbarkeit', 'APPROVED', 'core-app-config', 'high', [
@@ -54,6 +54,39 @@ $snapshot = new Snapshot(
             'flz-ASN-Berta' => '?',
             'flz-EB-Ada' => 'S',
         ]),
+        new MatrixRow('Sprechstundenbuch', 'brsprechstundenbuch', 'Bearbeiter einladen', 'Weitere BR-Mitglieder einladen', 'Bearbeiter einladen', 'NEW', 'permission-provider:v1', 'high', [
+            'Betriebsrat' => 'AND',
+            'IKT-Ausschuss' => '-',
+            'flz-ASN-Ada' => '-',
+            'flz-ASN-Berta' => '-',
+            'flz-EB-Ada' => '-',
+            'admin' => '-',
+        ], [], [new AccessRule(
+            'brsprechstundenbuch.invite',
+            'allow',
+            'app:brsprechstundenbuch',
+            AccessCondition::all([
+                AccessCondition::group('Betriebsrat'),
+                AccessCondition::self(),
+            ]),
+            'brsprechstundenbuch:SprechstundenAccessService',
+            'high'
+        )]),
+        new MatrixRow('Administration', 'brsprechstundenbuch', 'Bereichskonfiguration', 'Aktive Bereiche verwalten', 'Bereiche konfigurieren', 'NEW', 'permission-provider:v1', 'high', [
+            'Betriebsrat' => '-',
+            'IKT-Ausschuss' => '-',
+            'flz-ASN-Ada' => '-',
+            'flz-ASN-Berta' => '-',
+            'flz-EB-Ada' => '-',
+            'admin' => 'X',
+        ], [], [new AccessRule(
+            'brsprechstundenbuch.bereiche.manage',
+            'allow',
+            'app-settings',
+            AccessCondition::nextcloudAdmin(),
+            'brsprechstundenbuch:SprechstundenAccessService',
+            'high'
+        )]),
         new MatrixRow('SharedFolder', 'files_sharing', '/Personal/Akte', 'Gruppenfreigabe · Referenz test', 'Lesen', 'NEW', 'nextcloud:OCP\\Share\\IManager::getSharesBy', 'high', [
             'Betriebsrat' => 'R',
             'IKT-Ausschuss' => '-',
@@ -120,14 +153,23 @@ assertContainsText('"checksum": "' . str_repeat('a', 64) . '"', $json['content']
 assertContainsText('Objekttyp,App-ID', $csv['content'], 'csv export should contain header');
 assertContainsText(str_repeat('a', 64), $csv['content'], 'csv should record the organization source checksum.');
 assertContainsText('Bedingung,"Technische Quelle",Aussagesicherheit', $csv['content'], 'csv should expose the evidence columns separately from status.');
-assertContainsText('"(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)",test:files-policy,high', $csv['content'], 'csv should preserve composite access conditions and their source.');
+assertContainsText('App-Verfuegbarkeit,,test:files-policy,high', $csv['content'], 'reine Gruppen-UND-Bedingungen bleiben in der Bedingungs-Spalte leer; die Zellen tragen AND.');
+assertSameValue(false, str_contains($csv['content'], 'Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada'), 'csv must not repeat group conditions that the cells already express.');
+assertContainsText('"Bereiche konfigurieren",,brsprechstundenbuch:SprechstundenAccessService', $csv['content'], 'reines nextcloud-admin bleibt in der Bedingungs-Spalte leer; die admin-Spalte traegt das X');
+assertSameValue(false, str_contains($csv['content'], 'Nextcloud-Administration'), 'csv must not repeat the hardcoded admin condition as text.');
+assertSameValue(false, str_contains($html['content'], '<td>Nextcloud-Administration</td>'), 'html must not repeat the hardcoded admin condition as text.');
+assertContainsText('Eigene Person oder eigenes Objekt', $csv['content'], 'csv should keep the residual (non-group) part of a mixed AND condition.');
+assertSameValue(false, str_contains($csv['content'], 'Gruppe Betriebsrat UND Eigene Person'), 'csv must not repeat the group part of a mixed AND condition as text.');
 assertContainsText('# Berechtigungsmatrix Nextcloud', $md['content'], 'markdown export should contain title');
 assertContainsText('Organisationsvertrag: VALID · Vertrag 1 · Definition 4 · Prüfsumme ' . str_repeat('a', 64), $md['content'], 'markdown should identify its canonical organization source.');
 assertContainsText('Keine Dateiinhalte', $md['content'], 'markdown export should contain security note');
-assertContainsText('AND = markierte Gruppenbedingungen muessen gemeinsam erfuellt sein', $md['content'], 'markdown should explain composite group cells.');
-assertSameValue(1, substr_count($md['content'], 'AND = markierte Gruppenbedingungen muessen gemeinsam erfuellt sein'), 'The export legend must not duplicate the same contract line.');
+assertContainsText('AND = markierte Gruppenbedingungen müssen gemeinsam erfüllt sein', $md['content'], 'markdown should explain composite group cells.');
+assertSameValue(1, substr_count($md['content'], 'AND = markierte Gruppenbedingungen müssen gemeinsam erfüllt sein'), 'The export legend must not duplicate the same contract line.');
+assertContainsText('- = kein Gruppenrecht (kein Kreuz)', $md['content'], 'legend must explain the empty cell as a clear negative.');
+assertContainsText('n/a (k. A.) = Zeile fachlich nicht auf Gruppen anwendbar', $md['content'], 'legend must distinguish k. A. from a missing right.');
 assertContainsText('Technische Quelle', $md['content'], 'markdown should expose the evidence source.');
-assertContainsText('(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)', $md['content'], 'markdown should preserve composite access conditions.');
+assertSameValue(false, str_contains($md['content'], '(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)'), 'markdown must not repeat group conditions that the cells already express.');
+assertContainsText('Eigene Person oder eigenes Objekt', $md['content'], 'markdown should keep the residual (non-group) part of a mixed AND condition.');
 assertContainsText('## Hauptmatrix (Gruppenfamilien)', $md['content'], 'markdown should lead with the summarized group-family matrix.');
 assertContainsText('Filzmann Assistenzplanung · Assistenznehmer-Teams (2 Gruppen)', $md['content'], 'markdown should identify summarized group families.');
 assertContainsText('Filzmann Assistenzplanung · Einsatzbegleitung (1 Gruppe)', $md['content'], 'markdown should use the singular label for one-member families.');
@@ -149,6 +191,31 @@ foreach ([$json['content'], $csv['content'], $md['content'], $html['content']] a
 assertSameValue(false, str_contains($json['content'], '/Removed/Folder'), 'JSON must also redact paths that occur only in a removed baseline diff.');
 assertSameValue(false, str_contains($md['content'], '/Removed/Folder'), 'Markdown must also redact paths that occur only in a removed baseline diff.');
 assertContainsText('[Pfad redigiert 2]', $json['content'], 'Removed path-only diffs should receive a neutral export-local alias.');
+
+// CSV-Formel-Injection: Zellwerte mit =,+,-,@,Tab,CR duerfen nicht als Formel interpretierbar exportiert werden.
+$evilSnapshot = new Snapshot(
+    'pm-evil',
+    '2026-07-05T12:00:00+00:00',
+    '34.0.0',
+    ['=HYPERLINK("https://evil.example","x")', "@SUM(1+1)", "+cmd|' /C calc'!A0", '-2+3'],
+    [['app_id' => 'files', 'display_name' => 'Dateien', 'version' => '1.0', 'source' => 'shipped', 'restricted' => false, 'groups' => []]],
+    [
+        new MatrixRow('App', 'files', '=HYPERLINK("https://evil.example","x")', 'App-Nutzung', 'App-Verfuegbarkeit', 'APPROVED', 'core-app-config', 'high', [
+            '=HYPERLINK("https://evil.example","x")' => 'X',
+            "@SUM(1+1)" => 'R',
+            "+cmd|' /C calc'!A0" => 'W',
+            '-2+3' => '-',
+        ]),
+    ],
+    [], [], [], [], []
+);
+$evilCsv = $service->export($evilSnapshot, 'csv');
+assertContainsText("'=HYPERLINK", $evilCsv['content'], 'CSV cells starting with = must be neutralized with a text marker.');
+assertContainsText("'@SUM", $evilCsv['content'], 'CSV cells starting with @ must be neutralized.');
+assertContainsText("'+cmd", $evilCsv['content'], 'CSV cells starting with + must be neutralized.');
+assertSameValue(false, (bool)preg_match('/^["\']?[-+@=]/m', $evilCsv['content']), 'No CSV line may start with a formula prefix.');
+$normalCsv = $service->export($snapshot, 'csv');
+assertContainsText('Dateien', $normalCsv['content'], 'Ordinary cell values must stay unchanged.');
 
 $unredactedService = new ExportService(new ExportTestConfig(['json'], false));
 assertContainsText('/Personal/Akte', $unredactedService->export($snapshot, 'json')['content'], 'An explicit administrative opt-out should retain paths in the protected export.');

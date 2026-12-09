@@ -10,6 +10,11 @@ const main = readFileSync(join(root, 'js', 'main.js'), 'utf8');
 const admin = readFileSync(join(root, 'js', 'admin.js'), 'utf8');
 const adminAccess = readFileSync(join(root, 'js', 'admin-access.js'), 'utf8');
 const bundleOverlay = readFileSync(join(root, 'js', 'shared', 'overlay.js'), 'utf8');
+const bundleTabs = readFileSync(join(root, 'js', 'shared', 'tabs.js'), 'utf8');
+const bundleApiClient = readFileSync(join(root, 'js', 'shared', 'api-client.js'), 'utf8');
+const bundleUi = readFileSync(join(root, 'js', 'shared', 'ui.js'), 'utf8');
+const apiModule = readFileSync(join(root, 'js', 'modules', 'api.js'), 'utf8');
+const renderModule = readFileSync(join(root, 'js', 'modules', 'render.js'), 'utf8');
 const style = readFileSync(join(root, 'css', 'style.css'), 'utf8');
 const info = readFileSync(join(root, 'appinfo', 'info.xml'), 'utf8');
 
@@ -20,7 +25,15 @@ assert(template.includes("require __DIR__ . '/settings-form.php'"));
 assert(adminTemplate.includes("require __DIR__ . '/settings-form.php'"));
 assert(template.includes('aria-labelledby="pm-tab-matrix" hidden'));
 assert(template.includes('class="pm-tabs" role="tablist"'));
-assert(template.includes('role="tab" aria-selected="true" tabindex="0"'));
+// Genau ein Tab ist initial aktiv: serverseitig gerechnet ($initialTab), die übrigen
+// Tabs tragen aria-selected="false" tabindex="-1".
+assert(template.includes("<?php $initialTab = ($_['can_manage'] && !(($_['br_setup']['app_configured'] ?? false))) ? 'setup' : 'overview'; ?>"));
+assert(template.includes('id="pm-tab-overview" data-tab="overview" role="tab" aria-selected="<?= $initialTab === \'overview\' ? \'true\' : \'false\' ?>" tabindex="<?= $initialTab === \'overview\' ? \'0\' : \'-1\' ?>"'));
+assert(template.includes('id="pm-tab-setup" data-tab="setup" role="tab" aria-selected="<?= $initialTab === \'setup\' ? \'true\' : \'false\' ?>" tabindex="<?= $initialTab === \'setup\' ? \'0\' : \'-1\' ?>"'));
+assert(template.includes('id="pm-view-setup" class="pm-view <?= $initialTab === \'setup\' ? \'active\' : \'\' ?>" role="tabpanel" aria-labelledby="pm-tab-setup"'));
+assert(template.includes('id="pm-view-overview" class="pm-view <?= $initialTab === \'overview\' ? \'active\' : \'\' ?>" role="tabpanel" aria-labelledby="pm-tab-overview"'));
+assert(template.includes('id="pm-setup"'));
+assert((template.match(/aria-selected="<\?= \$initialTab/g) || []).length === 2, 'nur Uebersicht und Erststart duerfen den initialen Tab wechseln');
 assert(template.includes('role="tabpanel"'));
 assert(template.includes('id="pm-reset-filters"'));
 assert(template.includes('<option value="teams">Teams</option>'));
@@ -44,15 +57,47 @@ assert(settingsForm.includes('name="audit_retention_days"'));
 assert(settingsForm.includes('Keine automatische Löschung'));
 assert(!info.includes('<navigations>'));
 assert(settingsForm.includes('id="pm-admin-notice" class="pm-notice" role="status" aria-live="polite"'));
-assert(main.includes("button.setAttribute('aria-selected', active ? 'true' : 'false')"));
-assert(main.includes("button.setAttribute('tabindex', active ? '0' : '-1')"));
-assert(main.includes("tabs.addEventListener('keydown'"));
+// Tab-Verhalten kommt aus shared.ui.Tabs (Bundle 0.4.0): aria-selected/tabindex-
+// Roving und Panel-Umschaltung sitzen im Bundle, main.js verdrahtet nur noch
+// tablistSelector '.pm-tabs' + onChange (CSS-Klasse .active) + ArrowUp/ArrowDown.
+assert(main.includes('new Tabs({ tablistSelector: \'.pm-tabs\', onChange: syncTabClasses })'));
+assert(main.includes("document.querySelector('.pm-tabs').addEventListener('keydown', handleTabKeydown)"));
+assert(main.includes('tabs.activate(buttons[targetIndex], true)'));
+assert(main.includes('syncTabClasses'));
+assert(!main.includes("querySelectorAll('.pm-tabs [role=\"tab\"]')"), 'main.js darf die Tab-Logik nicht mehr selbst per querySelectorAll verdrahten.');
+assert(!main.includes('function activateTab('), 'activateTab ist in shared.ui.Tabs gewandert.');
+assert(bundleTabs.includes("tab.setAttribute('aria-selected', selected ? 'true' : 'false')"));
+assert(bundleTabs.includes("tab.setAttribute('tabindex', selected ? '0' : '-1')"));
+assert(bundleTabs.includes('panel.hidden = !selected'));
+assert(bundleTabs.includes("this.tablistSelector = options.tablistSelector || '[role=\"tablist\"]'"));
+assert(bundleTabs.includes("event.key === 'ArrowRight'") && bundleTabs.includes("event.key === 'Home'"));
 assert(main.includes("render.byId('pm-reset-filters').addEventListener('click', resetFilters)"));
 assert(main.includes("state.canScan = Boolean(data.can_scan)"));
-assert(main.includes('view.hidden = !active'));
 assert(main.includes("event.target.closest('[data-app-toggle]')"));
+assert(main.includes('render.bindMatrixScrollTrack(matrix)'));
+assert(main.includes('render.bindStickyMatrixHeader(matrix)'), 'Matrix-Kopfzeile muss beim vertikalen Scroll sichtbar bleiben (App-Root scrollt vertikal, Wrap nur horizontal).');
 assert(main.includes("event.target.closest('[data-group-focus]')"));
 assert(main.includes("type === 'error' ? 'alert' : 'status'"));
+// Script-Includes: Bundle-Module jeweils vor ihrem Consumer im Template
+assert(template.indexOf("script('flz_permission_matrix', 'shared/api-client')") > -1
+    && template.indexOf("script('flz_permission_matrix', 'shared/api-client')") < template.indexOf("script('flz_permission_matrix', 'modules/api')"));
+assert(template.indexOf("script('flz_permission_matrix', 'shared/ui')") > -1
+    && template.indexOf("script('flz_permission_matrix', 'shared/ui')") < template.indexOf("script('flz_permission_matrix', 'modules/render')"));
+assert(template.indexOf("script('flz_permission_matrix', 'shared/tabs')") > -1
+    && template.indexOf("script('flz_permission_matrix', 'shared/tabs')") < template.indexOf("script('flz_permission_matrix', 'main')"));
+assert(adminTemplate.indexOf("script('flz_permission_matrix', 'shared/api-client')") > -1
+    && adminTemplate.indexOf("script('flz_permission_matrix', 'shared/api-client')") < adminTemplate.indexOf("script('flz_permission_matrix', 'modules/api')"));
+// Transport ueber shared.api.ApiClient, esc() ueber shared.ui.esc
+assert(apiModule.includes('new shared.api.ApiClient({'));
+assert(apiModule.includes("appId: 'flz_permission_matrix'"));
+assert(apiModule.includes('client.request(path'));
+assert(apiModule.includes("'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'"));
+assert(apiModule.includes('data.ok === false'), 'Ok==false-Pruefung bei 200-Antworten bleibt in der Fassade.');
+assert(!apiModule.includes('await fetch('), 'Kein hand-rolled fetch mehr in modules/api.js.');
+assert(bundleApiClient.includes('class ApiClient'));
+assert(renderModule.includes('shared.ui.esc'));
+assert(!renderModule.includes('function esc('), 'Lokale esc()-Kopie in modules/render.js entfernt.');
+assert(bundleUi.includes('function esc(value)'));
 assert(admin.includes("type === 'error' ? 'alert' : 'status'"));
 assert(admin.includes("export_metadata_retention_days: data.get('export_metadata_retention_days') || '180'"));
 assert(admin.includes("audit_retention_days: data.get('audit_retention_days') || '180'"));
@@ -66,6 +111,7 @@ assert(!style.includes('#content'));
 assert(/#permission-matrix-app\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none[^}]*height:\s*100%[^}]*min-height:\s*0[^}]*overflow-y:\s*auto[^}]*background:\s*var\(--color-main-background\)/s.test(style));
 assert(/\.pm-admin\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none/s.test(style));
 assert(/\.pm-table-wrap\s*\{[^}]*overflow-x:\s*auto[^}]*overflow-y:\s*visible/s.test(style));
+assert(/\.pm-table td\.pm-detail-cell\s*\{[^}]*white-space:\s*normal[^}]*overflow-wrap:\s*break-word/s.test(style), 'Detailzellen muessen umbrechen, damit Text nicht in Nachbarspalten ueberlappt.');
 assert(/\.pm-matrix-scroll-track:focus-visible\s*,\s*#permission-matrix-app \.pm-table-wrap:focus-visible/s.test(style));
 assert(!style.includes('max-height: calc(100vh - 300px)'));
 assert(/\.pm-head\s*\{[^}]*gap:\s*8px[^}]*margin-bottom:\s*8px/s.test(style));

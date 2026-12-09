@@ -149,6 +149,21 @@
     color: var(--color-text-maxcontrast);
 }
 
+.pm-legend {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--color-text-maxcontrast);
+}
+
+.pm-legend ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+}
+
+.pm-legend li {
+    margin: 2px 0;
+}
+
 .pm-filters label,
 .pm-admin label {
     display: grid;
@@ -236,6 +251,8 @@
     white-space: nowrap;
 }
 
+/* sticky top greift nur innerhalb des horizontal scrollenden Wraps; das vertikale
+   Festhalten am App-Root leistet bindStickyMatrixHeader() per Transform (js/modules/render.js) */
 .pm-table thead th {
     position: sticky;
     top: 0;
@@ -257,8 +274,29 @@
     z-index: 3;
 }
 
+/* Kopfzeile ist per JS am App-Root fixiert (vertikaler Scrollcontainer); dezenter Schatten im fixierten Zustand */
+.pm-table-head-pinned thead th {
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+}
+
 .pm-permission-cell {
     white-space: normal !important;
+}
+
+/* Beschreibungsspalte bewusst schmaler als die Berechtigungsspalte; Zellen duerfen
+   umbrechen (Spezifitaet .pm-table td.pm-detail-cell schlaegt .pm-table td nowrap),
+   damit langer Text nicht in die Nachbarspalte ueberlappt */
+.pm-detail-col {
+    width: 210px;
+    min-width: 150px;
+    max-width: 250px;
+}
+
+.pm-table td.pm-detail-cell {
+    min-width: 150px;
+    max-width: 250px;
+    white-space: normal;
+    overflow-wrap: break-word;
 }
 
 .pm-permission-cell small,
@@ -304,6 +342,36 @@
     color: var(--color-text-maxcontrast);
 }
 
+/* Apps ohne Detailabdeckung: eine fusionierte Zeile aus App-Kopf und App-Nutzung
+   (keine Aufklapp-Schaltung, keine doppelte App-Zeile, X-Zellen direkt in der Zeile) */
+.pm-app-heading-flat th {
+    padding: 8px;
+    vertical-align: top;
+}
+
+.pm-app-heading-flat td {
+    background: var(--color-background-hover);
+    vertical-align: top;
+}
+
+.pm-app-heading-flat .pm-row-subline {
+    display: block;
+    margin-left: 0;
+    color: var(--color-text-maxcontrast);
+    font-weight: 400;
+}
+
+.pm-app-heading-label {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    text-align: left;
+}
+
+.pm-app-heading-label small {
+    margin-left: auto;
+}
+
 .pm-app-heading small {
     margin-left: auto;
 }
@@ -312,6 +380,40 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
+}
+
+/* First-Start: kanonische BR-Gruppen festlegen */
+.pm-setup-panel {
+    max-width: 640px;
+    padding: 16px;
+}
+
+.pm-setup-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.pm-setup-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.pm-setup-field select {
+    font-weight: 400;
+    max-width: 100%;
+}
+
+.pm-setup-field small {
+    color: var(--color-text-maxcontrast);
+    font-weight: 400;
+}
+
+.pm-setup-form button[type="submit"] {
+    align-self: flex-start;
 }
 
 .pm-rule-list {

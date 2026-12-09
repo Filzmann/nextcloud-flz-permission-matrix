@@ -39,6 +39,13 @@ namespace {
         PermissionCondition::temporaryAppAdminGrant()->toArray(),
         'A provider must describe the app-local temporary admin grant separately from native Nextcloud administration.',
     );
+    assertSameValue(
+        ['operator' => 'object-invite'],
+        PermissionCondition::objectInvite()->toArray(),
+        'Object-based invites must stay machine-readable and distinct from any group condition.',
+    );
+    $inviteCondition = OCA\FlzPermissionMatrix\Model\AccessCondition::get(PermissionCondition::objectInvite()->toArray());
+    assertSameValue('Objektbezogene Einladung (kein Gruppenrecht)', $inviteCondition->describe(), 'Object invites must be described as non-group actor conditions.');
 
     $rule = new PermissionRule(
         'Schedule',

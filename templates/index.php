@@ -1,9 +1,12 @@
 <?php
 $hasMatrixAccess = (bool)($_['hasMatrixAccess'] ?? false);
+script('flz_permission_matrix', 'shared/api-client');
 script('flz_permission_matrix', 'modules/api');
 script('flz_permission_matrix', 'shared/overlay');
 script('flz_permission_matrix', 'admin-access');
 if ($hasMatrixAccess) {
+    script('flz_permission_matrix', 'shared/ui');
+    script('flz_permission_matrix', 'shared/tabs');
     script('flz_permission_matrix', 'modules/render');
     script('flz_permission_matrix', 'main');
 }
@@ -45,26 +48,34 @@ style('flz_permission_matrix', 'style');
     <?php if ($hasMatrixAccess): ?>
     <div id="pm-notice" class="pm-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
+    <?php $initialTab = ($_['can_manage'] && !(($_['br_setup']['app_configured'] ?? false))) ? 'setup' : 'overview'; ?>
     <nav class="pm-tabs" role="tablist" aria-label="Ansichten der Berechtigungsmatrix">
-        <button type="button" id="pm-tab-overview" data-tab="overview" role="tab" aria-selected="true" tabindex="0" aria-controls="pm-view-overview" class="active">Übersicht</button>
+        <button type="button" id="pm-tab-overview" data-tab="overview" role="tab" aria-selected="<?= $initialTab === 'overview' ? 'true' : 'false' ?>" tabindex="<?= $initialTab === 'overview' ? '0' : '-1' ?>" aria-controls="pm-view-overview" class="<?= $initialTab === 'overview' ? 'active' : '' ?>">Übersicht</button>
         <button type="button" id="pm-tab-matrix" data-tab="matrix" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-matrix">Matrix</button>
         <button type="button" id="pm-tab-apps" data-tab="apps" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-apps">Apps</button>
         <button type="button" id="pm-tab-groups" data-tab="groups" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-groups">Gruppen</button>
         <button type="button" id="pm-tab-diffs" data-tab="diffs" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-diffs">Abweichungen</button>
         <button type="button" id="pm-tab-snapshots" data-tab="snapshots" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-snapshots">Snapshots</button>
+        <?php if ($_['can_manage']): ?><button type="button" id="pm-tab-setup" data-tab="setup" role="tab" aria-selected="<?= $initialTab === 'setup' ? 'true' : 'false' ?>" tabindex="<?= $initialTab === 'setup' ? '0' : '-1' ?>" aria-controls="pm-view-setup" class="<?= $initialTab === 'setup' ? 'active' : '' ?>">Erststart</button><?php endif; ?>
         <?php if ($_['can_manage']): ?><button type="button" id="pm-tab-settings" data-tab="settings" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-settings">Einstellungen</button><?php endif; ?>
     </nav>
 
-    <section id="pm-view-overview" class="pm-view active" role="tabpanel" aria-labelledby="pm-tab-overview">
+    <section id="pm-view-overview" class="pm-view <?= $initialTab === 'overview' ? 'active' : '' ?>" role="tabpanel" aria-labelledby="pm-tab-overview" <?= $initialTab === 'overview' ? '' : 'hidden' ?>>
         <div id="pm-overview"></div>
     </section>
+
+    <?php if ($_['can_manage']): ?>
+    <section id="pm-view-setup" class="pm-view <?= $initialTab === 'setup' ? 'active' : '' ?>" role="tabpanel" aria-labelledby="pm-tab-setup" <?= $initialTab === 'setup' ? '' : 'hidden' ?>>
+        <div id="pm-setup"></div>
+    </section>
+    <?php endif; ?>
 
     <section id="pm-view-matrix" class="pm-view" role="tabpanel" aria-labelledby="pm-tab-matrix" hidden>
         <div class="pm-filters">
             <label>Gruppenansicht
                 <select id="pm-group-mode">
                     <option value="teams">Teams</option>
-                    <option value="summary">Gruppenfamilien</option>
+                    <option value="summary" selected>Gruppenfamilien</option>
                     <option value="raw">Rohgruppen</option>
                 </select>
             </label>
@@ -126,6 +137,11 @@ style('flz_permission_matrix', 'style');
                     <h3 id="pm-manage-baseline-h">Baseline</h3>
                     <p>Aktuellen Snapshot als Vergleichs-Beline festlegen.</p>
                     <button type="button" data-manage-action="baseline">Baseline setzen</button>
+                </section>
+                <section class="pm-manage-section" aria-labelledby="pm-manage-brsetup-h">
+                    <h3 id="pm-manage-brsetup-h">BR-Gruppen</h3>
+                    <p>Kanonische BR-Gruppen (Mitglieder, Vorsitz, Stellvertretung) im Erststart zuweisen.</p>
+                    <button type="button" data-manage-action="br-setup">Zum Erststart</button>
                 </section>
                 <section class="pm-manage-section" aria-labelledby="pm-manage-config-h">
                     <h3 id="pm-manage-config-h">Einstellungen</h3>

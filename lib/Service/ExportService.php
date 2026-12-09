@@ -109,10 +109,10 @@ class ExportService {
             'Technische Quelle', 'Aussagesicherheit', 'Status', ...$snapshot->groups(),
             'Organisationsstatus', 'Organisationsvertrag', 'Organisationsdefinition', 'Organisationsprüfsumme',
         ];
-        fputcsv($handle, $header);
+        fputcsv($handle, array_map([$this, 'csvCell'], $header));
 
         foreach ($snapshot->matrix() as $row) {
-            fputcsv($handle, [
+            fputcsv($handle, array_map([$this, 'csvCell'], [
                 $row->objectType(),
                 $row->appId(),
                 $this->exportObjectName($snapshot, $row),
@@ -126,7 +126,7 @@ class ExportService {
                 $organization['contract_version'],
                 $organization['definition_version'],
                 $organization['checksum'],
-            ]);
+            ]));
         }
 
         rewind($handle);
@@ -138,6 +138,15 @@ class ExportService {
             'filename' => $snapshot->snapshotId() . '.csv',
             'content_type' => 'text/csv; charset=utf-8',
         ];
+    }
+
+    /** Neutralisiert CSV-Formel-Injection: führendes =, +, -, @, Tab oder CR wird als Text markiert. */
+    private function csvCell(mixed $value): string {
+        $value = (string)$value;
+        if ($value !== '' && strpbrk($value[0], "=+@-\t\r") !== false) {
+            return "'" . $value;
+        }
+        return $value;
     }
 
     private function markdown(Snapshot $snapshot): array {
@@ -159,7 +168,7 @@ class ExportService {
             '',
             '## Legende',
             '',
-            'X = App oder Funktion nutzbar / sichtbar; AND = markierte Gruppenbedingungen muessen gemeinsam erfuellt sein; R = Lesen; W = Schreiben / Bearbeiten; C = Erstellen / Hochladen; D = Loeschen; S = Teilen / Freigeben; A = Administrieren / Verwalten; - = kein Recht; ? = technisch nicht eindeutig auslesbar; UNSUPPORTED = App oder Berechtigungsmodell noch nicht unterstuetzt; NOT_APPROVED = nicht in der Positivliste freigegeben; n/a = nicht anwendbar.',
+            'X = Gruppenrecht vorhanden (Kreuz); - = kein Gruppenrecht (kein Kreuz); AND = markierte Gruppenbedingungen müssen gemeinsam erfüllt sein; allow = erlaubt, deny = verweigert (explizite Richtlinienwirkung); R = Lesen; W = Schreiben / Bearbeiten; C = Erstellen / Hochladen; D = Löschen; S = Teilen / Freigeben; A = Administrieren / Verwalten; n/a (k. A.) = Zeile fachlich nicht auf Gruppen anwendbar, z. B. Datenschutzgrenze Dateiinhalte; ? = technisch nicht eindeutig auslesbar; UNSUPPORTED = App oder Berechtigungsmodell noch nicht unterstützt; NOT_APPROVED = nicht in der Positivliste freigegeben.',
             '',
             '## Zusammenfassung',
             '',
@@ -329,10 +338,16 @@ class ExportService {
      * - Mehrere Regeln einer Zeile bleiben einzeln erkennbar; Zeilen ohne AccessRule bleiben leer.
      */
     private function accessRuleText(MatrixRow $row): string {
-        return implode('; ', array_map(
-            static fn($rule): string => $rule->conditionText(),
-            $row->accessRules()
-        ));
+        // Residuum ohne die durch Zellen gedeckten Anteile (Gruppen, nextcloud-admin):
+        // X/UND stehen in den Gruppenspalten, das Admin-X in der admin-Spalte.
+        $texts = [];
+        foreach ($row->accessRules() as $rule) {
+            $residual = $rule->conditionTextResidual();
+            if ($residual !== '') {
+                $texts[] = $residual;
+            }
+        }
+        return implode('; ', $texts);
     }
 
     private function accessRuleSources(MatrixRow $row): string {

@@ -51,12 +51,18 @@ Zulässige Bedingungen:
   und zeitlich begrenzte Admin-Vollzugriffsfreigabe. Fachapps kombinieren sie
   mit `nextcloudAdmin()` über `all([...])`; sie enthält keine UID oder
   Freigabehistorie.
+- `objectInvite()` für objektbezogene Einladungen (z. B. als Bearbeiter einer
+  konkreten Sprechstunde eingetragen). Das ist kein Gruppenrecht; die
+  Gruppenfelder bleiben `-`, die Bedingung bleibt in `access_rules` sichtbar.
 
 Nur ausschließlich gruppenbezogene Bedingungen werden auf Gruppenfelder
 projiziert. `all` wird dabei als `AND` markiert. Sobald eine Bedingung einen
-nicht gruppenbezogenen Akteur enthält, bleiben alle Gruppenfelder `n/a`; die
-vollständige Bedingung bleibt in `access_rules` erhalten. Providerfehler werden
-ohne Exceptiontext als `UNKNOWN` sichtbar.
+nicht gruppenbezogenen Akteur enthält (z. B. `self`, `authenticated`,
+`nextcloudAdmin`), ist sie kein Gruppenrecht: alle Gruppenfelder bleiben `-`
+(kein Kreuz), und die vollständige Bedingung bleibt in `access_rules` erhalten.
+`k. A.` (`n/a`) bleibt reserviert für Zeilen, die fachlich gar nicht auf Gruppen
+anwendbar sind (z. B. Datenschutzgrenzen wie Dateiinhalte). Providerfehler
+werden ohne Exceptiontext als `UNKNOWN` sichtbar.
 
 Ein `complete: false` ist verpflichtend, sobald dynamische Ausnahmen oder
 weitere relevante Berechtigungspfade nicht vollständig beschrieben sind. Die

@@ -6,17 +6,19 @@ use OCA\FlzPermissionMatrix\Service\GroupCatalogService;
 
 $groups = [
     'Betriebsrat',
-    'flz-ASN-ThoJa',
-    'flz-ASN-HaMü',
-    'flz-ASN-ThoJa-Urlaub',
+    'ASN-A',
+    'ASN-B',
+    'ASN-A-Urlaub',
     'custom-eb',
     'custom-area-north',
-    'flz-ASN-Team-mit-Bindestrich',
+    'ASN-Team-mit-Bindestrich',
+    'flz-ASN-ThoJa',
 ];
 $organization = [
     'status' => 'VALID',
     'roles' => ['eb' => ['groupId' => 'custom-eb', 'label' => 'Einsatzbegleitung']],
     'areas' => ['north' => ['groupId' => 'custom-area-north', 'label' => 'Büro Nord']],
+    'definition' => ['teamGroupPrefix' => 'ASN-', 'teamLabelPrefix' => 'Assistenzteam'],
 ];
 $catalog = (new GroupCatalogService())->catalog($groups, $organization);
 
@@ -26,11 +28,13 @@ foreach ($catalog as $entry) {
 }
 
 assertSameValue(
-    ['flz-ASN-HaMü', 'flz-ASN-ThoJa'],
+    ['ASN-A', 'ASN-B'],
     $byKey['family:flzplaner_assistance_teams']['groups'],
-    'Known Filzmann Assistenzplanung assistance teams should remain a lossless presentation family when organization data is valid.'
+    'Assistenzteam-Gruppen müssen verlustfrei zur Familie zusammengefasst werden; das Präfix kommt kanonisch aus dem Organisationsvertrag (teamGroupPrefix), nicht aus einem hartkodierten Muster.'
 );
-assertSameValue(1, $byKey['family:flzplaner_vacation_visibility']['count'], 'Vacation visibility groups need their own family.');
+assertSameValue(1, $byKey['family:flzplaner_vacation_visibility']['count'], 'Urlaubssichtbarkeits-Gruppen brauchen eine eigene Familie.');
+assertSameValue('Team A · Assistenz', $byKey['family:flzplaner_assistance_teams']['members'][0]['label'], 'Familienmitglieder müssen über das kanonische Präfix dekodiert werden.');
+assertSameValue('A', $byKey['family:flzplaner_assistance_teams']['members'][0]['team'], 'Teamcode muss aus dem Grupp Präfix dekodiert werden.');
 assertSameValue('Rolle · Einsatzbegleitung', $byKey['custom-eb']['label'], 'Role labels must follow the canonical organization snapshot.');
 assertSameValue('role', $byKey['custom-eb']['semantic_type'], 'Canonical role meaning must be explicit.');
 assertSameValue('eb', $byKey['custom-eb']['semantic_key'], 'Technical group IDs must not replace semantic role keys.');
@@ -38,10 +42,25 @@ assertSameValue('Bereich · Büro Nord', $byKey['custom-area-north']['label'], '
 assertSameValue('KNOWN', $byKey['custom-area-north']['meaning_status'], 'Provider-backed group meaning must be marked as known.');
 assertSameValue('flz_organization', $byKey['custom-eb']['source_app'], 'Known semantic groups must name the standalone organization provider.');
 assertSameValue(
-    ['flz-ASN-Team-mit-Bindestrich'],
-    $byKey['flz-ASN-Team-mit-Bindestrich']['groups'],
-    'Unknown variants must stay visible as individual raw groups.'
+    ['ASN-Team-mit-Bindestrich'],
+    $byKey['ASN-Team-mit-Bindestrich']['groups'],
+    'Unbekannte Varianten (z. B. Bindestriche im Teamcode) bleiben als einzelne Rohgruppen sichtbar.'
 );
+assertSameValue(
+    ['flz-ASN-ThoJa'],
+    $byKey['flz-ASN-ThoJa']['groups'],
+    'Gruppen ohne kanonisches Team-Präfix dürfen keiner Familie zugeordnet werden.'
+);
+
+// Ohne teamGroupPrefix im Organigramm darf keine Familie geraten werden.
+$noPrefixCatalog = (new GroupCatalogService())->catalog($groups, [
+    'status' => 'VALID',
+    'roles' => [],
+    'areas' => [],
+    'definition' => [],
+]);
+$noPrefixKeys = array_column($noPrefixCatalog, 'key');
+assertSameValue(false, in_array('family:flzplaner_assistance_teams', $noPrefixKeys, true), 'Ohne teamGroupPrefix im Vertrag darf keine Teamfamilie gebildet werden.');
 
 $unknownCatalog = (new GroupCatalogService())->catalog($groups, ['status' => 'INVALID', 'roles' => [], 'areas' => []]);
 $unknownByKey = [];

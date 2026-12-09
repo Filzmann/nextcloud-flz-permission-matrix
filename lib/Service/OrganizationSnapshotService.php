@@ -74,7 +74,7 @@ class OrganizationSnapshotService
 
         try
         {
-            foreach (['contractVersion', 'definitionVersion', 'checksum', 'isValid', 'roles', 'areas', 'identityGroups'] as $method)
+            foreach (['contractVersion', 'definitionVersion', 'checksum', 'isValid', 'roles', 'areas', 'identityGroups', 'definition'] as $method)
             {
                 if (!method_exists($payload, $method))
                 {
@@ -88,13 +88,15 @@ class OrganizationSnapshotService
             $roles = $payload->roles();
             $areas = $payload->areas();
             $identityGroups = $payload->identityGroups();
+            $definition = $payload->definition();
             if (!is_string($contractVersion)
                 || !is_int($definitionVersion)
                 || !is_string($checksum)
                 || !is_bool($valid)
                 || !is_array($roles)
                 || !is_array($areas)
-                || !is_array($identityGroups))
+                || !is_array($identityGroups)
+                || !is_array($definition))
             {
                 throw new UnexpectedValueException('Malformed organization snapshot contract.');
             }
@@ -136,6 +138,7 @@ class OrganizationSnapshotService
             'roles' => $roles,
             'areas' => $areas,
             'identity_groups' => $identityGroups,
+            'definition' => $definition,
             'warning' => null,
         ];
     }
@@ -194,6 +197,7 @@ class OrganizationSnapshotService
             'roles' => [],
             'areas' => [],
             'identity_groups' => [],
+            'definition' => [],
             'warning' => $warning,
         ];
     }

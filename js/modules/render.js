@@ -1,23 +1,77 @@
 (function() {
     const translate = (typeof window !== 'undefined' && typeof window.t === 'function') ? window.t : (_app, text, params) => Object.entries(params || {}).reduce((s, [k, v]) => s.split('{' + k + '}').join(String(v)), text)
 
-    function esc(value) {
-        return String(value ?? '').replace(/[&<>"']/g, (char) => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        })[char]);
-    }
+    // HTML-Escaping kommt aus dem app-lokalen flz_shared-Browser-Bundle (shared/ui,
+    // im Template vor diesem Modul geladen); die lokale Kopie entfaellt.
+    const shared = (typeof window !== 'undefined' && window.OCA && window.OCA.FlzPermissionMatrix && window.OCA.FlzPermissionMatrix.Shared) || {};
+    const esc = shared.ui.esc;
 
     function byId(id) {
         return document.getElementById(id);
     }
 
+    // Anzeigetexte: Maschinenwerte aus Scan und Data-Providern (Status, Abdeckung,
+    // Wirkung, Vertrauensstufe, Zellensymbole, Diff-Typen, App-Quellen) werden nur
+    // als deutsche Beschriftung ausgegeben; CSS-Klassen, Filter und Datenattribute
+    // behalten die sprachneutralen Rohwerte.
+    const LABELS = {
+        NEW: translate('flz_permission_matrix', 'Neu'),
+        APPROVED: translate('flz_permission_matrix', 'Freigegeben'),
+        NOT_APPROVED: translate('flz_permission_matrix', 'Nicht freigegeben'),
+        CHANGED: translate('flz_permission_matrix', 'Geändert'),
+        UNKNOWN: translate('flz_permission_matrix', 'Unklar'),
+        UNSUPPORTED: translate('flz_permission_matrix', 'Nicht unterstützt'),
+        IMPLEMENTED: translate('flz_permission_matrix', 'Vollständig'),
+        SUPPORTED: translate('flz_permission_matrix', 'Vollständig'),
+        PARTIAL: translate('flz_permission_matrix', 'Teilweise'),
+        AVAILABILITY_ONLY: translate('flz_permission_matrix', 'Nur Verfügbarkeit'),
+        BASELINE: translate('flz_permission_matrix', 'Baseline'),
+        VALID: translate('flz_permission_matrix', 'Gültig'),
+        KNOWN: translate('flz_permission_matrix', 'Bekannt'),
+        green: translate('flz_permission_matrix', 'Grün'),
+        yellow: translate('flz_permission_matrix', 'Gelb'),
+        red: translate('flz_permission_matrix', 'Rot'),
+        allow: translate('flz_permission_matrix', 'Erlaubt'),
+        deny: translate('flz_permission_matrix', 'Verweigert'),
+        high: translate('flz_permission_matrix', 'Hoch'),
+        medium: translate('flz_permission_matrix', 'Mittel'),
+        low: translate('flz_permission_matrix', 'Niedrig'),
+        'n/a': translate('flz_permission_matrix', 'k. A.'),
+        AND: translate('flz_permission_matrix', 'UND'),
+        Admin: translate('flz_permission_matrix', 'Administration'),
+        AppPermission: translate('flz_permission_matrix', 'App-Berechtigung'),
+        SharingPolicy: translate('flz_permission_matrix', 'Teilungsrichtlinie'),
+        SharedFolder: translate('flz_permission_matrix', 'Geteilter Ordner'),
+        ExternalStorage: translate('flz_permission_matrix', 'Externer Speicher'),
+        Other: translate('flz_permission_matrix', 'Sonstiges'),
+        NEW_APP: translate('flz_permission_matrix', 'Neue App'),
+        PERMISSION_ADDED: translate('flz_permission_matrix', 'Berechtigung hinzugefügt'),
+        PERMISSION_CHANGED: translate('flz_permission_matrix', 'Berechtigung geändert'),
+        PERMISSION_REMOVED: translate('flz_permission_matrix', 'Berechtigung entfernt'),
+        APP_GROUP_EXPANDED: translate('flz_permission_matrix', 'App-Gruppe erweitert'),
+        DISABLED_APP: translate('flz_permission_matrix', 'App deaktiviert'),
+        UNKNOWN_PERMISSION_SOURCE: translate('flz_permission_matrix', 'Unbekannte Rechtequelle'),
+        present: translate('flz_permission_matrix', 'vorhanden'),
+        removed: translate('flz_permission_matrix', 'entfernt'),
+        critical: translate('flz_permission_matrix', 'Kritisch'),
+        warning: translate('flz_permission_matrix', 'Warnung'),
+        info: translate('flz_permission_matrix', 'Info'),
+        shipped: translate('flz_permission_matrix', 'Nextcloud-Kern'),
+        custom: translate('flz_permission_matrix', 'Lokal installiert'),
+        appstore: translate('flz_permission_matrix', 'App-Store'),
+        unknown: translate('flz_permission_matrix', 'Unbekannt')
+    };
+
+    function displayLabel(raw) {
+        const value = String(raw ?? '');
+        const label = LABELS[value];
+        return label !== undefined ? label : value;
+    }
+
     function badge(value) {
-        const key = String(value || 'UNKNOWN').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-        return `<span class="pm-badge pm-badge-${esc(key)}">${esc(value)}</span>`;
+        const raw = String(value || 'UNKNOWN');
+        const key = raw.toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+        return `<span class="pm-badge pm-badge-${esc(key)}">${esc(displayLabel(raw))}</span>`;
     }
 
     function empty(message) {
@@ -41,7 +95,7 @@
         const stats = [
             [translate('flz_permission_matrix', 'Nextcloud-Version'), snapshot.nextcloud_version],
             [translate('flz_permission_matrix', 'Letzter Scan'), snapshot.created_at],
-            [translate('flz_permission_matrix', 'Organisationsvertrag'), `${organization.status || 'UNKNOWN'} · v${organization.contract_version || 0} / Definition ${organization.definition_version || 0}`],
+            [translate('flz_permission_matrix', 'Organisationsvertrag'), `${displayLabel(organization.status || 'UNKNOWN')} · v${organization.contract_version || 0} / Definition ${organization.definition_version || 0}`],
             [translate('flz_permission_matrix', 'Organisationsprüfsumme'), organization.checksum || translate('flz_permission_matrix', 'nicht verfügbar')],
             [translate('flz_permission_matrix', 'Gruppen'), summary.group_count],
             [translate('flz_permission_matrix', 'Gruppenfamilien'), summary.group_family_count],
@@ -75,12 +129,14 @@
      *
      * Vertrag:
      * - AVAILABILITY_ONLY belegt nur die bekannte App-Sichtbarkeit und ist kein Detailadapter.
+     * - SUPPORTED (vollständiger PermissionProvider) und IMPLEMENTED (spezialisierter Adapter)
+     *   bedeuten beide vollständige Detailabdeckung; eigene Apps mit Provider liefern SUPPORTED.
      */
     function adapterCoverage(snapshot, appId) {
         const statuses = (snapshot.adapter_status || [])
             .filter((entry) => String(entry.app_id) === String(appId) && entry.status !== 'AVAILABILITY_ONLY')
             .map((entry) => String(entry.status || 'UNKNOWN'));
-        if (statuses.includes('IMPLEMENTED')) return 'IMPLEMENTED';
+        if (statuses.includes('IMPLEMENTED') || statuses.includes('SUPPORTED')) return 'IMPLEMENTED';
         if (statuses.includes('PARTIAL')) return 'PARTIAL';
         if (statuses.includes('UNSUPPORTED')) return 'UNSUPPORTED';
         return 'UNKNOWN';
@@ -92,16 +148,54 @@
      * Spiegelung:
      * - PHP: AccessRule::toArray() liefert condition_text, source und confidence.
      */
+    function renderRuleList(row) {
+        const rules = Array.isArray(row.access_rules) ? row.access_rules : [];
+        if (!rules.length) {
+            return '';
+        }
+
+        return `<ul class="pm-rule-list">${rules.map((rule) => {
+            // Bedingungstext ohne die durch Zellen gedeckten Anteile: Gruppen stehen
+            // als X/UND in ihren Spalten, nextcloud-admin in der admin-Spalte. Ist das
+            // Residuum leer, entfaellt die Bedingungszeile ganz (nur die Quellzeile bleibt).
+            const residual = rule.condition_text_residual !== undefined ? rule.condition_text_residual : rule.condition_text;
+            const conditionHtml = residual ? `<strong>Bedingung:</strong> ${esc(residual)}` : '';
+            return `
+            <li>${conditionHtml}
+                <small>${esc(displayLabel(rule.effect || 'allow'))} · ${esc(rule.source || row.source || '')} · ${esc(displayLabel(rule.confidence || row.confidence || 'low'))}</small>
+            </li>`;
+        }).join('')}</ul>`;
+    }
+
     function renderAccessRules(row) {
         const rules = Array.isArray(row.access_rules) ? row.access_rules : [];
         if (!rules.length) {
             return esc(row.detail || '-');
         }
 
-        return `${esc(row.detail || '-')}<ul class="pm-rule-list">${rules.map((rule) => `
-            <li><strong>Bedingung:</strong> ${esc(rule.condition_text || '')}
-                <small>${esc(rule.effect || 'allow')} · ${esc(rule.source || row.source || '')} · ${esc(rule.confidence || row.confidence || 'low')}</small>
-            </li>`).join('')}</ul>`;
+        return `${esc(row.detail || '-')}${renderRuleList(row)}`;
+    }
+
+    /**
+     * Zweck: App-Quelle aus dem Snapshot-Inventar (shipped/custom/appstore).
+     */
+    function appSource(snapshot, appId) {
+        const apps = Array.isArray(snapshot.apps) ? snapshot.apps : [];
+        const hit = apps.find((app) => String(app.app_id) === String(appId));
+        return hit ? String(hit.source || '') : '';
+    }
+
+    /**
+     * Zweck: Abdeckungs-Badge je App. Mit Nextcloud ausgelieferte Kern-Apps ohne
+     * Detailadapter bedeuten fachlich "Nextcloud-Default" (App-Verfügbarkeit über die
+     * Nextcloud-App-Konfiguration), nicht "Nicht unterstützt".
+     */
+    function coverageBadge(snapshot, appId) {
+        const coverage = adapterCoverage(snapshot, appId);
+        if ((coverage === 'UNSUPPORTED' || coverage === 'UNKNOWN') && appSource(snapshot, appId) === 'shipped') {
+            return `<span class="pm-badge pm-badge-nextcloud-default">${esc(translate('flz_permission_matrix', 'Nextcloud-Default'))}</span>`;
+        }
+        return badge(coverage);
     }
 
     /**
@@ -110,7 +204,13 @@
      * Vertrag:
      * - Jede Matrixzeile erscheint genau in einem App-Abschnitt; die App-Anzeige stammt bevorzugt
      *   aus dem Snapshot-Inventar und faellt sonst auf die App-ID zurueck.
+     * - Die App-Nutzung über die Nextcloud-Berechtigung (object_type App / Detail App-Nutzung)
+     *   sortiert innerhalb der App an erster Stelle.
      */
+    function isAppUsageRow(row) {
+        return row.object_type === 'App' || row.detail === 'App-Nutzung';
+    }
+
     function matrixSections(snapshot, filters) {
         const labels = new Map((snapshot.apps || []).map((app) => [String(app.app_id), String(app.display_name || app.app_id)]));
         const appFilter = String(filters.app || '').toLowerCase();
@@ -139,6 +239,12 @@
             const appComparison = String(a.app_id).localeCompare(String(b.app_id), 'de', { numeric: true, sensitivity: 'base' });
             if (appComparison !== 0) {
                 return appComparison;
+            }
+            // Die generelle App-Nutzung (Nextcloud-Berechtigung) steht innerhalb jeder App an erster Stelle.
+            const usageA = isAppUsageRow(a) ? 0 : 1;
+            const usageB = isAppUsageRow(b) ? 0 : 1;
+            if (usageA !== usageB) {
+                return usageA - usageB;
             }
             return `${a.object_type} ${a.object}`.localeCompare(`${b.object_type} ${b.object}`, 'de', { numeric: true, sensitivity: 'base' });
         });
@@ -174,22 +280,80 @@
             return empty(translate('flz_permission_matrix', 'Keine Matrixzeilen fuer diese Filter.'));
         }
 
+        const groupCells = (row) => groups.map((group) => {
+            const cell = aggregateCell(row.cells || {}, group);
+            const accessibleValue = group.type === 'family'
+                ? `${group.label}: ${cell.value}. ${translate('flz_permission_matrix', 'Einzelwerte')}: ${cell.title}`
+                : `${group.label}: ${cell.value}`;
+            return `<td class="pm-cell pm-cell-${cell.className}" title="${esc(cell.title)}" aria-label="${esc(accessibleValue)}">${esc(cell.value)}</td>`;
+        }).join('');
+
+        const matrixRow = (row) => `
+            <tr>
+                <th scope="row" class="pm-permission-cell">${esc(row.object)}<small>${esc(displayLabel(row.object_type))}</small></th>
+                <td class="pm-detail-cell">${renderAccessRules(row)}</td>
+                <td>${esc(row.permission_type)}</td>
+                <td>${badge(row.status)}</td>
+                ${groupCells(row)}
+            </tr>`;
+
+        // App ohne Detailabdeckung: eine einzige Zeile, die App-Kopf UND die App-Nutzung
+        // (mit ihren X-Zellen) vereint — keine doppelte App-Zeile, kein Leerraum.
+        const flatRow = (section) => {
+            const row = section.rows[0];
+            return `
+            <tr class="pm-app-heading pm-app-heading-flat">
+                <th scope="row" class="pm-permission-cell">
+                    <span class="pm-app-heading-label">
+                        <strong>${esc(section.label)}</strong>
+                        <code>${esc(section.appId)}</code>
+                        <span class="pm-coverage">${translate('flz_permission_matrix', 'Detailabdeckung')} ${coverageBadge(snapshot, section.appId)}</span>
+                        <small>${esc(permissionCountLabel(section.rows.length))}</small>
+                    </span>
+                    <small class="pm-row-subline">${esc(row.detail || displayLabel(row.permission_type) || '')}</small>
+                </th>
+                <td class="pm-detail-cell">${renderRuleList(row)}</td>
+                <td>${esc(row.permission_type)}</td>
+                <td>${badge(row.status)}</td>
+                ${groupCells(row)}
+            </tr>`;
+        };
+
         return `
             <div class="pm-matrix-toolbar" aria-label="Matrixdarstellung steuern">
                 <button type="button" data-matrix-action="expand-all">Alle Apps aufklappen</button>
                 <button type="button" data-matrix-action="collapse-all">Alle Apps einklappen</button>
                 <span>${esc(sections.length)} Apps · Gruppenueberschrift anklicken, um eine Gruppe zu fokussieren</span>
             </div>
+            <details class="pm-legend">
+                <summary>${translate('flz_permission_matrix', 'Legende der Zellzeichen')}</summary>
+                <ul>
+                    <li><strong>X</strong> – ${translate('flz_permission_matrix', 'Gruppenrecht vorhanden (Kreuz)')}</li>
+                    <li><strong>-</strong> – ${translate('flz_permission_matrix', 'kein Gruppenrecht (kein Kreuz)')}</li>
+                    <li><strong>k. A.</strong> – ${translate('flz_permission_matrix', 'Zeile fachlich nicht auf Gruppen anwendbar (z. B. Datenschutzgrenze Dateiinhalte)')}</li>
+                    <li><strong>?</strong> – ${translate('flz_permission_matrix', 'technisch nicht eindeutig auslesbar')}</li>
+                    <li><strong>UND</strong> – ${translate('flz_permission_matrix', 'markierte Gruppenbedingungen müssen gemeinsam erfüllt sein')}</li>
+                    <li><strong>R/W/C/D/S/A</strong> – ${translate('flz_permission_matrix', 'Datei-Rechte: Lesen, Schreiben/Bearbeiten, Erstellen/Hochladen, Löschen, Teilen/Freigeben, Administrieren/Verwalten')}</li>
+                    <li><strong>Erlaubt/Verweigert</strong> – ${translate('flz_permission_matrix', 'explizite Richtlinienwirkung')}</li>
+                </ul>
+            </details>
             <div class="pm-matrix-scroll-track" data-pm-matrix-scroll-track tabindex="0" role="region" aria-label="Berechtigungsmatrix horizontal scrollen" aria-controls="pm-matrix-table" hidden><div data-pm-matrix-scroll-spacer></div></div>
-            <div class="pm-table-wrap" data-pm-matrix-scroll tabindex="0" aria-label="Berechtigungsmatrix, horizontal scrollbar">
+            <div class="pm-table-wrap" data-pm-matrix-scroll tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Berechtigungsmatrix, horizontal scrollen'))}">
                 <table id="pm-matrix-table" class="pm-table">
                     <thead><tr>
-                        <th scope="col">Berechtigung</th><th scope="col">Detail</th><th scope="col">Art</th><th scope="col">Status</th>
+                        <th scope="col">Berechtigung</th><th scope="col" class="pm-detail-col">Detail</th><th scope="col">Art</th><th scope="col">Status</th>
                         ${groups.map((group) => `<th scope="col"><button type="button" class="pm-group-head" data-group-focus="${esc(group.key)}" aria-pressed="${groupFilter === group.key ? 'true' : 'false'}">${esc(group.label)}${group.type === 'family' ? `<small>${groupCountLabel(group.count)}</small>` : ''}</button></th>`).join('')}
                     </tr></thead>
                     ${sections.map((section) => {
-                        const collapsed = collapsedApps.has(section.appId);
                         const coverage = adapterCoverage(snapshot, section.appId);
+                        // Apps ohne Detailabdeckung bleiben ohne aufklappbaren Bereich:
+                        // Ihre Zeile (mit den X-Zellen) wird direkt angezeigt.
+                        const collapsible = coverage === 'IMPLEMENTED' || coverage === 'PARTIAL' || section.rows.length > 1;
+                        const collapsed = collapsible && collapsedApps.has(section.appId);
+                        if (!collapsible) {
+                            return `<tbody class="pm-app-section pm-app-section-flat" data-app-section="${esc(section.appId)}">${flatRow(section)}
+                            </tbody>`;
+                        }
                         return `<tbody class="pm-app-section" data-app-section="${esc(section.appId)}">
                             <tr class="pm-app-heading">
                                 <th colspan="${columnCount}">
@@ -197,26 +361,12 @@
                                         <span aria-hidden="true">${collapsed ? '▸' : '▾'}</span>
                                         <strong>${esc(section.label)}</strong>
                                         <code>${esc(section.appId)}</code>
-                                        <span class="pm-coverage">Details ${badge(coverage)}</span>
+                                        <span class="pm-coverage">${translate('flz_permission_matrix', 'Detailabdeckung')} ${coverageBadge(snapshot, section.appId)}</span>
                                         <small>${esc(permissionCountLabel(section.rows.length))}</small>
                                     </button>
                                 </th>
                             </tr>
-                            ${collapsed ? '' : section.rows.map((row) => `
-                                <tr>
-                                    <th scope="row" class="pm-permission-cell">${esc(row.object)}<small>${esc(row.object_type)}</small></th>
-                                    <td>${renderAccessRules(row)}</td>
-                                    <td>${esc(row.permission_type)}</td>
-                                    <td>${badge(row.status)}</td>
-                                    ${groups.map((group) => {
-                                        const cell = aggregateCell(row.cells || {}, group);
-                                        const accessibleValue = group.type === 'family'
-                                            ? `${group.label}: ${cell.value}. Einzelwerte: ${cell.title}`
-                                            : `${group.label}: ${cell.value}`;
-                                        return `<td class="pm-cell pm-cell-${cell.className}" title="${esc(cell.title)}" aria-label="${esc(accessibleValue)}">${esc(cell.value)}</td>`;
-                                    }).join('')}
-                                </tr>
-                            `).join('')}
+                            ${collapsed ? '' : section.rows.map(matrixRow).join('')}
                         </tbody>`;
                     }).join('')}
                 </table>
@@ -236,15 +386,66 @@
                         <dl>
                             <dt>App-ID</dt><dd>${esc(app.app_id)}</dd>
                             <dt>Version</dt><dd>${esc(app.version)}</dd>
-                            <dt>Quelle</dt><dd>${esc(app.source)}</dd>
+                            <dt>Quelle</dt><dd>${esc(displayLabel(app.source))}</dd>
                             <dt>${translate('flz_permission_matrix', 'Gruppenbeschraenkt')}</dt><dd>${esc(app.restricted ? translate('flz_permission_matrix', 'ja') : translate('flz_permission_matrix', 'nein'))}</dd>
                             <dt>${translate('flz_permission_matrix', 'Gruppen')}</dt><dd>${esc(app.groups && app.groups.length ? app.groups.join(', ') : translate('flz_permission_matrix', 'global'))}</dd>
-                            <dt>Detailabdeckung</dt><dd>${badge(adapterCoverage(snapshot, app.app_id))}</dd>
+                            <dt>Detailabdeckung</dt><dd>${coverageBadge(snapshot, app.app_id)}</dd>
                         </dl>
                     </article>
                 `).join('')}
             </div>
         `;
+    }
+
+    /**
+     * Zweck: First-Start-Seite — kanonische BR-Gruppen (Mitglieder/Vorsitz/Stellvertretung)
+     * auswählen. Vorhandene Gruppen werden als Optionen angeboten, erkannte Kandidaten
+     * (Organisationsvertrag bzw. Namensabgleich) sind vorausgewählt.
+     */
+    function renderSetup(setup) {
+        if (!setup || !setup.roles) {
+            return empty(translate('flz_permission_matrix', 'Kein Erststart-Stand verfügbar.'));
+        }
+        const roleLabels = {
+            member: translate('flz_permission_matrix', 'BR-Mitglieder (kanonische Gruppe)'),
+            chair: translate('flz_permission_matrix', 'BR-Vorsitzende'),
+            deputy: translate('flz_permission_matrix', 'BR-Stellvertretende'),
+        };
+        const sourceLabels = {
+            'app-config': translate('flz_permission_matrix', 'app-lokal festgelegt'),
+            organization: translate('flz_permission_matrix', 'aus dem Organisationsvertrag übernommen'),
+            none: translate('flz_permission_matrix', 'noch nicht festgelegt'),
+        };
+        const detectedLabels = {
+            organization: translate('flz_permission_matrix', 'Organisationsvertrag'),
+            'name-match': translate('flz_permission_matrix', 'Namensabgleich'),
+        };
+        const groups = Array.isArray(setup.groups) ? setup.groups : [];
+        const roleSelect = (role, required) => {
+            const resolved = setup.roles[role] || { group_id: null, source: 'none', candidates: [] };
+            const candidates = Array.isArray(resolved.candidates) ? resolved.candidates : [];
+            const selected = resolved.group_id || (candidates[0] && candidates[0].group_id) || '';
+            const options = groups.map((gid) => `<option value="${esc(gid)}"${gid === selected ? ' selected' : ''}>${esc(gid)}</option>`).join('');
+            const sources = candidates.map((c) => detectedLabels[c.detected_via] || c.detected_via).join(', ');
+            const hint = [
+                sourceLabels[resolved.source] || resolved.source,
+                candidates.length ? translate('flz_permission_matrix', 'Vorschläge erkannt über: {sources}', { sources }) : '',
+            ].filter(Boolean).join(' · ');
+            return `<label class="pm-setup-field">${esc(roleLabels[role])}
+                <select name="${esc(role)}" data-setup-role="${esc(role)}"${required ? ' required' : ''}>${required ? '' : '<option value="">—</option>'}${options}</select>
+                <small>${esc(hint)}</small>
+            </label>`;
+        };
+
+        return `
+            <section class="pm-setup-panel" aria-labelledby="pm-setup-heading">
+                <h2 id="pm-setup-heading">${esc(translate('flz_permission_matrix', 'Erststart: BR-Gruppen festlegen'))}</h2>
+                <p>${esc(translate('flz_permission_matrix', 'Legen Sie die kanonischen Gruppen für Betriebsratsmitglieder, Vorsitzende und Stellvertretende fest. Alle Apps der Suite nutzen dieselben Gruppen; vorhandene Gruppen werden erkannt und vorgeschlagen.'))}</p>
+                <form id="pm-setup-form" class="pm-setup-form">
+                    ${roleSelect('member', true)}${roleSelect('chair', false)}${roleSelect('deputy', false)}
+                    <button type="submit" data-setup-save>${esc(translate('flz_permission_matrix', 'Grundeinstellungen speichern'))}</button>
+                </form>
+            </section>`;
     }
 
     function renderGroups(snapshot) {
@@ -295,7 +496,7 @@
                     <article class="pm-diff pm-diff-${esc(diff.severity || 'info')}">
                         ${badge(diff.type || 'PERMISSION_CHANGED')}
                         <p>${esc(diff.message || '')}</p>
-                        <small>${esc(diff.group || '')} ${esc(diff.old || '')} ${esc(diff.new ? '-> ' + diff.new : '')}</small>
+                        <small>${esc(diff.group || '')} ${esc(displayLabel(diff.old || ''))} ${esc(diff.new ? '→ ' + displayLabel(diff.new) : '')}</small>
                     </article>
                 `).join('')}
             </div>
@@ -307,7 +508,7 @@
             return empty(translate('flz_permission_matrix', 'Keine Snapshots vorhanden.'));
         }
         return `
-            <div class="pm-table-wrap" tabindex="0" aria-label="Snapshotliste, horizontal und vertikal scrollbar">
+            <div class="pm-table-wrap" tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Snapshotliste, horizontal und vertikal scrollen'))}">
                 <table class="pm-table">
                     <thead><tr><th scope="col">Snapshot</th><th scope="col">Stand</th><th scope="col">Status</th><th scope="col">Objekte</th><th scope="col">Warnungen</th><th scope="col">Aktion</th></tr></thead>
                     <tbody>
@@ -336,7 +537,7 @@
         const selectedStatus = statusSelect.value;
         const statuses = Array.from(new Set((snapshot.matrix || []).map((row) => row.status))).sort();
         groupSelect.innerHTML = '<option value="">' + translate('flz_permission_matrix', 'Alle') + '</option>' + groupColumns(snapshot, mode).map((group) => `<option value="${esc(group.key)}">${esc(group.label)}${group.type === 'family' ? ` (${group.count})` : ''}</option>`).join('');
-        statusSelect.innerHTML = '<option value="">' + translate('flz_permission_matrix', 'Alle') + '</option>' + statuses.map((status) => `<option value="${esc(status)}">${esc(status)}</option>`).join('');
+        statusSelect.innerHTML = '<option value="">' + translate('flz_permission_matrix', 'Alle') + '</option>' + statuses.map((status) => `<option value="${esc(status)}">${esc(displayLabel(status))}</option>`).join('');
         if (statuses.includes(selectedStatus)) {
             statusSelect.value = selectedStatus;
         }
@@ -421,9 +622,9 @@
     function aggregateCell(cells, column) {
         const values = column.groups.map((group) => String(cells[group] ?? '-'));
         const unique = Array.from(new Set(values));
-        const title = column.groups.map((group, index) => `${group}: ${values[index]}`).join('; ');
+        const title = column.groups.map((group, index) => `${group}: ${displayLabel(values[index])}`).join('; ');
         if (unique.length === 1) {
-            return { value: unique[0], className: cellClass(unique[0]), title };
+            return { value: displayLabel(unique[0]), className: cellClass(unique[0]), title };
         }
         const relevant = values.filter((value) => !['-', 'n/a'].includes(value));
         if (relevant.length === 0) {
@@ -432,7 +633,7 @@
         const relevantUnique = Array.from(new Set(relevant));
         if (relevantUnique.length === 1) {
             return {
-                value: `${relevantUnique[0]} (${relevant.length}/${values.length})`,
+                value: `${displayLabel(relevantUnique[0])} (${relevant.length}/${values.length})`,
                 className: cellClass(relevantUnique[0]),
                 title
             };
@@ -517,22 +718,93 @@
         return cleanup;
     }
 
+    /**
+     * Haelt die Kopfzeile der Matrix beim vertikalen Scrollen sichtbar.
+     *
+     * Zusammenspiel:
+     * - Der App-Root ist der vertikale Scrollcontainer, der innere Wrap scrollt nur
+     *   horizontal. position:sticky am thead kann daher den App-Root-Scroll nicht
+     *   verfolgen; das Uebersetzen der Kopfzellen per Transform leistet das, geklemmt
+     *   auf den Tabellenboden. Die erste Spalte bleibt ueber ihr sticky left im Wrap
+     *   sichtbar.
+     * - Bei jedem Matrix-Render wird die vorherige Bindung sauber entfernt.
+     */
+    function bindStickyMatrixHeader(root) {
+        root.__pmStickyHeaderCleanup?.();
+
+        const tableWrap = root.querySelector('[data-pm-matrix-scroll]');
+        const table = root.querySelector('#pm-matrix-table');
+        const thead = table?.querySelector('thead');
+        const appRoot = root.closest?.('#permission-matrix-app');
+        if (!tableWrap || !table || !thead || !appRoot) {
+            return () => {};
+        }
+
+        const headerCells = Array.from(thead.querySelectorAll('th'));
+        const clear = () => {
+            headerCells.forEach((cell) => { cell.style.transform = ''; });
+            table.classList?.remove('pm-table-head-pinned');
+        };
+        const update = () => {
+            clear();
+            if (typeof tableWrap.getBoundingClientRect !== 'function' || typeof appRoot.getBoundingClientRect !== 'function') {
+                return;
+            }
+            const headerHeight = thead.offsetHeight || headerCells[0]?.offsetHeight || 0;
+            if (!headerHeight) {
+                return;
+            }
+            const appRect = appRoot.getBoundingClientRect();
+            const wrapRect = tableWrap.getBoundingClientRect();
+            const desiredTop = Math.min(Math.max(appRect.top, wrapRect.top), wrapRect.bottom - headerHeight);
+            const dy = Math.round(desiredTop - wrapRect.top);
+            if (dy <= 0) {
+                return;
+            }
+            headerCells.forEach((cell) => { cell.style.transform = `translateY(${dy}px)`; });
+            table.classList?.add('pm-table-head-pinned');
+        };
+
+        appRoot.addEventListener('scroll', update, { passive: true });
+        window.addEventListener?.('resize', update);
+        const ResizeObserverClass = window.ResizeObserver;
+        const resizeObserver = ResizeObserverClass ? new ResizeObserverClass(update) : null;
+        resizeObserver?.observe(tableWrap);
+        resizeObserver?.observe(appRoot);
+        update();
+
+        const cleanup = () => {
+            appRoot.removeEventListener('scroll', update);
+            window.removeEventListener?.('resize', update);
+            resizeObserver?.disconnect();
+            clear();
+            if (root.__pmStickyHeaderCleanup === cleanup) {
+                delete root.__pmStickyHeaderCleanup;
+            }
+        };
+        root.__pmStickyHeaderCleanup = cleanup;
+        return cleanup;
+    }
+
     window.PermissionMatrix = window.PermissionMatrix || {};
     window.PermissionMatrix.render = {
         byId,
         esc,
         badge,
+        displayLabel,
         renderOverview,
         renderMatrix,
         renderApps,
         renderGroups,
         renderDiffs,
         renderSnapshots,
+        renderSetup,
         fillFilters,
         adapterCoverage,
         matrixSections,
         groupColumns,
         aggregateCell,
-        bindMatrixScrollTrack
+        bindMatrixScrollTrack,
+        bindStickyMatrixHeader
     };
 })();

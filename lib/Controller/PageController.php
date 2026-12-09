@@ -7,8 +7,9 @@ namespace OCA\FlzPermissionMatrix\Controller;
 use OCA\FlzPermissionMatrix\AppInfo\Application;
 use OCA\FlzPermissionMatrix\Service\AccessService;
 use OCA\FlzPermissionMatrix\Service\AuditLogService;
+use OCA\FlzPermissionMatrix\Service\BrGroupConfigService;
 use OCA\FlzPermissionMatrix\Service\ConfigService;
-use OCA\FlzPermissionMatrix\Service\TemporaryAdminAccessService;
+use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -21,8 +22,9 @@ class PageController extends Controller {
         IRequest $request,
         private AccessService $access,
         private AuditLogService $auditLog,
-        private TemporaryAdminAccessService $temporaryAdminAccess,
+        private TemporaryAdminAccessManager $temporaryAdminAccess,
         private ConfigService $config,
+        private ?BrGroupConfigService $brGroups = null,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -31,7 +33,7 @@ class PageController extends Controller {
     #[NoCSRFRequired]
     public function index(): TemplateResponse {
         $hasMatrixAccess = $this->access->canViewCurrentUser();
-        $canManageAdminAccess = $this->temporaryAdminAccess->canManage();
+        $canManageAdminAccess = $this->temporaryAdminAccess->canManageGrants();
         $dpActive = false;
         try {
             $caps = \OCP\Server::get('\\OC\\CapabilitiesManager')->getCapabilities();
@@ -61,6 +63,7 @@ class PageController extends Controller {
             'canManageAdminAccess' => $canManageAdminAccess,
             'showMissingAdminGrant' => $showMissingAdminGrant,
             'showAdminAccessLink' => $canManageAdminAccess && $showMissingAdminGrant,
+            'br_setup' => $canManage ? $this->brGroups?->state() : null,
         ]);
     }
 }

@@ -1,12 +1,13 @@
 const assert = require('assert');
 const vm = require('vm');
-const { readFileSync } = require('fs');
+const { readFileSync, readdirSync } = require('fs');
 const { join } = require('path');
 
 const rootPath = join(__dirname, '..', '..');
 const context = {
     window: {},
     document: {
+        documentElement: { dataset: {}, lang: 'de-DE' },
         getElementById(id) {
             if (id === 'flz-shared-overlay-styles') return this.head.children[0] ?? null;
             return id === 'smoke-notice' ? this._notice ?? null : null;
@@ -20,7 +21,18 @@ const context = {
     encodeURIComponent, JSON, String, Intl, Date, Number, Promise, Error,
 };
 
-for (const file of ['api-client.js', 'model.js', 'overlay.js', 'repository.js', 'ui.js']) {
+// komplette Browser-Bundle-Dateiliste (flz_shared 0.4.0, Build-Reihenfolge)
+const bundleFiles = ['api-client.js', 'model.js', 'repository.js', 'ui.js', 'overlay.js', 'l10n.js', 'pdfjs-loader.js', 'tabs.js'];
+assert.deepStrictEqual(
+    readdirSync(join(rootPath, 'js', 'shared')).sort(),
+    ['LICENSE', 'flz-shared.lock.json', ...bundleFiles].sort(),
+    'Das Browser-Bundle muss exakt die erwartete Dateiliste enthalten.'
+);
+const lock = JSON.parse(readFileSync(join(rootPath, 'js', 'shared', 'flz-shared.lock.json'), 'utf8'));
+assert.strictEqual(lock.packages.browser.version, '0.4.0', 'Lock muss auf Browser-Paket 0.4.0 stehen.');
+assert.strictEqual(lock.browser_global, 'window.OCA.FlzPermissionMatrix.Shared');
+
+for (const file of bundleFiles) {
     const path = join(rootPath, 'js', 'shared', file);
     vm.runInNewContext(readFileSync(path, 'utf8'), context, { filename: path });
 }
@@ -30,6 +42,10 @@ assert.ok(shared?.api?.ApiClient, 'ApiClient fehlt im Bundle.');
 assert.ok(shared?.models?.Model, 'Model fehlt im Bundle.');
 assert.ok(shared?.repositories?.Repository, 'Repository fehlt im Bundle.');
 assert.ok(shared?.ui?.Notice, 'Notice fehlt im Bundle.');
+assert.ok(shared?.ui?.esc, 'esc fehlt im Bundle.');
+assert.ok(shared?.ui?.Tabs, 'Tabs fehlt im Bundle (0.4.0).');
+assert.ok(shared?.l10n?.t, 'l10n fehlt im Bundle.');
+assert.ok(shared?.pdfjs?.load, 'pdfjs-Loader fehlt im Bundle.');
 assert.ok(shared?.ui?.Overlay && shared?.ui?.AdminAccessOverlay, 'Overlay-Primitives fehlen im Bundle.');
 assert.ok(!('LocalBase' in context.window), 'Das Bundle erzeugt weiterhin window.LocalBase.');
 
@@ -79,6 +95,49 @@ assert.ok(!('LocalBase' in context.window), 'Das Bundle erzeugt weiterhin window
     shared.ui.injectOverlayStyles();
     assert.strictEqual(context.document.head.children.length, 1, 'Overlay-Styles werden genau einmal injiziert.');
     assert.strictEqual(context.document.head.children[0].id, 'flz-shared-overlay-styles');
+
+    // esc() aus shared.ui: identisches Escaping wie die bisherige lokale Kopie
+    assert.strictEqual(shared.ui.esc('<a href="x">&\''), '&lt;a href=&quot;x&quot;&gt;&amp;&#039;');
+    assert.strictEqual(shared.ui.esc(null), '');
+
+    // Tabs (0.4.0): ARIA-Tablist-Vertrag an kleinem Fake-DOM
+    const makeTab = (name, panelId, selected) => ({
+        dataset: { tab: name },
+        attributes: { 'aria-controls': panelId, 'aria-selected': selected ? 'true' : 'false', tabindex: selected ? '0' : '-1' },
+        listeners: {},
+        focused: false,
+        setAttribute(n, v) { this.attributes[n] = String(v); },
+        getAttribute(n) { return n in this.attributes ? this.attributes[n] : null; },
+        addEventListener(t, cb) { (this.listeners[t] = this.listeners[t] || []).push(cb); },
+        focus() { this.focused = true; },
+        click() { (this.listeners.click || []).forEach((cb) => cb({ target: this })); },
+        keydown(key) { (this.listeners.keydown || []).forEach((cb) => cb({ key, target: this, preventDefault() {} })); },
+    });
+    const panels = { 'pm-view-a': { hidden: false }, 'pm-view-b': { hidden: true } };
+    const tabA = makeTab('a', 'pm-view-a', true);
+    const tabB = makeTab('b', 'pm-view-b', false);
+    const fakeRoot = {
+        querySelectorAll: (selector) => (selector === '.pm-tabs [role="tab"]' ? [tabA, tabB] : []),
+        getElementById: (id) => panels[id] || null,
+    };
+    const tabList = new shared.ui.Tabs({ root: fakeRoot, tablistSelector: '.pm-tabs' });
+    assert.strictEqual(tabList.tabs.length, 2, 'Tabs bindet genau die Tabs der Tablist.');
+    assert.strictEqual(tabA.getAttribute('aria-selected'), 'true', 'Initial selektierter Tab bleibt selektiert.');
+    tabB.click();
+    assert.strictEqual(tabB.getAttribute('aria-selected'), 'true');
+    assert.strictEqual(tabA.getAttribute('aria-selected'), 'false');
+    assert.strictEqual(tabB.getAttribute('tabindex'), '0');
+    assert.strictEqual(tabA.getAttribute('tabindex'), '-1');
+    assert.strictEqual(panels['pm-view-b'].hidden, false);
+    assert.strictEqual(panels['pm-view-a'].hidden, true);
+    tabB.keydown('ArrowRight');
+    assert.strictEqual(tabA.getAttribute('aria-selected'), 'true', 'ArrowRight wechselt zum naechsten Tab.');
+    assert.strictEqual(tabA.focused, true, 'Pfeiltaste fokussiert den Ziel-Tab.');
+    assert.strictEqual(panels['pm-view-a'].hidden, false);
+    tabA.keydown('End');
+    assert.strictEqual(tabB.getAttribute('aria-selected'), 'true', 'End springt zum letzten Tab.');
+    tabB.keydown('ArrowLeft');
+    assert.strictEqual(tabA.getAttribute('aria-selected'), 'true', 'ArrowLeft wechselt zum vorherigen Tab.');
 
     console.log('Permission Matrix shared bundle runtime smoke passed.');
 })().catch((error) => { console.error(error); process.exit(1); });

@@ -64,8 +64,29 @@ class AccessRule {
         return $rules;
     }
 
+    public function condition(): AccessCondition {
+        return $this->condition;
+    }
+
     public function conditionText(): string {
         return $this->condition->describe();
+    }
+
+    /**
+     * Anzeigetext ohne die durch Zellen gedeckten Anteile (Gruppen, nextcloud-admin);
+     * leer, wenn die Bedingung vollstaendig in der Matrix sichtbar ist.
+     */
+    public function conditionTextResidual(): string {
+        return $this->condition->describeResidual() ?? '';
+    }
+
+    /**
+     * Reines nextcloud-admin ist keine zusaetzliche Bedingung im Text: die native
+     * admin-Spalte traegt dafuer das X (Adapter projiziert den Operator dorthin).
+     */
+    public function hasStandaloneNextcloudAdminCondition(): bool {
+        $payload = $this->condition->toArray();
+        return ($payload['operator'] ?? '') === 'nextcloud-admin';
     }
 
     public function source(): string {
@@ -83,6 +104,7 @@ class AccessRule {
             'scope' => $this->scope,
             'condition' => $this->condition->toArray(),
             'condition_text' => $this->conditionText(),
+            'condition_text_residual' => $this->conditionTextResidual(),
             'source' => $this->source,
             'confidence' => $this->confidence,
         ];

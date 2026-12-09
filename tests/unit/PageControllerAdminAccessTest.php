@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 namespace OCP { interface IRequest {} }
-namespace OCP\Capabilities {
-    interface ICapabilitiesManager { public function getCapabilities(): array; }
+namespace OC {
+    class CapabilitiesManager { public function getCapabilities(bool $public = false, bool $initialState = false): array { return []; } }
 }
 namespace OCP {
     final class Server {
-        public static ?\OCP\Capabilities\ICapabilitiesManager $capabilitiesManager = null;
+        public static ?\OC\CapabilitiesManager $capabilitiesManager = null;
         public static function get(string $class): mixed {
             if ($class === '\\OC\\CapabilitiesManager') {
                 if (self::$capabilitiesManager === null) throw new \RuntimeException('capabilities manager unavailable');
@@ -48,10 +48,13 @@ namespace OCA\FlzPermissionMatrix\Service {
         public array $actions = [];
         public function record(string $action): void { $this->actions[] = $action; }
     }
-    class TemporaryAdminAccessService {
+    class TemporaryAdminAccessService implements \OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessManager {
         public function __construct(public bool $manage = false, public bool $missing = false) {}
-        public function canManage(): bool { return $this->manage; }
+        public function canManageGrants(): bool { return $this->manage; }
         public function currentAdminNeedsGrant(): bool { return $this->missing; }
+        public function state(): array { return ['maxDurationMinutes' => 1440, 'history' => []]; }
+        public function activate(string $targetUid, int $durationMinutes): array { return []; }
+        public function revoke(string $targetUid): bool { return true; }
     }
     class ConfigService {
         public int $reads = 0;
@@ -71,10 +74,10 @@ namespace {
 
     function pageConfig(): ConfigService { return new ConfigService(); }
 
-    function capabilitiesManager(array $caps): OCP\Capabilities\ICapabilitiesManager {
-        return new class($caps) implements OCP\Capabilities\ICapabilitiesManager {
+    function capabilitiesManager(array $caps): OC\CapabilitiesManager {
+        return new class($caps) extends OC\CapabilitiesManager {
             public function __construct(private array $caps) {}
-            public function getCapabilities(): array { return $this->caps; }
+            public function getCapabilities(bool $public = false, bool $initialState = false): array { return $this->caps; }
         };
     }
 

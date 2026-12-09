@@ -67,10 +67,12 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
     }
 
     private function row(string $appId, PermissionRule $rule, array $groups, bool $complete, array $providerWarnings): MatrixRow {
-        $cells = array_fill_keys($groups, 'n/a');
+        // Grundbelegung '-' = kein Gruppenrecht. Nur rein gruppenbezogene Bedingungen
+        // projizieren auf X/AND/deny; Akteursbedingungen (self, authenticated, Admin)
+        // sind keine Gruppenrechte und bleiben '-', damit eigene Apps keine k.A.-Zellen leave.
+        $cells = array_fill_keys($groups, '-');
         $projection = $this->groupProjection($rule->condition());
         if ($projection !== null) {
-            $cells = array_fill_keys($groups, '-');
             foreach ($projection['groups'] as $groupId) {
                 if (array_key_exists($groupId, $cells)) {
                     $cells[$groupId] = $rule->effect() === 'deny' ? 'deny' : $projection['value'];
@@ -105,12 +107,18 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
             'authenticated' => AccessCondition::authenticated(),
             'nextcloud-admin' => AccessCondition::nextcloudAdmin(),
             'app-admin-grant' => AccessCondition::temporaryAppAdminGrant(),
+            'object-invite' => AccessCondition::objectInvite(),
         };
     }
 
     private function groupProjection(PermissionCondition $condition): ?array {
         if ($condition->operator() === 'group') {
             return ['groups' => [$condition->groupId()], 'value' => 'X'];
+        }
+        if ($condition->operator() === 'nextcloud-admin') {
+            // Reines nextcloud-admin ist kein Gruppenrecht, sondern genau die native
+            // admin-Spalte: X auf die admin-Gruppe statt Bedingungstext und '-'.
+            return ['groups' => ['admin'], 'value' => 'X'];
         }
         if (!in_array($condition->operator(), ['all', 'any'], true)) {
             return null;
@@ -119,9 +127,18 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
         foreach ($condition->children() as $child) {
             $projection = $this->groupProjection($child);
             if ($projection === null) {
-                return null;
+                // UND: nicht projizierbare Kinder (self, object-invite, app-admin-grant)
+                // landen als Residuum im Bedingungstext; projizierbare Gruppen projektieren
+                // trotzdem als AND, sobald mindestens ein Kind projizierbar ist.
+                if ($condition->operator() === 'any') {
+                    return null;
+                }
+                continue;
             }
             $groups = [...$groups, ...$projection['groups']];
+        }
+        if ($groups === []) {
+            return null;
         }
         return ['groups' => array_values(array_unique($groups)), 'value' => $condition->operator() === 'all' ? 'AND' : 'X'];
     }

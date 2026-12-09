@@ -85,7 +85,7 @@ assertSameValue('X', $rows[2]->cells()['Betriebsrat'], 'unsupported status must 
 assertSameValue('X', $rows[2]->cells()['IKT-Ausschuss'], 'global app availability should be independent of detail-adapter support');
 assertSameValue('X', $rows[3]->cells()['Betriebsrat'], 'an unrestricted shipped Calendar app must be shown as enabled for every scanned group');
 assertSameValue('X', $rows[3]->cells()['IKT-Ausschuss'], 'Calendar availability must not depend on its missing detail adapter');
-assertSameValue(['deck', 'notes', 'calendar', 'flzplaner'], $result->unsupportedApps(), 'Apps without a public detail contract must remain unsupported, including native and custom apps with internal permission services.');
+assertSameValue(['deck', 'notes', 'flzplaner'], $result->unsupportedApps(), 'Apps without a public detail contract must remain unsupported; calendar has a detail adapter now (CalendarAdapter) and must no longer be listed.');
 assertSameValue('UNSUPPORTED', $result->adapterStatus()[0]['status'], 'detail coverage should remain unsupported independently of row access status');
 assertContainsText('öffentliche versionierte read-only Schnittstelle', implode(' ', $result->adapterStatus()[4]['warnings']), 'Custom apps should explain the missing public provider contract precisely.');
 

@@ -1,6 +1,87 @@
 # Changelog
 
-## Unreleased – DP-10 Verwaltungsvertrag V1 (04.12.2026)
+## Unreleased
+
+- BPM-FOLDER-RIGHTS evaluiert (2026-12-08): neuer `ExternalStorageAdapter` (files_external) und präzisierter `FilesAccessControlAdapter` — NC 33–35 hat keinen öffentlichen OCP-Vertrag für ACL-Regeln/External-Mounts, daher fail-closed UNKNOWN (confidence low, PARTIAL) mit sichtbarem Warning statt behaupteter Rechte; deaktiviert leer. Registriert in `MatrixBuilder`; Test `tests/unit/FolderRightsAdaptersTest.php` (aktiv/deaktiviert, UNKNOWN, Zellen `?`, supports); PHP-/JS-Suiten grün.
+- BPM-ORGANIZATION-V1-LIFECYCLE bestanden (2026-12-08, beauftragter Runtime-Lauf auf NC 34.0.6 in isolierter DDEV-Instanz): Fresh Install mit Provider (org VALID, BR valid), Deaktivierung/Entfernung von flz_organization (org MISSING, semantische Gruppen UNKNOWN/leer, BR-Zugriff verweigert, Matrix/Scan/UI/API verfügbar), Reinstall (VALID). Runner `tests/organization-lifecycle-nc34-ddev.sh`, Evidence `docs/compatibility-evidence-2026-12-08.md`. BPM-NC-COMPAT bestanden (RC=0, 2026-12-08): volle Matrix fresh 33/34/35/36 + Upgrades 33→34/34→35/35→36 über alle 18 Apps grün; deklarierte Range 33–35 voll nachgewiesen, NC36-master als Ceiling grün. Evidence `docs/compatibility-evidence-2026-12-08.md` + `work/evidence-rc-20261208/`.
+
+- DP-10 BPM-WRITE-UI vervollständigt (2026-12-08): Das Verwaltungs-Overlay bündelt jetzt alle fünf schreibenden Aktionen — Scan, Baseline, BR-Gruppen (Erststart-Tab), Einstellungen und Admin-Freigaben; `manage-overlay.js` routet `br-setup` auf den Erststart-Tab. JS-Smoke `manage-overlay-smoke.cjs` deckt alle Overlay-Aktionen inkl. Baseline und BR-Gruppen ab. Serverseitig erzwingen alle Schreibendpunkte unverändert das explizite Opt-in (`AdminWriteService::assertOptIn`) plus Audit mit Alt-/Neuwerten.
+
+- Calendar-Adapter (DP-06, nur öffentliche OCP-Verträge): `lib/Adapter/CalendarAdapter.php` projiziert native Kalenderrechte über `OCP\Calendar\IManager::getCalendarsForPrincipal` + `ICalendar::getPermissions` — eine Zeile je Kalender des Principals (READ-Bit entscheidet NEW/UNKNOWN, Gruppenzellen `?` weil Shares über IManager nicht auslesbar), Datenschutzgrenzen-Zeile „Termininhalte“ sowie explizite Share/Public-Link-Zeile `UNKNOWN` mit Vollständigkeitsgrenzen-Warnung; max. 50 Kalenderzeilen + Truncation-Warnung. Registriert in `MatrixBuilder` und `AdapterCatalogService` (`calendar` jetzt implementiert, aus `unsupportedApps` entfernt). TDD: `tests/unit/CalendarAdapterTest.php` (Red→Green); `GenericAppAdapterTest` angepasst. PHP-/JS-Suiten grün.
+
+## Unreleased – Roadmap-Hygiene (2026-12-06)
+
+- Der vormals uncommittete Arbeitsstand (36 Dateien, u. a. BR-Erststart-Seite `6f03977`, BrSetupController/BrGroupConfigService) ist committed; Worktree clean. MKT-PM-01 damit abgeschlossen und aus der ROADMAP entfernt (verbleibend: MKT-PM-02 Store-Upload + Compliance-Bundle).
+
+## Unreleased – Bedingungstext als Residuum (nur Nicht-Zellen-Anteile)
+
+- `PermissionProviderAdapter::groupProjection()` projiziert den Operator
+  `nextcloud-admin` als X auf die native `admin`-Gruppe. Bei UND-Verknuepfungen
+  projizieren die gruppen-/admin-Anteile weiterhin als AND, auch wenn weitere
+  nicht projizierbare Kinder (self, object-invite, app-admin-grant) hinzukommen.
+- Neues Residuums-Modell: `AccessCondition::describeResidual()` streicht die durch
+  Zellen gedeckten Anteile (Gruppe, nextcloud-admin); `AccessRule::toArray()`
+  serialisiert zusaetzlich `condition_text_residual`. UI (`js/modules/render.js`)
+  und Exporte (`ExportService::accessRuleText()`) zeigen nur noch das Residuum —
+  reine Gruppen-/Admin-Bedingungen erzeugen keine „Bedingung“-Zeile mehr, bei
+  UND mit self/object-invite bleibt z. B. nur „Eigene Person oder eigenes Objekt“.
+  Maschinenlesbare `condition`/`condition_text` in `access_rules`/JSON bleiben
+  vollstaendig erhalten. Die UND-Kombination `all([nextcloud-admin,
+  app-admin-grant])` projiziert als UND in der admin-Spalte plus Grant-Residuum
+  (Vertrag: nie aus einer Bedingung allein abgeleitet).
+
+## Unreleased – Gruppenfamilien aus dem Organisationsvertrag
+
+- `OrganizationSnapshotService` projiziert zusätzlich `definition` aus dem
+  öffentlichen `flz_organization` V1-Snapshot und bleibt fail-closed: Ein Snapshot
+  ohne `definition()`-Accessor wird `INCOMPATIBLE`, alle nicht-VALID-Zustände liefern
+  `definition: []`. `GroupCatalogService` liest das Team-Gruppenpräfix kanonisch aus
+  `definition.teamGroupPrefix` (nicht hartkodiert) und bildet bei `VALID` die Familie
+  `family:flzplaner_assistance_teams` („Assistenznehmer-Teams“) als `KNOWN` über alle
+  `ASN-*`-Gruppen; ohne Präfix bleiben die Gruppen einzeln `UNKNOWN`.
+- Standard-Gruppenansicht der Matrix ist jetzt „Gruppenfamilien"
+  (`groupMode: 'summary'` in `js/main.js` und `templates/index.php`), sodass
+  ASN-A/ASN-B/… als eine Spalte mit aggregierter Zelle (X / UND / k. A. /
+  „gemischt (n/m)“ über die Familienmitglieder) erscheinen; „Teams“ und
+  „Rohgruppen“ bleiben wählbar.
+
+- info.xml: Marketing-Positionierung (DSGVO/Self-Hosted/AGPL, Filzmann-Brand) in name/summary/description; website/bugs-URL ergänzt; l10n-Kataloge synchronisiert.
+
+## Unreleased – Erststart: kanonische BR-Gruppen (app-lokal > Organisationsvertrag)
+
+- Neuer Service `BrGroupConfigService`: kanonische BR-Rollen (Mitglieder, Vorsitz,
+  Stellvertretung) mit Vorrang **app-lokale AppConfig (`br_group_*`, gesetzt über die
+  Erststart-Seite) > `flz_organization` V1 `identity_groups` > keine Auflösung
+  (fail-closed)**. Automatische Erkennung vorhandener Gruppen: zuerst die
+  Org-Identität (`detected_via: organization`), dann Namensabgleich
+  (`detected_via: name-match`); alle vorhandenen nativen Gruppen stehen als Optionen.
+  Existenz wird gegen den nativen `IGroupManager` geprüft, Format zentral über
+  `ConfigService::isValidGroupIdFormat()`.
+- Erststart-Seite: verwaltende Personen landen bei offenem Erststart
+  (`app_configured=false`) initial im Tab „Erststart“ und legen die kanonischen
+  BR-Gruppen fest (`renderSetup` in `js/modules/render.js`, `#pm-setup`).
+  `configured` (wirksam, beliebige Quelle) und `app_configured` (app-lokal gepinnt)
+  bleiben getrennte Zustände.
+- Neuer `BrSetupController` mit `GET/POST /api/br-setup`: nur mit Verwaltungsrecht
+  (`assertCanManage`), Schreiben nur mit explizitem Opt-in (Domäne `config`) und
+  CSRF-Schutz, Audit inkl. Alt-/Neuwerten; Fehler 403/400/500 mit `.denied`/`.rejected`/
+  `.opt_in_missing`/`.failed`. `AdminWriteContractRoutesTest` erweitert.
+- `ApiController::state()` und `PageController` liefern `br_setup` nur bei
+  Verwaltungsrecht; Nur-Lese-Nutzer erhalten `null` bzw. keinen Erststart-Tab.
+- `BrMembershipService` und `PublicApi\V1\BrRoleSnapshotService` lösen BR-Rollen
+  über `BrGroupConfigService` auf; alle Suite-Apps folgen damit automatisch der
+  app-lokalen Festlegung (First-Start-Prinzip). Contract: `docs/architecture.md`.
+- Tests: `BrGroupConfigServiceTest`, `BrSetupControllerTest` (Allow/Deny/Opt-in/
+  Validierung/Allowlist/Audit/500), `BrMembershipServiceTest`,
+  `BrRoleSnapshotServiceTest`, `renderSetup`-Assertions in `tests/js/render-smoke.cjs`,
+  Tab-Contract in `tests/js/accessibility-contract.cjs`, l10n-Kataloge (175 Keys).
+- DDEV-Verifikation (Browser): Erststart-Tab initial bei offenem Erststart,
+  Kandidaten-Vorauswahl (BR-Mitglieder via Organisationsvertrag, BR-Vorsitzende via
+  Namensabgleich), Speichern persistiert `br_group_*` (member=BR-Mitglieder,
+  chair=BR-Vorsitzende, deputy=BR-Stellvertreter), POST ohne Opt-in -> 400,
+  Nur-Lese-Nutzer (br-demo-1): kein Tab, `br_setup=null`, GET -> 403.
+
+## 0.3.0 (2026-12-06) – DP-10 Verwaltungsvertrag V1 (04.12.2026)
 
 - `AdminWriteService` + `PublicApi\V1\AdminWriteContract` V1: versionierter opt-in
   Verwaltungsvertrag für die Domänen config, baseline, scan, admin_grant; explizites
@@ -16,8 +97,86 @@
   `tests/js/manage-overlay-smoke.cjs`).
 - Owner-/Source-of-Truth-Matrix in `docs/architecture.md` dokumentiert.
 
+### Matrix-Anzeige deutsch, schmalere Detailspalte, fusionierte App-Zeilen (05.–06.12.2026)
+
+- UI zeigt keine englischen Begriffe mehr: Status-/Abdeckungs-Badges, Wirkungen
+  (Erlaubt/Verweigert), Vertrauensstufen, Zellensymbole (`k. A.` statt `n/a`),
+  Objekttypen, Diff-Typen, App-Quellen, Status-Filter und aria-Labels werden über
+  `displayLabel()` in `js/modules/render.js` deutsch beschriftet – auch Werte aus
+  Data-Providern; CSS-Klassen, Filter und Datenattribute behalten die Rohwerte.
+  „Details“ heißt jetzt „Detailabdeckung“; Einstellungen: „Strenger Modus“,
+  „Snapshot-Aufbewahrung“, „Freigabe-Metadaten aufnehmen“, „Datenschutz-Überprüfung“.
+- `adapterCoverage()` wertet `SUPPORTED` (vollständiger PermissionProvider) als
+  `IMPLEMENTED`: eigene Apps mit Provider zeigten bisher fälschlich „Details UNKNOWN“.
+- Apps ohne Detailabdeckung (nicht `IMPLEMENTED`/`PARTIAL`, nur eine Zeile) werden
+  ohne Aufklapp-Schalter direkt mit ihren X-Zellen in der Zeile angezeigt
+  (`pm-app-section-flat`); Auf-/Einklappen betrifft nur noch Apps mit Detailbereich.
+- Detail-Spalte schmaler: `.pm-detail-col`/`.pm-detail-cell` (max. 250px, Umbruch)
+  in `css/style.css`. Dabei Textueberlagerungen behoben: `.pm-table td` setzte
+  `white-space: nowrap` mit hoeherer Spezifitaet als `.pm-detail-cell`, sodass lange
+  Detailtexte in die Nachbarspalte liefen; die Detailzellen tragen jetzt
+  `.pm-table td.pm-detail-cell { white-space: normal; overflow-wrap: break-word }`.
+- Zellzeichen semantics geklaert und bereinigt: `X` = Gruppenrecht vorhanden (Kreuz),
+  `-` = kein Gruppenrecht (kein Kreuz), `k. A.` = Zeile fachlich nicht auf Gruppen
+  anwendbar (nur noch Datenschutzgrenzen wie Dateiinhalte), `?` = technisch nicht
+  eindeutig auslesbar. UI-Legende (`pm-legend`) und Export-Legende erlaeutern das.
+- `PermissionProviderAdapter` projiziert nicht gruppenbezogene Akteursbedingungen
+  (`self`, `authenticated`, Admin+Freigabe) jetzt auf `-` statt `n/a`: Es ist kein
+  Gruppenrecht, also kein Kreuz. `CoreAdapter` markiert Subadmins (personenbezogene
+  Delegationen, kein Gruppenrecht) ebenfalls mit `-` statt `?` — damit hat der ganze
+  Snapshot keine `?`-Zellen mehr. Verifiziert per `occ permission-matrix:scan`
+  (Snapshot pm-20261206174551-f32280c2): eigene Apps enthalten nur noch
+  X/-/-/UND/A-Zellen, alle eigenen PermissionProvider melden `SUPPORTED`/hoch —
+  keine `Unklar`-Badges mehr.
+- Neuer V1-Operator `object-invite` (`PermissionCondition::objectInvite()`,
+  `AccessCondition::objectInvite()`): objektbezogene Einladung, fachlich kein
+  Gruppenrecht; projiziert auf `-`-Zellen. In `docs/permission-provider-v1.md`
+  dokumentiert, Contract-Test angepasst.
+- Bedingungstexte der Access-Regeln sind deutsch, z. B.
+  `(Gruppe BR-Mitglieder UND Gruppe br_dpo)` und
+  `(Gruppe BR-Mitglieder UND Objektbezogene Einladung (kein Gruppenrecht))`;
+  die Provider `brtop` (`brtop.br_dpo`, gruppenbasiert über `br_dpo`) und
+  `brsprechstundenbuch` (`brsprechstundenbuch.sprechstunde.write-invited`) liefern
+  jetzt `complete: true` und erscheinen als `SUPPORTED` (Änderungen in deren Repos).
+- Erste Zeile jeder App ist die generelle App-Nutzung über die Nextcloud-Berechtigung:
+  Zeilen sortieren innerhalb der App mit App-Nutzung zuerst (`isAppUsageRow`).
+- Apps ohne Detailabdeckung: graue Kopfzeile und App-Nutzungs-Zeile zu einer einzigen
+  Zeile fusioniert (`flatRow`) — App-Titel, App-ID, Abdeckung und die Detail-Subline
+  („App-Nutzung“) in der ersten Spalte, X-Zellen direkt in der grauen Zeile; keine
+  doppelte App-Zeile, kein Leerraum.
+- Kern-Apps (Quelle „Nextcloud-Kern“) ohne Detailadapter zeigen „Nextcloud-Default“
+  statt „Nicht unterstützt“ (`coverageBadge`); Fremd-Apps ohne Adapter bleiben
+  „Nicht unterstützt“. Neuer l10n-Schlüssel `Nextcloud-Default` (160 Schlüssel).
+- Matrix-Kopfzeile bleibt beim vertikalen Scrollen immer sichtbar: Der App-Root ist
+  der vertikale Scrollcontainer, der Wrap scrollt nur horizontal — daher klebt
+  `position: sticky` am thead nicht am App-Root-Scroll. `bindStickyMatrixHeader()`
+  in `js/modules/render.js` verschiebt die Kopfzellen per Transform, geklemmt auf den
+  Tabellenboden (erste Spalte bleibt wie bisher per sticky left sichtbar); Drahtung in
+  `main.js` `drawMatrix()`, Schatten-Klasse `.pm-table-head-pinned`.
+- `DiffService` beschriftet Zellensymbole und Diff-Typen in Meldungen deutsch
+  (`erlaubt`/`verweigert`/`k. A.`, `Neue App` statt `NEW_APP` usw.) und verwendet
+  `vorhanden`/`entfernt` statt `present`/`removed`.
+- `InventoryService` löst App-Anzeigenamen deterministisch über die `de`-L10N der
+  jeweiligen App auf (`getAppInfo`-Quelltext „Activity“ → „Aktivität“); neues
+  `tests/unit/InventoryServiceTest.php`. Damit Snapshots auch per CLI/Cron deutsch
+  bleiben, muss die Instanz `default_language => 'de'` gesetzt haben (DDEV gesetzt am
+  06.12.2026; in `docs/architecture.md` dokumentiert). Verifiziert per
+  `occ permission-matrix:scan`: Provider-Texte und App-Namen im Snapshot deutsch.
+- l10n-Kataloge (de/de_DE/en/en_GB, json+js) für alle neuen Schlüssel ergänzt;
+  dabei fünf seit FR-06 fehlende `BrRoleSnapshot`-Schlüssel nachgetragen, sodass
+  `tests/Ui/L10nCatalogContractTest.php` erstmals wieder grün ist (159 Schlüssel).
+- `tests/js/render-smoke.cjs` um eine SUPPORTED-Provider-App (`flztest`)
+  erweitert: deckt flache und aufklappbare Sektionen, SUPPORTED→IMPLEMENTED und
+  die deutschen Labels ab. `php tests/run.php`, `node tests/run-js.mjs` und der
+  L10n-Katalogtest sind grün.
+
 ## Unreleased
 
+- Browser-Bundle `js/shared` auf `flz_shared` 0.4.0 neu gebaut (Lock inkl. `tabs.js`, `l10n.js`, `pdfjs-loader.js`; Rebuild via `php scripts/build-app-bundle.php --app-id=flz_permission_matrix --app-namespace=FlzPermissionMatrix --component=browser --target=.../js/shared` aus `flz_shared`).
+- B-api: `js/modules/api.js` nutzt fuer den Transport `shared.api.ApiClient` (`window.OCA.FlzPermissionMatrix.Shared.api`, Template lädt `shared/api-client` vor `modules/api` in `index.php` und `admin.php`). Endpoint-Methoden `window.PermissionMatrix.api.*` bleiben; `post()` sendet weiterhin form-urlencoded (`URLSearchParams`-Body, Content-Type via `options.headers`), die `data.ok === false`-Prüfung bei 200-Antworten bleibt in der Fassade, die übersetzte Fallback-Meldung liefert die `errorMessage`-Option. Neuer Smoke `tests/js/api-smoke.cjs`.
+- B-esc: lokale `esc()`-Kopie in `js/modules/render.js` entfernt; HTML-Escaping kommt aus `shared.ui.esc` (Template lädt `shared/ui` vor `modules/render`). `render-smoke.cjs` lädt das Bundle entsprechend.
+- B-tabs: Tab-Logik in `js/main.js` durch `shared.ui.Tabs` (`tablistSelector: '.pm-tabs'`) ersetzt (Template lädt `shared/tabs` vor `main.js`). Verhalten identisch: Klick, ArrowLeft/ArrowRight/Home/End inkl. Fokus sowie ArrowUp/ArrowDown (Ergänzung im Tablist-Listener, da `shared.ui.Tabs` nur horizontal abdeckt), `aria-selected`/`tabindex`-Roving, Panel-`hidden` und CSS-Klasse `.active` (über `onChange`). Vertragstests (`accessibility-contract.cjs`, `shared-bundle-runtime-smoke.cjs`) auf Bundle 0.4.0/Dateiliste/`tabs.js` angepasst.
+- Migration auf das zentrale Kategorie-A-Modul `SuiteNavigation` aus `flz_shared` 0.5.0 (orgsuite-SuiteMenuCapability-Consumer-Regel Simon 2026-12-01): Vendor-Bundle `vendor/flz-shared` neu gebaut (Lock-Version 0.5.0, inkl. `SuiteNavigation/StandaloneNavigationListener` und `SuiteMenuReader` mit korrekter NC-Schnittstelle `OCP\INavigationManager`, `TYPE_APPS === 'link'`). `lib/Listener/StandaloneNavigationListener.php` ist jetzt eine dünne Subklasse des Vendor-Listeners (app-lokal nur App-ID `flz_permission_matrix`, Suite `flz` und der exakte Navigationseintrag: id/app `flz_permission_matrix`, Order 85, Name „Berechtigungsmatrix“, Route `flz_permission_matrix.page.index`); die DI-Registrierung in `Application.php` übergibt die Parameter inkl. `OCP\Capabilities\ICapabilitiesManager` (mit Fallback auf leere Capabilities) für den Vendor-`SuiteMenuReader`. Ein app-lokaler `SuiteMenuGateway` existierte nicht. Tests auf die Vendor-Klassen umgebogen (`tests/unit/StandaloneNavigationListenerTest.php` mit allen Szenarien inkl. `menu_apps.flz`-Fallback und exaktem Entry-Vergleich); `php tests/run.php` und `node tests/run-js.mjs` grün.
 - App-eigenen öffentlichen PermissionProvider aus dem bestehenden
   Rechteadapter abgeleitet und nativ registriert. Sechs Rechte und ihre
   Deny-/Partial-Grenzen bleiben erhalten; der lokale Matrixaufbau vermeidet

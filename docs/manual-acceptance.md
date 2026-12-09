@@ -82,6 +82,7 @@ Begründung verpflichtend.
 | E6 | Datensparsame Abnahme | Formular, Screenshots, Exporte und Auditbelege prüfen. | Es wurden nur synthetische beziehungsweise redigierte Daten dokumentiert; keine Secrets oder Dateiinhalte sind enthalten. | [ ] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
 | E7 | Datenschutz-REVIEW-Fristen | Für Exportmetadaten und Auditprotokolle unterschiedliche Fristen speichern und die Art.-15-Auskunft mit synthetischen alten Datensätzen öffnen. | Beide Werte bleiben unabhängig erhalten; fällige Datensätze erscheinen als `REVIEW erforderlich`, ohne dass ein Datensatz gelöscht wird. | [ ] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
 | E8 | DPO-gesteuerte Adminfreigabe | Mit Datenschutzbeauftragten-Konto ohne nativen Adminstatus Historie lesen, einem aktuellen Test-Admin maximal 24 Stunden Zugriff erteilen und widerrufen; dieselben Requests als nativer Admin allein, gewöhnliches Konto und mit manipuliertem Ziel wiederholen. | Nur die Datenschutzrolle kann steuern; ungültige und unberechtigte Fälle bleiben mutationsfrei, Schreibrequests ohne CSRF-Token werden abgewiesen, und die Freigabehistorie nennt Beginn, Ende sowie handelnde UIDs. | [ ] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
+| E9 | Erststart: kanonische BR-Gruppen | App mit verwaltendem Konto öffnen, solange `br_group_member` nicht app-lokal gesetzt ist; Erststart-Tab ist initial aktiv, Mitglieder-Auswahl ist Pflichtfeld, erkannte Kandidaten (Organisationsvertrag, Namensabgleich) sind vorausgewählt; speichern und danach `GET /api/br-setup` sowie `occ config:app:get flz_permission_matrix br_group_member` prüfen. Danach mit BR-Mitglieder-Konto ohne Verwaltungsrecht erneut öffnen und `GET /api/br-setup` sowie POST ohne Opt-in senden. | Erststart-Tab initial bei offenem Erststart; nach dem Speichern `app_configured=true`, app-lokal `app-config` als Quelle; Nur-Lese-Konto sieht keinen Erststart-Tab, erhält `br_setup=null` und HTTP 403; POST ohne Opt-in liefert HTTP 400 ohne Zustandsänderung. | [ ] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
 
 
 ## Automatisierter Integrationsnachweis vom 17. November 2026
@@ -118,14 +119,17 @@ Dokumentierter Referenzstand bei Einführung (2026-12-04): kein freigegebener Ta
 
 Automatisierter semantischer Browser-Smoke (lokales DDEV, synthetischer Testnutzer `flz-smoke`, 2026-12-04, Stand `05b30f8`, Nextcloud 35.0.3, synthetische Daten, keine Pixelvergleiche): BESTANDEN – HTTP 200; App-Root sichtbar, Bezeichnung „Berechtigungsmatrix“ korrekt. Flow: `tests/js/browser-ddev-smoke.mjs` über `scripts/browser-ddev-smoke.sh` (Parent).
 
+Automatisierter semantischer Browser-Smoke (lokales DDEV, Testnutzer `admin`, 2026-12-06, Arbeitsstand mit deutscher Matrix-Anzeige, Nextcloud 35.0.3, synthetische Daten, keine Pixelvergleiche): BESTANDEN – 17 UI-Checks grün: keine englischen Rohwerte in Badges/Zellen/Labels; Detailspalte 250px mit Umbruch und ohne Zell-Ueberlaeufe; Apps ohne Detailabdeckung als flache Sektionen ohne Aufklapp-Button mit X direkt in der Zeile; eigene Apps durchgehend „Vollständig“ ohne „?“/„Unklar“; Legende erklaert X/-/-/k. A.; Kopfzeile klebt beim vertikalen Scrollen am App-Root (pinned, translateY), erste Spalte klebt per sticky left beim horizontalen Scrollen; Zellstatistik X=2729, -=12229, ?=0, k. A.=76 (nur files/files_sharing), UND=200. Screenshots: pm-01-top.png, pm-02-scrolled.png, pm-03-hscroll.png. Ad-hoc-Flow (nicht eingecheckt): /tmp/pm-ui-flow.mjs über `scripts/browser-ddev-smoke.sh` (Parent).
+
 | Feld | Eintrag |
 |---|---|
-| Referenzstand (Release/Tag/Commit) | |
-| Plattformversion (Nextcloud) | |
-| Referenzstand freigegeben? | [ ] ja [ ] nein – dann eindeutig als Entwicklungsreferenzstand kennzeichnen, nicht als freigegeben ausgeben |
-| Betroffene Rollen | |
-| Betroffene Kernabläufe | |
+| Referenzstand (Release/Tag/Commit) | Entwicklungsreferenzstand `05b30f8` (2026-12-04), nicht freigegeben |
+| Plattformversion (Nextcloud) | 35.0.3 (lokale DDEV-Runtime) |
+| Referenzstand freigegeben? | [ ] ja [x] nein – dann eindeutig als Entwicklungsreferenzstand kennzeichnen, nicht als freigegeben ausgeben |
+| Betroffene Rollen | BR-Mitglieder (Matrix lesen, exportieren, manueller Scan); Datenschutzbeauftragte / Admin mit aktiver Freigabe (Verwaltung, Baseline, Einstellungen) |
+| Betroffene Kernabläufe | Matrix lesen und scrollen (R2), Apps auf-/einklappen und filtern (R2), Exporte (R4), Scan/Baseline/Einstellungen (R5); Zugriff/read-only-Grundvertrag (R1) und Diff-Anzeige (R3) nur labelseitig berührt |
 
+Impact-Analyse 2026-12-06 (Änderungsstand nach `05b30f8`, von Simon in dieser Sitzung beauftragt und freigegeben): Die Matrix zeigt durchgehend deutsche Bezeichnungen (auch Werte aus Data-Providern), die Detailspalte ist schmaler und überlappt nicht mehr, Apps ohne Detailabdeckung erscheinen als eine fusionierte Zeile (App-Nutzung erste Zeile jeder App, X direkt in der Zeile), Kern-Apps ohne Detailadapter tragen „Nextcloud-Default“ statt „Nicht unterstützt“, Kopfzeile und erste Spalte bleiben beim Scrollen sichtbar, die Zellzeichen-Legende erklärt X / - / k. A. / ? / UND. Navigation (eigener App-Einstieg, Tabs Übersicht/Matrix/Apps/Gruppen/Abweichungen/Snapshots/Einstellungen), Reihenfolge der Bedienelemente und Standardwerte sind unverändert; die sichtbaren Änderungen haben konkreten Nutzen (Fachsprache Deutsch, Barrierefreiheit/Überlappungsfreiheit, fachliche Klarheit der Zellzeichen) und erfolgten als kleinste wirksame Änderung.
 
 Kernabläufe anhand stabiler semantischer Merkmale prüfen: notwendige Aktionen
 auffindbar, Bezeichnungen und Reihenfolge nachvollziehbar, Navigation und
@@ -138,11 +142,11 @@ projektspezifischen Statusbegriffe dieses Formulars haben Vorrang.
 
 | ID | Kernablauf | Geprüfte semantische Merkmale | Ergebnis | Warum/Beleg/Abweichung |
 |---|---|---|---|---|
-| R1 | Abschnitt A: Zugriff und read-only Grundvertrag | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
-| R2 | Abschnitt B: Scan und Matrixdarstellung | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
-| R3 | Abschnitt C: Baseline, Diff und Strict Mode | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
-| R4 | Abschnitt D: Exporte und Datenschutz | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
-| R5 | Abschnitt E: Audit, Administration und Bedienbarkeit | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
+| R1 | Abschnitt A: Zugriff und read-only Grundvertrag | Serverseitige View-/Manage-/Scan-Prüfung unverändert; App-Root nach Login erreichbar (HTTP 200) | [x] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | AccessService nicht geändert; PHP-Contract-Tests (ApiControllerAccessTest, AdminWriteContract) grün; Browser-Login als admin 2026-12-06 OK |
+| R2 | Abschnitt B: Scan und Matrixdarstellung | Matrix rendert (67 Apps), App-Nutzung erste Zeile je App, flache Apps eine Zeile mit X-Zellen, „Nextcloud-Default“ bei Kern-Apps, eigene Apps „Vollständig“ ohne „?“/„Unklar“, Kopfzeile klebt beim Scrollen, erste Spalte klebt horizontal, keine Zell-Überläufe, Legende deutsch | [x] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | Browser-Smoke 2026-12-06: 17 UI-Checks + 7 Flach/Nextcloud-Default-Checks grün (admin, DDEV, synthetische Daten); render-smoke.cjs inkl. neuer Sortier-/Fusions-Assertions grün; Screenshots pm-01..pm-06 |
+| R3 | Abschnitt C: Baseline, Diff und Strict Mode | Diff-Typen und Zellzeichen in Meldungen deutsch („Neue App“, „vorhanden“/„entfernt“, „erlaubt“/„verweigert“) | [x] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | Nur Anzeige-Labels geändert (DiffService), keine Logik; render-smoke.cjs prüft „App-Gruppe erweitert“; PHP-Tests grün |
+| R4 | Abschnitt D: Exporte und Datenschutz | Export-Legende deutsch, Export-Formate (JSON/CSV/Markdown/HTML) oben erreichbar | [x] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | ExportService nur Legendentext; ExportServiceTest grün; Export-Buttons im Browser-Screenshot sichtbar |
+| R5 | Abschnitt E: Audit, Administration und Bedienbarkeit | Tabs und Reihenfolge unverändert, Einstellungen-Tab mit deutschen Labels (Scan-Intervall, Strenger Modus), aria-Labels deutsch, Tastatur/Fokus über accessibility-contract.cjs | [x] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | admin.png (Einstellungen) 2026-12-06; manage-overlay-smoke.cjs und accessibility-contract.cjs grün; Browser-Check „keine englischen Rohwerte in aria-Labels“ grün |
 
 ## Abschlussentscheidung
 

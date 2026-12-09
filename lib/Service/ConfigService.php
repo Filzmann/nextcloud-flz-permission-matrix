@@ -75,6 +75,51 @@ class ConfigService {
         return $this->retentionDays('audit_retention_days');
     }
 
+    /**
+     * App-lokale kanonische BR-Gruppen (Mitglieder/Vorsitz/Stellvertretung).
+     * Quelle: First-Start-Seite; leer = nicht app-lokal konfiguriert.
+     *
+     * @return array{member:string,chair:string,deputy:string}
+     */
+    public function brGroups(): array {
+        return [
+            'member' => $this->config->getValueString(Application::APP_ID, 'br_group_member', '', true),
+            'chair' => $this->config->getValueString(Application::APP_ID, 'br_group_chair', '', true),
+            'deputy' => $this->config->getValueString(Application::APP_ID, 'br_group_deputy', '', true),
+        ];
+    }
+
+    /**
+     * @param array{member?:string,chair?:string,deputy?:string} $roles
+     * @return array{member:string,chair:string,deputy:string}
+     * @throws ConfigValidationException bei ungültigem Gruppen-ID-Format
+     */
+    public function saveBrGroups(array $roles): array {
+        $normalized = [];
+        foreach (['member', 'chair', 'deputy'] as $role) {
+            $value = trim((string)($roles[$role] ?? ''));
+            if ($value !== '' && !self::isValidGroupIdFormat($value)) {
+                throw new ConfigValidationException('BR-Gruppe für Rolle ' . $role . ' ist kein gültiger Gruppenname.');
+            }
+            $normalized[$role] = $value;
+        }
+        $this->config->setValueString(Application::APP_ID, 'br_group_member', $normalized['member'], true);
+        $this->config->setValueString(Application::APP_ID, 'br_group_chair', $normalized['chair'], true);
+        $this->config->setValueString(Application::APP_ID, 'br_group_deputy', $normalized['deputy'], true);
+
+        return $this->brGroups();
+    }
+
+    /** Gemeinsame Formatprüfung für Gruppen-IDs (AppConfig und Organisationsvertrag). */
+    public static function isValidGroupIdFormat(string $groupId): bool {
+        $characters = preg_match_all('/./us', $groupId, $matches);
+
+        return $groupId !== ''
+            && $characters !== false
+            && $characters <= 64
+            && preg_match('/[\x00-\x1F\x7F]/u', $groupId) !== 1;
+    }
+
     public function toArray(): array {
         return [
             'scan_interval' => $this->scanInterval(),
@@ -87,6 +132,7 @@ class ConfigService {
             'retention' => $this->retention(),
             'export_metadata_retention_days' => $this->exportMetadataRetentionDays(),
             'audit_retention_days' => $this->auditRetentionDays(),
+            'br_groups' => $this->brGroups(),
         ];
     }
 

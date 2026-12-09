@@ -16,8 +16,8 @@ use InvalidArgumentException;
  * Vertrag:
  * - group referenziert genau eine rohe Nextcloud-Gruppen-ID.
  * - all und any enthalten mindestens eine gueltige Kindbedingung; leere Bedingungen sind verboten.
- * - self, authenticated, nextcloud-admin und app-admin-grant bleiben ausdrueckliche Akteursbedingungen und
- *   duerfen von der Gruppenmatrix nicht als Gruppenfreigabe interpretiert werden.
+ * - self, authenticated, nextcloud-admin, app-admin-grant und object-invite bleiben ausdrueckliche
+ *   Akteursbedingungen und duerfen von der Gruppenmatrix nicht als Gruppenfreigabe interpretiert werden.
  */
 class AccessCondition {
     private function __construct(
@@ -25,7 +25,7 @@ class AccessCondition {
         private ?string $groupId,
         private array $children
     ) {
-        if (!in_array($operator, ['group', 'all', 'any', 'self', 'authenticated', 'nextcloud-admin', 'app-admin-grant'], true)) {
+        if (!in_array($operator, ['group', 'all', 'any', 'self', 'authenticated', 'nextcloud-admin', 'app-admin-grant', 'object-invite'], true)) {
             throw new InvalidArgumentException('Unbekannter Bedingungsoperator.');
         }
         if ($operator === 'group' && ($groupId === null || trim($groupId) === '')) {
@@ -55,6 +55,7 @@ class AccessCondition {
     public static function nextcloudAdmin(): self { return new self('nextcloud-admin', null, []); }
 
     public static function temporaryAppAdminGrant(): self { return new self('app-admin-grant', null, []); }
+    public static function objectInvite(): self { return new self('object-invite', null, []); }
 
     public static function get(?array $payload): ?self {
         if ($payload === null) {
@@ -65,7 +66,7 @@ class AccessCondition {
         if ($operator === 'group') {
             return self::group((string)($payload['group_id'] ?? ''));
         }
-        if (in_array($operator, ['self', 'authenticated', 'nextcloud-admin', 'app-admin-grant'], true)) {
+        if (in_array($operator, ['self', 'authenticated', 'nextcloud-admin', 'app-admin-grant', 'object-invite'], true)) {
             return new self($operator, null, []);
         }
         return new self($operator, null, self::get_all(is_array($payload['children'] ?? null) ? $payload['children'] : []));
@@ -102,9 +103,47 @@ class AccessCondition {
         if ($this->operator === 'app-admin-grant') {
             return 'Aktive zeitlich begrenzte App-Adminfreigabe';
         }
+        if ($this->operator === 'object-invite') {
+            return 'Objektbezogene Einladung (kein Gruppenrecht)';
+        }
         $separator = $this->operator === 'all' ? ' UND ' : ' ODER ';
 
         return '(' . implode($separator, array_map(static fn(self $child): string => $child->describe(), $this->children)) . ')';
+    }
+
+    /**
+     * Residuum fuer die Anzeige: Gruppen- und nextcloud-admin-Bedingungen sind durch
+     * Zellen gedeckt (X/UND bzw. admin-Spalte) und werden weggelassen. Rueckgabe null,
+     * wenn nichts uebrig bleibt. Bei ODER mit gemischten Kindern bleibt der volle Text.
+     */
+    public function describeResidual(): ?string {
+        if ($this->operator === 'group' || $this->operator === 'nextcloud-admin') {
+            return null;
+        }
+        if ($this->operator === 'all') {
+            $parts = [];
+            foreach ($this->children as $child) {
+                $part = $child->describeResidual();
+                if ($part !== null && $part !== '') {
+                    $parts[] = $part;
+                }
+            }
+            if ($parts === []) {
+                return null;
+            }
+            return count($parts) === 1 ? $parts[0] : '(' . implode(' UND ', $parts) . ')';
+        }
+        if ($this->operator === 'any') {
+            $allCovered = true;
+            foreach ($this->children as $child) {
+                if ($child->describeResidual() !== null) {
+                    $allCovered = false;
+                    break;
+                }
+            }
+            return $allCovered ? null : $this->describe();
+        }
+        return $this->describe();
     }
 
     public function toArray(): array {
@@ -112,7 +151,7 @@ class AccessCondition {
             return ['operator' => 'group', 'group_id' => $this->groupId];
         }
 
-        if (in_array($this->operator, ['self', 'authenticated', 'nextcloud-admin', 'app-admin-grant'], true)) {
+        if (in_array($this->operator, ['self', 'authenticated', 'nextcloud-admin', 'app-admin-grant', 'object-invite'], true)) {
             return ['operator' => $this->operator];
         }
 

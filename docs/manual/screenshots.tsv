@@ -1,4 +1,4 @@
 id	kategorie	zielgruppe	datei	beschreibung	synthetische_daten
-hauptansicht	hauptansicht	nutzer	screenshots/hauptansicht.png	Hauptansicht von Berechtigungsmatrix mit synthetischen Demo-Daten	ja
-bedienung	bedienung	nutzer	screenshots/bedienung.png	Kernbedienung von Berechtigungsmatrix mit synthetischen Demo-Daten	ja
-admin	admin	admin	screenshots/admin.png	Admin-Bereich von Berechtigungsmatrix mit synthetischen Demo-Daten	ja
+hauptansicht	hauptansicht	nutzer	screenshots/hauptansicht.png	Matrix-Hauptansicht mit fusionierten App-Zeilen (App-Nutzung, Nextcloud-Default) und synthetischen Demo-Daten	ja
+bedienung	bedienung	nutzer	screenshots/bedienung.png	Matrix beim Scrollen mit klebender Kopfzeile und Detailzeilen mit Bedingungen (synthetische Demo-Daten)	ja
+admin	admin	admin	screenshots/admin.png	Tab Einstellungen der Berechtigungsmatrix (Scan-Intervall, Optionen) mit synthetischen Demo-Daten	ja

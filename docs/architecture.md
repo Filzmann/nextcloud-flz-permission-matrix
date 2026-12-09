@@ -16,12 +16,29 @@ aber weder Nextcloud-Rechte noch Konfigurationen anderer Apps.
 - Semantische Rollen und Bereiche stammen ausschließlich aus
   `OCA\\FlzOrganization\\PublicApi\\V1`. Die Matrix prüft App-Aktivierung und
   Vertragsversion vor der Nutzung; das Provider-DTO verantwortet
-  Gültigkeit, eindeutige Gruppenabbildungen und Prüfsumme.
+  Gültigkeit, eindeutige Gruppenabbildungen und Prüfsumme. Die
+  Organisations-`definition` (u. a. `teamGroupPrefix`) wird ebenfalls
+  projiziert und ist bei `VALID` die kanonische Quelle der
+  Gruppenfamilien im `group_catalog`; ohne gültigen Stand bleiben alle
+  Gruppen einzeln `UNKNOWN`.
 - Die für den App-Zugriff maßgebliche BR-Mitgliedergruppe stammt aus dem
   `identityGroups['works_council_member']`-Eintrag desselben
   `OCA\FlzOrganization\PublicApi\V1`-Organisationssnapshots. Der Consumer
   prüft Aktivierung, Vertrags- und Definitionsversion sowie Gültigkeit; nur
   ein gültiger Stand darf die BR-Lese-, Export- und Scanrechte erteilen.
+- Kanonische BR-Gruppen (app-übergreifend einheitlich): Die Rollen **Mitglieder,
+  Vorsitz, Stellvertretung** werden von `BrGroupConfigService` mit der Vorrangfolge
+  **app-lokale AppConfig (`br_group_member`/`br_group_chair`/`br_group_deputy`,
+  gesetzt über die Erststart-Seite der Matrix) > flz_organization-V1-Identitäten
+  (`works_council_member`/`works_council_chair`/`works_council_deputy`) > keine
+  Auflösung (fail-closed)** aufgelöst. Die Erststart-Seite erkennt vorhandene
+  Gruppen automatisch (Org-Identität zuerst, dann Namensabgleich) und bietet alle
+  vorhandenen nativen Gruppen als Optionen; die Existenz wird gegen den nativen
+  `IGroupManager` geprüft. `BrMembershipService` und der öffentliche
+  `PublicApi\V1\BrRoleSnapshotService` konsumieren dieselbe Auflösung, sodass
+  alle Suite-Apps dieselben BR-Gruppen nutzen. `configured` (wirksam über eine
+  beliebige Quelle) und `app_configured` (app-lokal gepinnt) sind getrennte
+  Zustände; erst `app_configured=true` schließt den Erststart ab.
 - Fehlende, mehrdeutige oder inkompatible Quellen liefern `UNKNOWN`,
   `UNSUPPORTED` oder eine sichtbar partielle Coverage und niemals eine
   vermutete Freigabe.
@@ -35,6 +52,16 @@ Der Matrixsnapshot hält den flz_organization-Status als `VALID`, `MISSING`,
 semantische Zuordnungen. flz_organization bleibt eine optionale Laufzeit-App; ihr
 Fehlen verhindert weder Installation noch Scan oder Darstellung der
 Berechtigungsmatrix.
+
+## Sprache der Snapshotdaten
+
+Snapshots speichern deutsche Quelltexte, damit Anzeige und Exporte locale-unabhängig
+reproduzierbar sind. App-Anzeigenamen löst `InventoryService` deterministisch über die
+`de`-L10N der jeweiligen App auf. Provider-Klartexte hängen vom Scan-Locale ab: Die
+Instanz muss `default_language => 'de'` setzen (DDEV: `occ config:system:set
+default_language --value=de`), damit CLI- und Hintergrund-Scans die Provider-`t()`-Texte
+nicht ins Englische auflösen. Maschinenwerte (Status, Effekt, Scope-IDs, Permission-Keys)
+bleiben sprachneutral; die UI beschriftet sie über `displayLabel()` deutsch.
 
 ## Owner- und Source-of-Truth-Matrix (DP-10, ADR 0003 Erweiterung 2026-11-27)
 
@@ -109,3 +136,52 @@ tatsächlichen Ende vollständig gelöscht und durch Restore nie reaktiviert.
 Offene Rechtsgrundlagen, Fachverantwortung der Matrixdaten, Backup- und
 Einschränkungsfragen bleiben `PRIVACY-DECISION-REQUIRED`; die Policy behauptet
 weder rechtliche Freigabe noch bereits produktive Löschvollständigkeit.
+
+## Suite-Navigation
+
+`lib/Listener/StandaloneNavigationListener.php` ist eine dünne Subklasse des
+Kategorie-A-Moduls `SuiteNavigation` aus dem app-lokalen Vendor-Bundle
+`flz_shared` 0.5.0 (`OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\SuiteNavigation`).
+Ohne aktive OrgSuite registriert die App ihren eigenen Hauptnavigationseintrag
+(id/app `flz_permission_matrix`, Order 85, Name „Berechtigungsmatrix“, Route
+`flz_permission_matrix.page.index`); bei aktiver OrgSuite entscheidet der
+öffentliche `SuiteMenuCapability`-Vertrag (verbindliche Fallback-Regel Simon
+2026-12-01: eigener Eintrag auch bei `menu_enabled === false` oder wenn die
+eigene App-ID in `menu_apps.flz` fehlt). Gelesen wird die Capability
+ausschließlich über den Vendor-`SuiteMenuReader` von der öffentlichen
+OCP-Capabilities-API (`OCP\Capabilities\ICapabilitiesManager`); private
+Nextcloud-APIs werden nicht verwendet. Die korrekte NC-Schnittstelle ist
+`OCP\INavigationManager` (`TYPE_APPS === 'link'`). Navigation erteilt keine
+Rechte; die serverseitige View-Prüfung (`AccessService`) bleibt alleinige
+Autorität.
+
+## Browser-Bundle (flz_shared)
+
+`js/shared/` ist die committable, app-lokale Kopie des Kategorie-A-Browser-Pakets
+`flz_shared` (Lock: `js/shared/flz-shared.lock.json`, zuletzt 0.4.0 inkl.
+`tabs.js`, `l10n.js`, `pdfjs-loader.js`). Rebuild nach einer neuen
+flz_shared-Version (aus dem flz_shared-Checkout):
+
+```bash
+rm -rf js/shared
+php scripts/build-app-bundle.php --app-id=flz_permission_matrix --app-namespace=FlzPermissionMatrix --component=browser --target=$PWD/js/shared
+```
+
+Das Bundle exponiert `window.OCA.FlzPermissionMatrix.Shared` und wird in den
+Templates per `script()` vor den eigenen Modulen geladen: `shared/api-client`
+vor `modules/api` (index.php und admin.php), `shared/ui` vor `modules/render`,
+`shared/tabs` vor `main.js` (index.php).
+
+Verwendung in den App-Modulen:
+
+- `js/modules/api.js` ist die app-spezifische Endpoint-Fassade; der Transport
+  (URL-Erzeugung, requesttoken, fetch, JSON-Parsing, Fehler) läuft über
+  `shared.api.ApiClient`. Die Fassade behält die `data.ok === false`-Prüfung
+  bei 200-Antworten, sendet `post()` weiterhin form-urlencoded
+  (`URLSearchParams`-Body, Content-Type über `options.headers`) und nutzt die
+  `errorMessage`-Option für die übersetzte Fallback-Meldung.
+- `js/modules/render.js` nutzt `shared.ui.esc` statt einer lokalen Kopie.
+- `js/main.js` nutzt `shared.ui.Tabs` (`tablistSelector: '.pm-tabs'`) für Klick,
+  Pfeiltasten (horizontal via Bundle, ArrowUp/ArrowDown als Tablist-Ergänzung),
+  `aria-selected`/`tabindex`-Roving und Panel-Umschaltung; die CSS-Klasse
+  `.active` wird über `onChange` synchron gehalten.

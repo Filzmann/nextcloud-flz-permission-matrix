@@ -6,7 +6,9 @@ Thumbs.db
 *~
 
 # Dependencies
-vendor/
+/vendor/*
+!/vendor/flz-shared/
+!/vendor/flz-shared/**
 node_modules/
 
 # Build / runtime

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\FlzPermissionMatrix\Service;
 
 use OCA\FlzPermissionMatrix\Exception\AccessDeniedException;
+use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessChecker;
 use OCP\IGroupManager;
 use OCP\IUserSession;
 

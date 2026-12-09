@@ -24,14 +24,16 @@ class CoreAdapter implements PermissionAdapterInterface {
             $adminCells[$group] = $group === 'admin' ? 'A' : '-';
         }
 
-        $subAdminCells = array_fill_keys($groups, '?');
+        // Gruppenadministratoren (Subadmins) sind personenbezogene Delegationen, keine
+        // Gruppenrechte: keine Gruppe traegt hier ein Kreuz ('-'), die Warnung erklaert die Auslassung.
+        $subAdminCells = array_fill_keys($groups, '-');
         $warnings = [
-            'Gruppenadministratoren sind personenbezogene Delegationen und werden im Standardmodus nicht als erlaubte Gruppenrechte ausgewiesen.',
+            'Gruppenadministratoren sind personenbezogene Delegationen und werden im Standardmodus nicht als erlaubte Gruppenrechte ausgewiesen; die Matrix zeigt deshalb kein Kreuz.',
         ];
 
         return new AdapterResult([
             new MatrixRow('Admin', 'core', 'Superadmin-Gruppe', 'Globale Administration', 'Adminrecht', 'NEW', 'core-group-manager', 'high', $adminCells),
-            new MatrixRow('Admin', 'core', 'Gruppenadministratoren', 'Delegierte Gruppenadministration', 'Adminrecht', 'UNKNOWN', 'core-subadmin', 'low', $subAdminCells, $warnings),
+            new MatrixRow('Admin', 'core', 'Gruppenadministratoren', 'Delegierte Gruppenadministration', 'Adminrecht', 'NEW', 'core-subadmin', 'high', $subAdminCells, $warnings),
         ], $warnings, [], [[
             'app_id' => 'core',
             'adapter' => self::class,

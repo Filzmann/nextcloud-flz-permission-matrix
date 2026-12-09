@@ -7,6 +7,8 @@ global.document = {
     }
 };
 
+// gleiches Lade-Reihenfolge wie im Template: shared/ui vor modules/render
+require('../../js/shared/ui.js');
 require('../../js/modules/render.js');
 
 const snapshot = {
@@ -31,9 +33,16 @@ const snapshot = {
     unsupported_apps: ['deck'],
     adapter_status: [
         { app_id: 'deck', adapter: 'GenericAppAdapter', status: 'AVAILABILITY_ONLY', confidence: 'high', warnings: [] },
-        { app_id: 'deck', adapter: 'AdapterCatalogService', status: 'UNSUPPORTED', confidence: 'low', warnings: ['Keine Detailrechte'] }
+        { app_id: 'deck', adapter: 'AdapterCatalogService', status: 'UNSUPPORTED', confidence: 'low', warnings: ['Keine Detailrechte'] },
+        { app_id: 'flztest', adapter: 'GenericAppAdapter', status: 'AVAILABILITY_ONLY', confidence: 'high', warnings: [] },
+        { app_id: 'flztest', adapter: 'PermissionProviderAdapter', status: 'SUPPORTED', confidence: 'high', warnings: [] },
+        { app_id: 'coreapp', adapter: 'GenericAppAdapter', status: 'UNSUPPORTED', confidence: 'high', warnings: ['Keine Detailrechte auswertbar.'] }
     ],
-    apps: [{ app_id: 'deck', display_name: 'Deck <Test>', version: '1.0', source: 'appstore', restricted: true, groups: ['IKT-Ausschuss'] }],
+    apps: [
+        { app_id: 'deck', display_name: 'Deck <Test>', version: '1.0', source: 'appstore', restricted: true, groups: ['IKT-Ausschuss'] },
+        { app_id: 'flztest', display_name: 'Flztest', version: '1.0', source: 'custom', restricted: false, groups: [] },
+        { app_id: 'coreapp', display_name: 'Kern-App', version: '1.0', source: 'shipped', restricted: false, groups: [] }
+    ],
     matrix: [{
         object_type: 'App',
         app_id: 'deck',
@@ -46,8 +55,95 @@ const snapshot = {
         cells: { Betriebsrat: '-', 'IKT-Ausschuss': 'X', 'flz-ASN-Ada': 'X', 'flz-ASN-Berta': '-', 'flz-EB-Ada': 'X' },
         access_rules: [{
             permission: 'app.use', effect: 'allow', scope: 'app:deck',
-            condition_text: 'Gruppe IKT-Ausschuss', source: 'core-app-config', confidence: 'high'
+            condition: { operator: 'group', group_id: 'IKT-Ausschuss' },
+            condition_text: 'Gruppe IKT-Ausschuss', condition_text_residual: '', source: 'core-app-config', confidence: 'high'
         }]
+    },
+    {
+        object_type: 'App',
+        app_id: 'flztest',
+        object: 'Flztest',
+        detail: 'App-Nutzung',
+        permission_type: 'App-Verfuegbarkeit',
+        status: 'NEW',
+        source: 'core-app-config',
+        confidence: 'high',
+        cells: { Betriebsrat: 'X', 'IKT-Ausschuss': 'X', 'flz-ASN-Ada': 'X', 'flz-ASN-Berta': 'X', 'flz-EB-Ada': 'X' },
+        access_rules: []
+    },
+    {
+        object_type: 'AppPermission',
+        app_id: 'flztest',
+        object: 'flztest',
+        detail: 'Providerabdeckung',
+        permission_type: 'Test-Recht',
+        status: 'NEW',
+        source: 'permission-provider:v1',
+        confidence: 'high',
+        cells: { Betriebsrat: 'X', 'IKT-Ausschuss': '-', 'flz-ASN-Ada': '-', 'flz-ASN-Berta': '-', 'flz-EB-Ada': '-' },
+        access_rules: [{
+            permission: 'flztest.use', effect: 'allow', scope: 'app:flztest',
+            condition: { operator: 'group', group_id: 'Betriebsrat' },
+            condition_text: 'Gruppe Betriebsrat', condition_text_residual: '', source: 'permission-provider:v1', confidence: 'high'
+        }]
+    },
+    {
+        object_type: 'Administration',
+        app_id: 'flztest',
+        object: 'Konfiguration',
+        detail: 'Einstellungen',
+        permission_type: 'Admin-Recht',
+        status: 'NEW',
+        source: 'permission-provider:v1',
+        confidence: 'high',
+        cells: { Betriebsrat: '-', 'IKT-Ausschuss': 'X', 'flz-ASN-Ada': '-', 'flz-ASN-Berta': '-', 'flz-EB-Ada': '-' },
+        access_rules: []
+    },
+    {
+        object_type: 'Administration',
+        app_id: 'flztest',
+        object: 'Bereichskonfiguration',
+        detail: 'Aktive Bereiche verwalten',
+        permission_type: 'Bereiche konfigurieren',
+        status: 'NEW',
+        source: 'permission-provider:v1',
+        confidence: 'high',
+        cells: { Betriebsrat: '-', 'IKT-Ausschuss': '-', 'flz-ASN-Ada': '-', 'flz-ASN-Berta': '-', 'flz-EB-Ada': '-' },
+        access_rules: [{
+            permission: 'flztest.bereiche.manage', effect: 'allow', scope: 'app-settings',
+            condition: { operator: 'nextcloud-admin' },
+            condition_text: 'Nextcloud-Administration', condition_text_residual: '', source: 'flztest:AccessService', confidence: 'high'
+        }]
+    },
+    {
+        object_type: 'Sprechstundenbuch',
+        app_id: 'flztest',
+        object: 'Bearbeiter einladen',
+        detail: 'Weitere BR-Mitglieder einladen',
+        permission_type: 'Bearbeiter einladen',
+        status: 'NEW',
+        source: 'permission-provider:v1',
+        confidence: 'high',
+        cells: { Betriebsrat: 'AND', 'IKT-Ausschuss': '-', 'flz-ASN-Ada': '-', 'flz-ASN-Berta': '-', 'flz-EB-Ada': '-' },
+        access_rules: [{
+            permission: 'flztest.invite', effect: 'allow', scope: 'app:flztest',
+            condition: { operator: 'all', children: [{ operator: 'group', group_id: 'Betriebsrat' }, { operator: 'self' }] },
+            condition_text: '(Gruppe Betriebsrat UND Eigene Person oder eigenes Objekt)',
+            condition_text_residual: 'Eigene Person oder eigenes Objekt',
+            source: 'flztest:AccessService', confidence: 'high'
+        }]
+    },
+    {
+        object_type: 'App',
+        app_id: 'coreapp',
+        object: 'Kern-App',
+        detail: 'App-Nutzung',
+        permission_type: 'App-Verfuegbarkeit',
+        status: 'NEW',
+        source: 'core-app-config',
+        confidence: 'high',
+        cells: { Betriebsrat: 'X', 'IKT-Ausschuss': 'X', 'flz-ASN-Ada': '-', 'flz-ASN-Berta': '-', 'flz-EB-Ada': '-' },
+        access_rules: []
     }],
     diff_to_baseline: [{ severity: 'critical', type: 'APP_GROUP_EXPANDED', message: 'Deck <Test>', old: '-', new: 'X', group: 'Betriebsrat' }]
 };
@@ -57,28 +153,53 @@ const overview = render.renderOverview(snapshot);
 const matrix = render.renderMatrix(snapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' });
 const rawMatrix = render.renderMatrix(snapshot, { app: '', group: '', groupMode: 'raw', status: '', text: '' });
 const teamMatrix = render.renderMatrix(snapshot, { app: '', group: '', groupMode: 'teams', status: '', text: '' });
-const collapsedMatrix = render.renderMatrix(snapshot, { app: '', group: '', groupMode: 'teams', status: '', text: '', collapsedApps: ['deck'] });
+const collapsedMatrix = render.renderMatrix(snapshot, { app: '', group: '', groupMode: 'teams', status: '', text: '', collapsedApps: ['flztest'] });
 const apps = render.renderApps(snapshot);
 const groups = render.renderGroups(snapshot);
 const diffs = render.renderDiffs(snapshot);
 
 assert(overview.includes('Nicht unterstuetzte Apps'));
 assert(overview.includes('Organisationsvertrag'));
-assert(overview.includes('VALID · v1 / Definition 4'));
+assert(overview.includes('Gültig · v1 / Definition 4'));
 assert(overview.includes('Deck &lt;unklar&gt;'));
 assert(!overview.includes('Deck <unklar>'));
 assert(matrix.includes('Deck &lt;Test&gt;'));
 assert(!matrix.includes('Deck <Test>'));
-assert(matrix.includes('tabindex="0" aria-label="Berechtigungsmatrix, horizontal scrollbar"'));
+assert(matrix.includes('tabindex="0" aria-label="Berechtigungsmatrix, horizontal scrollen"'));
 assert(matrix.includes('data-pm-matrix-scroll-track'));
 assert(matrix.includes('data-pm-matrix-scroll-spacer'));
 assert(matrix.includes('data-pm-matrix-scroll'));
-assert(matrix.includes('data-app-toggle="deck"'));
+// App ohne Detailabdeckung: kein Aufklapp-Schalter, X direkt in der Zeile
+assert(!matrix.includes('data-app-toggle="deck"'));
+assert(matrix.includes('data-app-toggle="flztest"'));
+assert(matrix.includes('pm-app-section-flat'));
+assert(matrix.includes('<th scope="col" class="pm-detail-col">Detail</th>'));
+assert(matrix.includes('<td class="pm-detail-cell">'));
 assert(matrix.includes('<strong>Deck &lt;Test&gt;</strong>'));
 assert(matrix.includes('1 Berechtigung'));
-assert(matrix.includes('Details <span class="pm-badge pm-badge-unsupported">UNSUPPORTED</span>'));
-assert(matrix.includes('<strong>Bedingung:</strong> Gruppe IKT-Ausschuss'));
-assert(matrix.includes('core-app-config · high'));
+assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-unsupported">Nicht unterstützt</span>'));
+assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-implemented">Vollständig</span>'));
+// Kern-App (mit Nextcloud ausgeliefert) ohne Detailadapter: "Nextcloud-Default" statt "Nicht unterstützt"
+assert(matrix.includes('pm-badge-nextcloud-default">Nextcloud-Default</span>'));
+assert(apps.includes('pm-badge-nextcloud-default">Nextcloud-Default</span>'));
+// Flache Sektion: genau eine Zeile, die App-Kopf UND App-Nutzung-Zellen (X) in sich traegt
+const flatDeck = matrix.match(/<tbody class="pm-app-section pm-app-section-flat" data-app-section="deck">[\s\S]*?<\/tbody>/)[0];
+assert.strictEqual((flatDeck.match(/<tr[\s>]/g) || []).length, 1, 'flache Sektion hat genau eine Zeile');
+assert(flatDeck.includes('pm-cell-x'), 'X-Zelle direkt in der grauen Zeile');
+assert(flatDeck.includes('<strong>Deck &lt;Test&gt;</strong>'), 'App-Titel in derselben Zeile');
+assert(flatDeck.includes('App-Nutzung'), 'App-Nutzung als Unterzeile im Berechtigungsfeld');
+assert(!flatDeck.includes('<tr>'), 'keine separate weiße Datenzeile unter der grauen Kopfzeile');
+// App-Nutzung steht innerhalb jeder App an erster Stelle (vor Administration/AppPermission)
+const flzSection = matrix.match(/<tbody class="pm-app-section" data-app-section="flztest">[\s\S]*?<\/tbody>/)[0];
+assert(flzSection.indexOf('App-Nutzung') < flzSection.indexOf('Einstellungen'), 'App-Nutzung-Zeile vor Administration-Zeile');
+assert(!matrix.includes('<strong>Bedingung:</strong> Gruppe IKT-Ausschuss'), 'reine Gruppenbedingung ist durch die X-Zelle gedeckt und entfaellt als Text');
+assert(!matrix.includes('<strong>Bedingung:</strong> Nextcloud-Administration'), 'reines nextcloud-admin wird nicht als Bedingungstext wiederholt; die admin-Spalte traegt das X');
+assert(matrix.includes('<strong>Bedingung:</strong> Eigene Person oder eigenes Objekt'), 'bei UND bleibt nur das Residuum stehen, das nicht durch Zellen gedeckt ist');
+assert(!matrix.includes('Gruppe Betriebsrat UND Eigene Person'), 'der Gruppenanteil der UND-Bedingung darf nicht doppelt als Text erscheinen');
+assert(matrix.includes('flztest:AccessService · Hoch'), 'Quellzeile bleibt auch ohne Bedingungstext sichtbar');
+assert(matrix.includes('core-app-config · Hoch'));
+assert(matrix.includes('permission-provider:v1 · Hoch'));
+assert(matrix.includes('<small>App-Berechtigung</small>'));
 assert(matrix.includes('Filzmann Assistenzplanung · Assistenznehmer-Teams'));
 assert(matrix.includes('<small>1 Gruppe</small>'));
 assert(matrix.includes('X (1/2)'));
@@ -89,13 +210,17 @@ assert(rawMatrix.includes('data-group-focus="flz-ASN-Ada"'));
 assert(teamMatrix.includes('Team Ada · Assistenz'));
 assert(teamMatrix.includes('Rolle EB · Ada'));
 assert(teamMatrix.indexOf('Team Ada · Assistenz') < teamMatrix.indexOf('Rolle EB · Ada'));
-assert(!collapsedMatrix.includes('<td>App-Verfuegbarkeit</td>'));
+// Aufklappen wirkt nur noch auf Apps mit Detailabdeckung; flache Apps bleiben sichtbar
+assert(!collapsedMatrix.includes('<td>Test-Recht</td>'));
+assert(collapsedMatrix.includes('<td>App-Verfuegbarkeit</td>'));
 assert(apps.includes('Deck &lt;Test&gt;'));
-assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge-unsupported">UNSUPPORTED</span></dd>'));
+assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge-unsupported">Nicht unterstützt</span></dd>'));
+assert(apps.includes('<dt>Quelle</dt><dd>App-Store</dd>'));
+assert(apps.includes('<dt>Quelle</dt><dd>Lokal installiert</dd>'));
 assert(groups.includes('<summary>Rohgruppen anzeigen</summary>'));
 assert(groups.includes('<li>flz-ASN-Ada</li>'));
-assert(groups.includes('<dt>Bedeutung</dt><dd><span class="pm-badge pm-badge-unknown">UNKNOWN</span></dd>'));
-assert(diffs.includes('APP_GROUP_EXPANDED'));
+assert(groups.includes('<dt>Bedeutung</dt><dd><span class="pm-badge pm-badge-unknown">Unklar</span></dd>'));
+assert(diffs.includes('App-Gruppe erweitert'));
 
 const mixed = render.aggregateCell(
     { 'flz-ASN-Ada': 'X', 'flz-ASN-Berta': '?' },
@@ -112,6 +237,9 @@ assert.deepStrictEqual(
     ['deck']
 );
 assert.strictEqual(render.adapterCoverage(snapshot, 'deck'), 'UNSUPPORTED');
+// Vollständiger Provider (SUPPORTED) bedeutet vollständige Detailabdeckung
+assert.strictEqual(render.adapterCoverage(snapshot, 'flztest'), 'IMPLEMENTED');
+assert.deepStrictEqual(render.matrixSections(snapshot, { app: '', status: '', coverage: 'IMPLEMENTED', text: '' }).map((section) => section.appId), ['flztest']);
 assert.deepStrictEqual(render.matrixSections(snapshot, { app: '', status: '', coverage: 'PARTIAL', text: '' }), []);
 assert.strictEqual(render.matrixSections(snapshot, { app: '', status: '', coverage: '', text: 'IKT-Ausschuss' }).length, 1);
 
@@ -162,5 +290,150 @@ assert.strictEqual(tableWrap.scrollLeft, 80);
 render.bindMatrixScrollTrack(scrollRoot);
 assert.strictEqual(tableWrap.listenerCount(), 1);
 assert.strictEqual(scrollTrack.listenerCount(), 1);
+
+// Sticky-Header: Kopfzellen werden beim vertikalen App-Root-Scroll per Transform
+// verschoben, geklemmt auf den Tabellenboden; Rebind und Cleanupraeumen sauber auf.
+function domNode(rect, height) {
+    const listeners = new Map();
+    return {
+        rect,
+        offsetHeight: height,
+        style: {},
+        classList: {
+            pinned: false,
+            add() { this.pinned = true; },
+            remove() { this.pinned = false; }
+        },
+        getBoundingClientRect() { return this.rect; },
+        addEventListener(type, listener) { listeners.set(type, listener); },
+        removeEventListener(type) { listeners.delete(type); },
+        emit(type) { listeners.get(type)?.(); },
+        listenerCount() { return listeners.size; }
+    };
+}
+
+function stickyRoot(appRect, wrapRect, headerHeight) {
+    const appRoot = domNode(appRect, 0);
+    const wrap = domNode(wrapRect, 0);
+    const cells = [domNode({}, headerHeight), domNode({}, headerHeight), domNode({}, headerHeight)];
+    const thead = { offsetHeight: headerHeight, querySelectorAll: () => cells };
+    const table = {
+        classList: { pinned: false, add() { this.pinned = true; }, remove() { this.pinned = false; } },
+        querySelector: (selector) => selector === 'thead' ? thead : null
+    };
+    const root = {
+        querySelector(selector) {
+            if (selector === '[data-pm-matrix-scroll]') return wrap;
+            if (selector === '#pm-matrix-table') return table;
+            return null;
+        },
+        closest: () => appRoot
+    };
+    return { root, appRoot, wrap, cells, table };
+}
+
+// Tabelle oben bereits weggescrollt, reicht aber unten noch sichtbar: Header klebt am App-Root-Top
+{
+    const { root, appRoot, cells, table } = stickyRoot(
+        { top: 0, bottom: 800 },
+        { top: -200, bottom: 1000, left: 0, width: 600 },
+        40
+    );
+    render.bindStickyMatrixHeader(root);
+    assert.strictEqual(cells[0].style.transform, 'translateY(200px)', 'header should be pinned to the app-root top');
+    assert.strictEqual(table.classList.pinned, true, 'pinned class marks the fixed header');
+    appRoot.emit('scroll');
+    assert.strictEqual(cells[0].style.transform, 'translateY(200px)', 'scroll listener keeps the header pinned');
+}
+
+// Tabellenkopf noch sichtbar: keine Verschiebung
+{
+    const { root, cells, table } = stickyRoot(
+        { top: 0, bottom: 800 },
+        { top: 100, bottom: 1000, left: 0, width: 600 },
+        40
+    );
+    render.bindStickyMatrixHeader(root);
+    assert.strictEqual(cells[0].style.transform, '', 'no pinning while the table top is still visible');
+    assert.strictEqual(table.classList.pinned, false);
+}
+
+// Klemmung auf den Tabellenboden: Header-Bottom endet mit Tabellen-Bottom
+{
+    const { root, cells } = stickyRoot(
+        { top: 0, bottom: 800 },
+        { top: -500, bottom: 30, left: 0, width: 600 },
+        40
+    );
+    render.bindStickyMatrixHeader(root);
+    // desiredTop = min(max(0, -500), 30 - 40) = -10; dy = -10 - (-500) = 490
+    assert.strictEqual(cells[0].style.transform, 'translateY(490px)', 'header bottom clamps to the table bottom');
+}
+
+// Rebind verdoppelt keine Listener; Cleanup entfernt Listener und Transform
+{
+    const { root, appRoot, cells, table } = stickyRoot(
+        { top: 0, bottom: 800 },
+        { top: -200, bottom: 1000, left: 0, width: 600 },
+        40
+    );
+    const cleanup = render.bindStickyMatrixHeader(root);
+    render.bindStickyMatrixHeader(root);
+    assert.strictEqual(appRoot.listenerCount(), 1, 'rebind must not duplicate listeners');
+    assert.strictEqual(cells[0].style.transform, 'translateY(200px)');
+    cleanup();
+    assert.strictEqual(appRoot.listenerCount(), 0, 'cleanup removes listeners');
+    assert.strictEqual(cells[0].style.transform, '', 'cleanup clears transforms');
+    assert.strictEqual(table.classList.pinned, false, 'cleanup removes the pinned class');
+}
+
+// --- Erststart: BR-Gruppen ---
+const setupState = {
+    configured: false,
+    groups: ['Betriebsrat', 'BR-Mitglieder', 'BR-Vorsitzende'],
+    roles: {
+        member: {
+            group_id: null,
+            source: 'none',
+            candidates: [
+                { group_id: 'BR-Mitglieder', detected_via: 'organization' },
+                { group_id: 'Betriebsrat', detected_via: 'name-match' }
+            ]
+        },
+        chair: { group_id: null, source: 'none', candidates: [{ group_id: 'BR-Vorsitzende', detected_via: 'name-match' }] },
+        deputy: { group_id: '', source: 'none', candidates: [] }
+    }
+};
+const setupHtml = render.renderSetup(setupState);
+assert.ok(setupHtml.includes('id="pm-setup-form"'), 'setup form is rendered');
+assert.ok(setupHtml.includes('data-setup-role="member"'), 'member select exists');
+assert.ok(setupHtml.includes('data-setup-role="chair"'), 'chair select exists');
+assert.ok(setupHtml.includes('data-setup-role="deputy"'), 'deputy select exists');
+const memberSelect = setupHtml.match(/<select name="member"[^>]*>([\s\S]*?)<\/select>/);
+assert.ok(memberSelect, 'member select found');
+assert.ok(memberSelect[0].includes('required'), 'member select is required');
+assert.ok(memberSelect[1].includes('<option value="BR-Mitglieder" selected>'), 'detected member candidate is preselected');
+assert.ok(memberSelect[1].includes('<option value="Betriebsrat"'), 'existing groups are selectable');
+assert.ok(setupHtml.includes('data-setup-save'), 'save button exists');
+assert.ok(setupHtml.includes('Organisationsvertrag'), 'organization detection hint is shown');
+assert.ok(setupHtml.includes('Namensabgleich'), 'name-match detection hint is shown');
+assert.ok(setupHtml.includes('noch nicht festgelegt'), 'unresolved source hint is shown');
+
+const configuredSetup = render.renderSetup({
+    configured: true,
+    groups: ['BR-Mitglieder'],
+    roles: {
+        member: { group_id: 'BR-Mitglieder', source: 'app-config', candidates: [] },
+        chair: { group_id: '', source: 'none', candidates: [] },
+        deputy: { group_id: '', source: 'none', candidates: [] }
+    }
+});
+assert.ok(configuredSetup.includes('app-lokal festgelegt'), 'app-config source hint is shown');
+assert.ok(configuredSetup.includes('<option value="BR-Mitglieder" selected>'), 'configured member group stays selected');
+const chairSelect = configuredSetup.match(/<select name="chair"[^>]*>([\s\S]*?)<\/select>/);
+assert.ok(chairSelect[1].includes('<option value="">—</option>'), 'optional roles offer an empty choice');
+assert.ok(!chairSelect[0].includes('required'), 'optional roles are not required');
+
+assert.ok(render.renderSetup(null).includes('Kein Erststart-Stand'), 'missing setup state renders a German empty state');
 
 console.log('Permission Matrix render smoke test passed.');

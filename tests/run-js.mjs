@@ -11,6 +11,7 @@ const checks = [
     ['node', ['--check', 'js/admin-access.js']],
     ['node', ['--check', 'js/manage-overlay.js']],
     ['node', ['tests/js/render-smoke.cjs']],
+    ['node', ['tests/js/api-smoke.cjs']],
     ['node', ['tests/js/accessibility-contract.cjs']],
     ['node', ['tests/js/navigation-smoke.cjs']],
     ['node', ['tests/js/admin-access-smoke.cjs']],

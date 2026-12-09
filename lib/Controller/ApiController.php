@@ -16,6 +16,7 @@ use OCA\FlzPermissionMatrix\Service\AccessService;
 use OCA\FlzPermissionMatrix\Service\AdminWriteService;
 use OCA\FlzPermissionMatrix\Service\AuditLogService;
 use OCA\FlzPermissionMatrix\Service\BaselineService;
+use OCA\FlzPermissionMatrix\Service\BrGroupConfigService;
 use OCA\FlzPermissionMatrix\Service\DiffService;
 use OCA\FlzPermissionMatrix\Service\ExportService;
 use OCA\FlzPermissionMatrix\Service\ScannerService;
@@ -54,6 +55,7 @@ class ApiController extends Controller {
         private LoggerInterface $logger,
         private ?IL10N $l10n = null,
         private ?AdminWriteService $adminWrite = null,
+        private ?BrGroupConfigService $brGroups = null,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -78,6 +80,7 @@ class ApiController extends Controller {
                 'can_scan' => $this->access->canScanCurrentUser(),
                 'can_manage' => $this->access->canManageCurrentUser(),
                 'export_formats' => $this->exports->allowedFormats(),
+                'br_setup' => $this->access->canManageCurrentUser() ? $this->brGroups?->state() : null,
             ];
         });
     }
