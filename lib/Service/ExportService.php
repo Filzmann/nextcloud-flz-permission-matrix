@@ -390,6 +390,11 @@ class ExportService {
         // sondern ihre Einzelgruppen bleiben als Spalten sichtbar.
         $columns = [];
         foreach ($snapshot->groupCatalog() as $entry) {
+            // Spiegelung zu JS groupColumns(): Bereichsgruppen (semantic_type area)
+            // haben keine eigenen Spalten; Rollengruppen (role) schon.
+            if ((string)($entry['semantic_type'] ?? '') === 'area') {
+                continue;
+            }
             $groups = array_values(array_map('strval', is_array($entry['groups'] ?? null) ? $entry['groups'] : []));
             $isFamily = ($entry['type'] ?? '') === 'family';
             $members = is_array($entry['members'] ?? null) ? $entry['members'] : [];

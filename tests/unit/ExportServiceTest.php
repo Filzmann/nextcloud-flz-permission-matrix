@@ -146,6 +146,14 @@ $snapshot = new Snapshot(
             ['group' => 'flz-MIX-B', 'label' => 'Team Gemischt · Einsatzbegleitung', 'team' => 'Gemischt', 'role' => 'eb'],
         ],
     ], [
+        'key' => 'Bereich Nordost', 'label' => 'Bereich · Nordost', 'type' => 'group',
+        'source_app' => 'flz_organization', 'family' => null, 'groups' => ['Bereich Nordost'], 'count' => 1,
+        'semantic_type' => 'area', 'semantic_key' => 'nordost',
+    ], [
+        'key' => 'Büroorganisation', 'label' => 'Rolle · Büroorganisation', 'type' => 'group',
+        'source_app' => 'flz_organization', 'family' => null, 'groups' => ['Büroorganisation'], 'count' => 1,
+        'semantic_type' => 'role', 'semantic_key' => 'buero_organisation',
+    ], [
         'key' => 'Betriebsrat', 'label' => 'Betriebsrat', 'type' => 'group',
         'source_app' => null, 'family' => null, 'groups' => ['Betriebsrat'], 'count' => 1,
     ], [
@@ -190,6 +198,9 @@ assertContainsText('Filzmann Assistenzplanung · Einsatzbegleitung (1 Gruppe)', 
 assertSameValue(false, str_contains($md['content'], 'Team Gemischt (2 Gruppen)'), 'mixed-role families must not be aggregated into one export column.');
 assertContainsText('Team Gemischt · Assistenz', $md['content'], 'mixed-role family members stay visible as individual columns.');
 assertContainsText('Team Gemischt · Einsatzbegleitung', $md['content'], 'mixed-role family members stay visible as individual columns.');
+// Bereichsgruppen ohne eigene Spalte, Rollengruppen mit eigener Spalte
+assertSameValue(false, str_contains($md['content'], '| Bereich · Nordost |'), 'area groups must not get their own export column.');
+assertContainsText('| Rolle · Büroorganisation |', $md['content'], 'role groups stay export columns.');
 assertContainsText('X (1/2)', $md['content'], 'markdown should make partial family permissions explicit.');
 assertContainsText('gemischt (2/2)', $md['content'], 'markdown should expose conflicting values within a family.');
 assertContainsText('## Rohmatrix', $md['content'], 'markdown should retain the complete auditable raw matrix.');

@@ -29,7 +29,12 @@ const snapshot = {
         { key: 'family:flzplaner_mixed', label: 'Team Gemischt · Kombination', type: 'family', groups: ['flz-MIX-A', 'flz-MIX-B'], count: 2, members: [
             { group: 'flz-MIX-A', label: 'Team Gemischt · Assistenz', team: 'Gemischt', role: 'assistant' },
             { group: 'flz-MIX-B', label: 'Team Gemischt · Einsatzbegleitung', team: 'Gemischt', role: 'eb' }
-        ] }
+        ] },
+        { key: 'Bereich Nordost', label: 'Bereich · Nordost', type: 'group', semantic_type: 'area', semantic_key: 'nordost', groups: ['Bereich Nordost'], count: 1 },
+        { key: 'Bereich West', label: 'Bereich · West', type: 'group', semantic_type: 'area', semantic_key: 'west', groups: ['Bereich West'], count: 1 },
+        { key: 'Büroorganisation', label: 'Rolle · Büroorganisation', type: 'group', semantic_type: 'role', semantic_key: 'buero_organisation', groups: ['Büroorganisation'], count: 1 },
+        { key: 'Büroleitung', label: 'Rolle · Büroleitung', type: 'group', semantic_type: 'role', semantic_key: 'bueroleitung', groups: ['Büroleitung'], count: 1 },
+        { key: 'Einsatzbegleitung', label: 'Rolle · Einsatzbegleitung', type: 'group', semantic_type: 'role', semantic_key: 'eb', groups: ['Einsatzbegleitung'], count: 1 }
     ],
     summary: { compliance_status: 'yellow', group_count: 4, group_family_count: 1, app_count: 1, object_count: 1, warning_count: 1, unsupported_count: 1 },
     metadata: { organization_snapshot: { status: 'VALID', contract_version: 1, definition_version: 4, checksum: 'abc123' } },
@@ -195,6 +200,12 @@ assert(!matrix.includes('data-group-focus="family:flzplaner_mixed"'), 'Gemischte
 assert(matrix.includes('data-group-focus="flz-MIX-A"'), 'Einzelgruppen der gemischten Familie bleiben sichtbar.');
 assert(matrix.includes('data-group-focus="flz-MIX-B"'));
 assert(matrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Reine Rollen-Familien bleiben als Spalte erhalten.');
+// Bereichsgruppen haben keine eigenen Spalten, Rollengruppen schon
+assert(!matrix.includes('data-group-focus="Bereich Nordost"'), 'Bereichsgruppen duerfen keine eigenen Spalten sein.');
+assert(!matrix.includes('data-group-focus="Bereich West"'));
+assert(matrix.includes('data-group-focus="Büroorganisation"'), 'Rollengruppen (Büroorganisation) bleiben Spalten.');
+assert(matrix.includes('data-group-focus="Büroleitung"'));
+assert(matrix.includes('data-group-focus="Einsatzbegleitung"'));
 assert(matrix.includes('pm-app-section-flat'));
 assert(matrix.includes('<th scope="col" class="pm-detail-col">Detail</th>'));
 assert(matrix.includes('<td class="pm-detail-cell">'));

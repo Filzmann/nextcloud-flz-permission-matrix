@@ -704,6 +704,14 @@
         if (mode === 'summary' && Array.isArray(snapshot.group_catalog) && snapshot.group_catalog.length > 0) {
             const columns = [];
             snapshot.group_catalog.forEach((entry) => {
+                // Bereichsgruppen (z. B. Bereich Nordost/West/Sued) bekommen keine
+                // eigenen Spalten: Bereichsrechte sind pro Bereich gestaffelt und
+                // schraenken nur ein, wen ein Team sieht (z. B. darf Buero Nordost
+                // Teams von Nordost, aber nicht von West sehen). Rollengruppen
+                // (Bueroorganisation, Buerolleitung, Einsatzbegleitung) bleiben Spalten.
+                if (String(entry.semantic_type || '') === 'area') {
+                    return;
+                }
                 if (entry.type === 'family' && hasMixedRoles(entry)) {
                     const members = new Map((Array.isArray(entry.members) ? entry.members : []).map((member) => [String(member.group), member]));
                     (Array.isArray(entry.groups) ? entry.groups : []).forEach((group) => {
