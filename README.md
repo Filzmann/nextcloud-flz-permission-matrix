@@ -71,9 +71,9 @@ Team-, Familien- und vollständige Rohgruppenansichten zur Verfügung.
 
 Die Zusammenfassung ersetzt weder in den gescannten Daten noch in Baselines, Diffs oder Exporten die Rohgruppen. Abweichende Rechte innerhalb einer Familie werden als Teilbelegung oder `gemischt` markiert; die zugehoerigen Rohwerte bleiben in der Ansicht nachvollziehbar. Nicht ausdruecklich erkannte Namensvarianten bleiben sichtbare Einzelgruppen.
 
-Kombinierte Familien mit gemischten Rollen (z. B. Assistenz und Einsatzbegleitung in einem Team) werden nicht als eigene Spalte aggregiert: In Matrix und Export erscheinen daher ihre Einzelgruppen als Spalten; reine Rollen-Familien bleiben als Familien-Spalte erhalten.
+Team-Familien (Assistenznehmer-Teams) werden nicht als eigene Spalte aggregiert: Um einen Assistenznehmer gruppieren sich die Rollen (Assistenten, je eine Einsatzbegleitung, eine Pflegefachkraft), und die Berechtigungen sind teambezogen (z. B. Kollegen des Teams sehen, Pläne des Teams löschen/bearbeiten). In Matrix und Export erscheinen daher die Einzelgruppen (pro Team/Rolle) als Spalten.
 
-Bereichsgruppen (z. B. Bereich Nordost/West/Süd, `semantic_type: area`) erhalten keine eigenen Spalten: Bereichsrechte staffeln sich pro Bereich (nur sich / eigener Bereich / fremder Bereich / alles) und schränken nur ein, wen ein Team sieht (Büro Nordost sieht Teams von Nordost, nicht von West). Rollengruppen (Büroorganisation, Büroleitung, Einsatzbegleitung; `semantic_type: role`) bleiben dagegen eigene Spalten. In den Rohgruppen-/Teamansichten bleiben alle Rohgruppen sichtbar.
+Bereichsgruppen (z. B. Bereich Nordost/West/Süd, `semantic_type: area`) erhalten ebenfalls keine eigenen Spalten: Bereichsrechte staffeln sich pro Bereich (nur sich / eigener Bereich / fremder Bereich / alles) und schränken nur ein, wen ein Team sieht (Büro Nordost sieht Teams von Nordost, nicht von West). Rollengruppen (Büroorganisation, Büroleitung, Einsatzbegleitung; `semantic_type: role`) bleiben dagegen eigene Spalten. In den Rohgruppen-/Teamansichten bleiben alle Rohgruppen sichtbar.
 
 Die Standardansicht sortiert Berechtigungen streng nach App. App-Abschnitte lassen sich einzeln oder gemeinsam ein- und ausklappen; ein Klick auf eine Gruppenueberschrift fokussiert diese Spalte. Diese Interaktionen filtern nur die read-only Darstellung und veraendern keine Nextcloud-Rechte.
 

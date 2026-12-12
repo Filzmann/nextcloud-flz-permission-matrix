@@ -689,17 +689,13 @@
      *   verwenden hier dieselbe normalisierte Spaltenstruktur.
      */
     /**
-     * Kombinierte Familien (gemischte Rollen wie Assistenz + Einsatzbegleitung)
-     * haben bereichsgestaffelte Rechte (nur sich / eigener Bereich / fremder
-     * Bereich / alles). Diese Staffelung gilt pro Bereich, nicht pro Familie —
-     * daher bekommen solche Familien keine eigene aggregierte Spalte, sondern
-     * ihre Einzelgruppen bleiben als Spalten sichtbar.
+     * Team-Familien (Assistenznehmer-Teams) bekommen keine eigene aggregierte
+     * Spalte: Um einen Assistenznehmer gruppieren sich die Rollen (Assistenten,
+     * je eine Einsatzbegleitung, eine Pflegefachkraft), und die Berechtigung ist
+     * teambezogen (z. B. Kollegen des Teams sehen, Plaene des Teams bearbeiten/
+     * loeschen) — nicht familienbezogen. Daher erscheinen die Einzelgruppen
+     * (pro Team/Rolle) als Spalten.
      */
-    function hasMixedRoles(entry) {
-        const roles = new Set((Array.isArray(entry.members) ? entry.members : []).map((member) => String(member.role || '')));
-        return roles.size > 1;
-    }
-
     function groupColumns(snapshot, mode = 'summary') {
         if (mode === 'summary' && Array.isArray(snapshot.group_catalog) && snapshot.group_catalog.length > 0) {
             const columns = [];
@@ -712,7 +708,7 @@
                 if (String(entry.semantic_type || '') === 'area') {
                     return;
                 }
-                if (entry.type === 'family' && hasMixedRoles(entry)) {
+                if (entry.type === 'family') {
                     const members = new Map((Array.isArray(entry.members) ? entry.members : []).map((member) => [String(member.group), member]));
                     (Array.isArray(entry.groups) ? entry.groups : []).forEach((group) => {
                         const raw = String(group);

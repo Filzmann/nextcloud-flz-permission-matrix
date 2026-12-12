@@ -398,8 +398,10 @@ class ExportService {
             $groups = array_values(array_map('strval', is_array($entry['groups'] ?? null) ? $entry['groups'] : []));
             $isFamily = ($entry['type'] ?? '') === 'family';
             $members = is_array($entry['members'] ?? null) ? $entry['members'] : [];
-            $roles = array_values(array_unique(array_map(static fn($member): string => (string)($member['role'] ?? ''), $members)));
-            if ($isFamily && count($roles) > 1) {
+            // Team-Familien (Assistenznehmer-Teams) werden nicht aggregiert:
+            // Berechtigungen sind teambezogen (Kollegen des Teams sehen, Plaene
+            // des Teams bearbeiten/loeschen), daher bleiben die Einzelgruppen Spalten.
+            if ($isFamily) {
                 $memberLabels = [];
                 foreach ($members as $member) {
                     $memberLabels[(string)($member['group'] ?? '')] = (string)($member['label'] ?? $member['group'] ?? '');

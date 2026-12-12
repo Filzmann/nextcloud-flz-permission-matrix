@@ -199,7 +199,11 @@ assert(matrix.includes('data-app-toggle="flztest"'));
 assert(!matrix.includes('data-group-focus="family:flzplaner_mixed"'), 'Gemischte Familien duerfen nicht als eigene Spalte aggregiert werden.');
 assert(matrix.includes('data-group-focus="flz-MIX-A"'), 'Einzelgruppen der gemischten Familie bleiben sichtbar.');
 assert(matrix.includes('data-group-focus="flz-MIX-B"'));
-assert(matrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Reine Rollen-Familien bleiben als Spalte erhalten.');
+// Team-Familien (Assistenznehmer-Teams) werden nicht aggregiert: Berechtigungen
+// sind teambezogen (Kollegen des Teams sehen, Plaene des Teams bearbeiten)
+assert(!matrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Team-Familien duerfen keine eigene Spalte sein.');
+assert(matrix.includes('data-group-focus="flz-ASN-Ada"'), 'Einzelgruppen der Team-Familie bleiben als Spalten sichtbar.');
+assert(matrix.includes('data-group-focus="flz-ASN-Berta"'));
 // Bereichsgruppen haben keine eigenen Spalten, Rollengruppen schon
 assert(!matrix.includes('data-group-focus="Bereich Nordost"'), 'Bereichsgruppen duerfen keine eigenen Spalten sein.');
 assert(!matrix.includes('data-group-focus="Bereich West"'));
@@ -234,12 +238,10 @@ assert(matrix.includes('flztest:AccessService · Hoch'), 'Quellzeile bleibt auch
 assert(matrix.includes('core-app-config · Hoch'));
 assert(matrix.includes('permission-provider:v1 · Hoch'));
 assert(matrix.includes('<small>App-Berechtigung</small>'));
-assert(matrix.includes('Filzmann Assistenzplanung · Assistenznehmer-Teams'));
-assert(matrix.includes('<small>1 Gruppe</small>'));
-assert(matrix.includes('X (1/2)'));
-assert(matrix.includes('flz-ASN-Ada: X; flz-ASN-Berta: -'));
-assert(matrix.includes('aria-label="Filzmann Assistenzplanung · Assistenznehmer-Teams: X (1/2). Einzelwerte: flz-ASN-Ada: X; flz-ASN-Berta: -"'));
-assert(!matrix.includes('data-group-focus="flz-ASN-Ada"'));
+// Team-Familien werden im Summary nicht aggregiert: Einzelgruppen mit eigenen Zellen
+assert(!matrix.includes('X (1/2)'), 'Keine Familien-Aggregation (n/m) mehr im Summary.');
+assert(matrix.includes('aria-label="Team Ada · Assistenz: X"'));
+assert(matrix.includes('aria-label="Team Berta · Assistenz: -"'));
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Ada"'));
 assert(teamMatrix.includes('Team Ada · Assistenz'));
 assert(teamMatrix.includes('Rolle EB · Ada'));
@@ -251,14 +253,15 @@ assert(apps.includes('Deck &lt;Test&gt;'));
 assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge-unsupported">Kein Detailadapter</span></dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>App-Store</dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>Lokal installiert</dd>'));
-assert(groups.includes('<summary>Rohgruppen anzeigen</summary>'));
-assert(groups.includes('<li>flz-ASN-Ada</li>'));
+// Team-Familien erscheinen in der Gruppenansicht als Einzelgruppen (teambezogene Berechtigungen)
+assert(groups.includes('<h2>Team Ada · Assistenz</h2>'));
+assert(groups.includes('<h2>Team Berta · Assistenz</h2>'));
 assert(groups.includes('<dt>Bedeutung</dt><dd><span class="pm-badge pm-badge-unknown">Unklar</span></dd>'));
 assert(diffs.includes('App-Gruppe erweitert'));
 
 const mixed = render.aggregateCell(
     { 'flz-ASN-Ada': 'X', 'flz-ASN-Berta': '?' },
-    render.groupColumns(snapshot, 'summary')[0]
+    { key: 'family:test', label: 'Familie', type: 'family', groups: ['flz-ASN-Ada', 'flz-ASN-Berta'], count: 2 }
 );
 assert.deepStrictEqual(mixed, {
     value: 'gemischt (2/2)',
