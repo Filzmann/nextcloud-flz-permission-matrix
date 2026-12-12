@@ -346,10 +346,11 @@
 
 .pm-app-heading button {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px;
+    gap: 2px 8px;
     width: 100%;
-    padding: 8px;
+    padding: 6px 8px;
     border: 0;
     background: transparent;
     text-align: left;
@@ -362,7 +363,7 @@
 /* Apps ohne Detailabdeckung: eine fusionierte Zeile aus App-Kopf und App-Nutzung
    (keine Aufklapp-Schaltung, keine doppelte App-Zeile, X-Zellen direkt in der Zeile) */
 .pm-app-heading-flat th {
-    padding: 8px;
+    padding: 6px 8px;
     vertical-align: top;
 }
 
@@ -378,19 +379,19 @@
     font-weight: 400;
 }
 
+/* App-Kopf kompakt, aber umbruchfaehig: bei schmaler Spalte rutschen Badge und
+   Zaehler in die naechste Zeile statt uebereinander zu liegen */
 .pm-app-heading-label {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px;
+    gap: 2px 8px;
     text-align: left;
 }
 
-.pm-app-heading-label small {
-    margin-left: auto;
-}
-
+.pm-app-heading-label small,
 .pm-app-heading small {
-    margin-left: auto;
+    margin-left: 0;
 }
 
 .pm-coverage {
