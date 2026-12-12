@@ -158,7 +158,8 @@ const apps = render.renderApps(snapshot);
 const groups = render.renderGroups(snapshot);
 const diffs = render.renderDiffs(snapshot);
 
-assert(overview.includes('Nicht unterstuetzte Apps'));
+assert(overview.includes('Apps ohne Detailadapter'));
+assert(overview.includes('Offene Abdeckung'));
 assert(overview.includes('Organisationsvertrag'));
 assert(overview.includes('Gültig · v1 / Definition 4'));
 assert(overview.includes('Deck &lt;unklar&gt;'));
@@ -177,7 +178,7 @@ assert(matrix.includes('<th scope="col" class="pm-detail-col">Detail</th>'));
 assert(matrix.includes('<td class="pm-detail-cell">'));
 assert(matrix.includes('<strong>Deck &lt;Test&gt;</strong>'));
 assert(matrix.includes('1 Berechtigung'));
-assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-unsupported">Nicht unterstützt</span>'));
+assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-unsupported">Kein Detailadapter</span>'));
 assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-implemented">Vollständig</span>'));
 // Kern-App (mit Nextcloud ausgeliefert) ohne Detailadapter: "Nextcloud-Default" statt "Nicht unterstützt"
 assert(matrix.includes('pm-badge-nextcloud-default">Nextcloud-Default</span>'));
@@ -214,7 +215,7 @@ assert(teamMatrix.indexOf('Team Ada · Assistenz') < teamMatrix.indexOf('Rolle E
 assert(!collapsedMatrix.includes('<td>Test-Recht</td>'));
 assert(collapsedMatrix.includes('<td>App-Verfuegbarkeit</td>'));
 assert(apps.includes('Deck &lt;Test&gt;'));
-assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge-unsupported">Nicht unterstützt</span></dd>'));
+assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge-unsupported">Kein Detailadapter</span></dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>App-Store</dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>Lokal installiert</dd>'));
 assert(groups.includes('<summary>Rohgruppen anzeigen</summary>'));

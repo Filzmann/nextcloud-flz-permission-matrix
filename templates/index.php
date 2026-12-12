@@ -87,7 +87,7 @@ style('flz_permission_matrix', 'style');
                     <option value="">Alle</option>
                     <option value="IMPLEMENTED">Vollständig</option>
                     <option value="PARTIAL">Teilweise</option>
-                    <option value="UNSUPPORTED">Nicht unterstützt</option>
+                    <option value="UNSUPPORTED">Kein Detailadapter</option>
                     <option value="UNKNOWN">Unklar</option>
                 </select>
             </label>

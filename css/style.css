@@ -475,9 +475,27 @@
 .pm-cell-na,
 .pm-badge-yellow,
 .pm-badge-unknown,
-.pm-badge-unsupported,
 .pm-badge-changed {
     color: #8a5a00;
+}
+
+/* Offene Abdeckung (kein Detailadapter) ist kein Fehler, sondern neutraler Info-Status */
+.pm-badge-unsupported,
+.pm-badge-availability-only {
+    color: #0a58ca;
+}
+
+.pm-info-list {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border-left: 3px solid #0a58ca;
+    background: var(--color-background-hover);
+    border-radius: 4px;
+}
+
+.pm-info-list h2 {
+    margin-top: 0;
+    font-size: 15px;
 }
 
 .pm-badge {

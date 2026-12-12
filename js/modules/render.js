@@ -20,11 +20,11 @@
         NOT_APPROVED: translate('flz_permission_matrix', 'Nicht freigegeben'),
         CHANGED: translate('flz_permission_matrix', 'Geändert'),
         UNKNOWN: translate('flz_permission_matrix', 'Unklar'),
-        UNSUPPORTED: translate('flz_permission_matrix', 'Nicht unterstützt'),
+        UNSUPPORTED: translate('flz_permission_matrix', 'Kein Detailadapter'),
         IMPLEMENTED: translate('flz_permission_matrix', 'Vollständig'),
         SUPPORTED: translate('flz_permission_matrix', 'Vollständig'),
         PARTIAL: translate('flz_permission_matrix', 'Teilweise'),
-        AVAILABILITY_ONLY: translate('flz_permission_matrix', 'Nur Verfügbarkeit'),
+        AVAILABILITY_ONLY: translate('flz_permission_matrix', 'Nur App-Sichtbarkeit'),
         BASELINE: translate('flz_permission_matrix', 'Baseline'),
         VALID: translate('flz_permission_matrix', 'Gültig'),
         KNOWN: translate('flz_permission_matrix', 'Bekannt'),
@@ -135,7 +135,7 @@
             [translate('flz_permission_matrix', 'Gruppenbeschraenkte Apps'), summary.restricted_app_count],
             [translate('flz_permission_matrix', 'Berechtigungsobjekte'), summary.object_count],
             [translate('flz_permission_matrix', 'Warnungen'), summary.warning_count],
-            [translate('flz_permission_matrix', 'Nicht unterstuetzte Apps'), summary.unsupported_count]
+            [translate('flz_permission_matrix', 'Apps ohne Detailadapter'), summary.unsupported_count]
         ];
 
         return `
@@ -144,16 +144,33 @@
                 ${stats.map(([label, value]) => `<div class="pm-stat"><span>${esc(label)}</span><strong>${esc(value ?? '-')}</strong></div>`).join('')}
             </div>
             <div class="pm-warning-list">${renderWarnings(snapshot)}</div>
+            <div class="pm-info-list">${renderOpenCoverage(snapshot)}</div>
         `;
     }
 
     function renderWarnings(snapshot) {
-        const warnings = [...(snapshot.warnings || []), ...(snapshot.unsupported_apps || []).map((app) => `Nicht unterstuetzt: ${app}`)];
+        const warnings = [...(snapshot.warnings || [])];
         if (!warnings.length) {
             return '';
         }
 
         return `<h2>Warnungen</h2><ul>${warnings.map((warning) => `<li>${esc(warning)}</li>`).join('')}</ul>`;
+    }
+
+    /**
+     * Apps ohne Detailadapter sind kein Fehler, sondern offene Abdeckung: geplant ist
+     * je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder
+     * die native Nextcloud-Gruppenzuweisung. Daher neutral als Info statt Warnung.
+     */
+    function renderOpenCoverage(snapshot) {
+        const apps = [...(snapshot.unsupported_apps || [])];
+        if (!apps.length) {
+            return '';
+        }
+
+        return `<h2>${translate('flz_permission_matrix', 'Offene Abdeckung')}</h2>
+            <p>${translate('flz_permission_matrix', 'Für diese Apps ist noch keine Detailquelle angebunden. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.')}</p>
+            <ul>${apps.map((app) => `<li><span class="pm-badge pm-badge-unsupported">${esc(displayLabel('UNSUPPORTED'))}</span> ${esc(app)}</li>`).join('')}</ul>`;
     }
 
     /**
@@ -220,7 +237,7 @@
     /**
      * Zweck: Abdeckungs-Badge je App. Mit Nextcloud ausgelieferte Kern-Apps ohne
      * Detailadapter bedeuten fachlich "Nextcloud-Default" (App-Verfügbarkeit über die
-     * Nextcloud-App-Konfiguration), nicht "Nicht unterstützt".
+     * Nextcloud-App-Konfiguration), nicht "Kein Detailadapter".
      */
     function coverageBadge(snapshot, appId) {
         const coverage = adapterCoverage(snapshot, appId);

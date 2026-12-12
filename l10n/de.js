@@ -191,6 +191,11 @@ OC.L10N.register(
   "{count} Gruppe": "{count} Gruppe",
   "{count} Gruppen": "{count} Gruppen",
   "Nicht in der Baseline-Positivliste freigegeben (Strict Mode).": "Nicht in der Baseline-Positivliste freigegeben (Strict Mode).",
-  "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.": "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile."
+  "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.": "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.",
+  "Kein Detailadapter": "Kein Detailadapter",
+  "Nur App-Sichtbarkeit": "Nur App-Sichtbarkeit",
+  "Apps ohne Detailadapter": "Apps ohne Detailadapter",
+  "Offene Abdeckung": "Offene Abdeckung",
+  "Für diese Apps ist noch keine Detailquelle angebunden. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.": "Für diese Apps ist noch keine Detailquelle angebunden. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung."
 }
 );

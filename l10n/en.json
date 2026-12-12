@@ -190,6 +190,11 @@
     "{count} Gruppe": "{count} group",
     "{count} Gruppen": "{count} groups",
     "Nicht in der Baseline-Positivliste freigegeben (Strict Mode).": "Not approved in the baseline allowlist (strict mode).",
-    "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.": "Approval: open Administration and set the baseline (group \"Datenschutzbeauftragte\"). Conditions see column \"Detail\". Comment approval conditions: column \"Detail\" of the row."
+    "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.": "Approval: open Administration and set the baseline (group \"Datenschutzbeauftragte\"). Conditions see column \"Detail\". Comment approval conditions: column \"Detail\" of the row.",
+    "Kein Detailadapter": "No detail adapter",
+    "Nur App-Sichtbarkeit": "App visibility only",
+    "Apps ohne Detailadapter": "Apps without detail adapter",
+    "Offene Abdeckung": "Open coverage",
+    "Für diese Apps ist noch keine Detailquelle angebunden. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.": "No detail source is connected for these apps yet. Planned per app: a dedicated adapter, a scan of the app's own permission mechanisms, or native Nextcloud group assignment."
   }
 }
