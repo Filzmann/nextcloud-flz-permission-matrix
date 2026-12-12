@@ -6,7 +6,7 @@ Nextcloud-App `flz_permission_matrix` fuer eine read-only Berechtigungsmatrix al
 
 Die App scannt aktivierte Apps, Gruppen, App-Gruppenbeschraenkungen und globale Files-/Sharing-/Admin-Policies. Optional liest sie konkrete native Nextcloud-Gruppenfreigaben mit ihren Datei- und Ordnerrechten. Sie erzeugt Snapshots, vergleicht diese gegen eine Baseline und exportiert die Matrix als JSON, CSV, Markdown oder HTML.
 
-Nicht eindeutig auslesbare oder noch nicht adaptergestuetzte Berechtigungsmodelle werden als `UNKNOWN` oder `UNSUPPORTED` markiert und gelten nicht als freigegeben.
+Nicht eindeutig auslesbare oder noch nicht adaptergestuetzte Berechtigungsmodelle werden als `UNKNOWN` oder `UNSUPPORTED` markiert und gelten nicht als freigegeben. Eine Detailabdeckung wird nur behauptet, wenn ein echter Adapter oder PermissionProvider existiert; für fremde Apps ohne Adapter bleibt der ehrliche Status „Kein Detailadapter" (offen). Die Apps werden dazu im Tab „Apps" in Abdeckungs-Clustern gruppiert (vollständig/teilweise/Nextcloud-Default/nur Sichtbarkeit/kein Detailadapter/unklar).
 
 Die App-Verfügbarkeit ist davon getrennt: Liefert Nextcloud für eine
 aktivierte App keine Gruppenbeschränkung, zeigt die Matrix diese App für jede

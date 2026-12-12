@@ -144,7 +144,7 @@
                 ${stats.map(([label, value]) => `<div class="pm-stat"><span>${esc(label)}</span><strong>${esc(value ?? '-')}</strong></div>`).join('')}
             </div>
             <div class="pm-warning-list">${renderWarnings(snapshot)}</div>
-            <div class="pm-info-list">${renderOpenCoverage(snapshot)}</div>
+            <p class="pm-hint">${translate('flz_permission_matrix', 'Apps ohne Detailadapter sind in der Übersicht der Abdeckungs-Cluster im Tab „Apps“ gruppiert.')}</p>
         `;
     }
 
@@ -158,19 +158,76 @@
     }
 
     /**
-     * Apps ohne Detailadapter sind kein Fehler, sondern offene Abdeckung: geplant ist
-     * je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder
-     * die native Nextcloud-Gruppenzuweisung. Daher neutral als Info statt Warnung.
+     * Abdeckungs-Cluster je App. Vertrag: Detailabdeckung wird nur behauptet, wenn
+     * ein echter Adapter oder PermissionProvider existiert; fremde Apps ohne Adapter
+     * bleiben ehrlich "Kein Detailadapter" (offen), Kern-Apps "Nextcloud-Default".
      */
-    function renderOpenCoverage(snapshot) {
-        const apps = [...(snapshot.unsupported_apps || [])];
-        if (!apps.length) {
+    const CLUSTER_ORDER = ['implemented', 'partial', 'nextcloud-default', 'availability', 'unsupported', 'unknown'];
+
+    function coverageCluster(snapshot, appId) {
+        const coverage = adapterCoverage(snapshot, appId);
+        if ((coverage === 'UNSUPPORTED' || coverage === 'UNKNOWN') && appSource(snapshot, appId) === 'shipped') {
+            return 'nextcloud-default';
+        }
+        if (coverage === 'IMPLEMENTED') {
+            return 'implemented';
+        }
+        if (coverage === 'PARTIAL') {
+            return 'partial';
+        }
+        if (coverage === 'UNSUPPORTED') {
+            return 'unsupported';
+        }
+        const statuses = (snapshot.adapter_status || [])
+            .filter((entry) => String(entry.app_id) === String(appId))
+            .map((entry) => String(entry.status || 'UNKNOWN'));
+        if (statuses.length > 0 && statuses.every((status) => status === 'AVAILABILITY_ONLY')) {
+            return 'availability';
+        }
+        return 'unknown';
+    }
+
+    function clusterLabel(cluster) {
+        return {
+            implemented: translate('flz_permission_matrix', 'Vollständig abgedeckt (eigener Adapter/Provider)'),
+            partial: translate('flz_permission_matrix', 'Teilweise abgedeckt'),
+            'nextcloud-default': translate('flz_permission_matrix', 'Nextcloud-Default (Kern-Apps)'),
+            availability: translate('flz_permission_matrix', 'Nur App-Sichtbarkeit'),
+            unsupported: translate('flz_permission_matrix', 'Kein Detailadapter (offen)'),
+            unknown: translate('flz_permission_matrix', 'Unklar'),
+        }[cluster] || cluster;
+    }
+
+    function renderCoverageClusters(snapshot) {
+        const apps = snapshot.apps || [];
+        const clusters = new Map(CLUSTER_ORDER.map((cluster) => [cluster, []]));
+        apps.forEach((app) => {
+            const cluster = coverageCluster(snapshot, app.app_id);
+            clusters.get(clusters.has(cluster) ? cluster : 'unknown').push(app);
+        });
+        const rows = CLUSTER_ORDER
+            .map((cluster) => ({ cluster, apps: clusters.get(cluster) || [] }))
+            .filter((entry) => entry.apps.length > 0);
+        if (!rows.length) {
             return '';
         }
 
-        return `<h2>${translate('flz_permission_matrix', 'Offene Abdeckung')}</h2>
-            <p>${translate('flz_permission_matrix', 'Für diese Apps ist noch keine Detailquelle angebunden. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.')}</p>
-            <ul>${apps.map((app) => `<li><span class="pm-badge pm-badge-unsupported">${esc(displayLabel('UNSUPPORTED'))}</span> ${esc(app)}</li>`).join('')}</ul>`;
+        return `
+            <h2>${translate('flz_permission_matrix', 'Abdeckungs-Cluster')}</h2>
+            <p>${translate('flz_permission_matrix', 'Für diese Apps ist noch keine Detailquelle angebunden, sofern kein Adapter/Provider existiert. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.')}</p>
+            <div class="pm-table-wrap" tabindex="0" role="region" aria-label="${esc(translate('flz_permission_matrix', 'Apps nach Abdeckungs-Cluster gruppiert'))}">
+                <table class="pm-table pm-cluster-table">
+                    <thead><tr><th scope="col">${translate('flz_permission_matrix', 'Cluster')}</th><th scope="col">${translate('flz_permission_matrix', 'Anzahl')}</th><th scope="col">${translate('flz_permission_matrix', 'Apps')}</th></tr></thead>
+                    <tbody>
+                        ${rows.map(({ cluster, apps: clusterApps }) => `
+                            <tr>
+                                <th scope="row">${esc(clusterLabel(cluster))}</th>
+                                <td>${clusterApps.length}</td>
+                                <td>${clusterApps.map((app) => `<span class="pm-app-chip">${coverageBadge(snapshot, app.app_id)} ${esc(app.display_name || app.app_id)}</span>`).join(' ')}</td>
+                            </tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>`;
     }
 
     /**
@@ -428,6 +485,7 @@
             return empty(translate('flz_permission_matrix', 'Keine Appdaten vorhanden.'));
         }
         return `
+            ${renderCoverageClusters(snapshot)}
             <div class="pm-list">
                 ${(snapshot.apps || []).map((app) => `
                     <article class="pm-list-item">
@@ -851,6 +909,8 @@
         renderSetup,
         fillFilters,
         adapterCoverage,
+        coverageCluster,
+        renderCoverageClusters,
         matrixSections,
         groupColumns,
         aggregateCell,

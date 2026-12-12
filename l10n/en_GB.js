@@ -188,6 +188,17 @@ OC.L10N.register(
     "Nur App-Sichtbarkeit" : "App visibility only",
     "Apps ohne Detailadapter" : "Apps without detail adapter",
     "Offene Abdeckung" : "Open coverage",
-    "Für diese Apps ist noch keine Detailquelle angebunden. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung." : "No detail source is connected for these apps yet. Planned per app: a dedicated adapter, a scan of the app's own permission mechanisms, or native Nextcloud group assignment."
+    "Für diese Apps ist noch keine Detailquelle angebunden. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung." : "No detail source is connected for these apps yet. Planned per app: a dedicated adapter, a scan of the app's own permission mechanisms, or native Nextcloud group assignment.",
+    "Apps ohne Detailadapter sind in der Übersicht der Abdeckungs-Cluster im Tab „Apps“ gruppiert." : "Apps without a detail adapter are grouped in the coverage clusters in the \"Apps\" tab.",
+    "Abdeckungs-Cluster" : "Coverage clusters",
+    "Cluster" : "Cluster",
+    "Anzahl" : "Count",
+    "Apps" : "Apps",
+    "Apps nach Abdeckungs-Cluster gruppiert" : "Apps grouped by coverage cluster",
+    "Vollständig abgedeckt (eigener Adapter/Provider)" : "Fully covered (own adapter/provider)",
+    "Teilweise abgedeckt" : "Partially covered",
+    "Nextcloud-Default (Kern-Apps)" : "Nextcloud default (core apps)",
+    "Kein Detailadapter (offen)" : "No detail adapter (open)",
+    "Für diese Apps ist noch keine Detailquelle angebunden, sofern kein Adapter/Provider existiert. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung." : "No detail source is connected for these apps unless an adapter/provider exists. Planned per app: a dedicated adapter, a scan of the app's own permission mechanisms, or native Nextcloud group assignment."
 },
 "nplurals=2; plural=(n != 1);");

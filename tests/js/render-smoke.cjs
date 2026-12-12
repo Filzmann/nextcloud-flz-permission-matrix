@@ -159,7 +159,13 @@ const groups = render.renderGroups(snapshot);
 const diffs = render.renderDiffs(snapshot);
 
 assert(overview.includes('Apps ohne Detailadapter'));
-assert(overview.includes('Offene Abdeckung'));
+// Die Cluster-Tabelle gehoert in den Apps-Tab, nicht auf die Startseite
+assert(!overview.includes('pm-cluster-table'));
+assert(overview.includes('Abdeckungs-Cluster im Tab'));
+assert(apps.includes('pm-cluster-table'));
+assert(apps.includes('Abdeckungs-Cluster'));
+assert(apps.includes('Kein Detailadapter (offen)'));
+assert(apps.includes('pm-app-chip'));
 assert(overview.includes('Organisationsvertrag'));
 assert(overview.includes('Gültig · v1 / Definition 4'));
 assert(overview.includes('Deck &lt;unklar&gt;'));

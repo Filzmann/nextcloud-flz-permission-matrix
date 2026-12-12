@@ -485,6 +485,32 @@
     color: #0a58ca;
 }
 
+.pm-badge-nextcloud-default {
+    color: var(--color-text-maxcontrast);
+}
+
+.pm-hint {
+    margin-top: 12px;
+    color: var(--color-text-maxcontrast);
+}
+
+/* Abdeckungs-Cluster im Apps-Tab */
+.pm-cluster-table th,
+.pm-cluster-table td {
+    vertical-align: top;
+}
+
+.pm-app-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 6px 2px 0;
+    padding: 2px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
 .pm-info-list {
     margin-top: 16px;
     padding: 10px 12px;
