@@ -126,8 +126,8 @@
         const organization = (snapshot.metadata || {}).organization_snapshot || {};
         const stats = [
             [translate('flz_permission_matrix', 'Nextcloud-Version'), snapshot.nextcloud_version],
-            [translate('flz_permission_matrix', 'Letzter Scan'), snapshot.created_at],
-            [translate('flz_permission_matrix', 'Organisationsvertrag'), `${displayLabel(organization.status || 'UNKNOWN')} · v${organization.contract_version || 0} / Definition ${organization.definition_version || 0}`],
+            [translate('flz_permission_matrix', 'Letzter Scan'), formatTimestamp(snapshot.created_at)],
+            [translate('flz_permission_matrix', 'Organisationsvertrag'), `${displayLabel(organization.status || 'UNKNOWN')} · v${organization.contract_version || 0} · Definition ${organization.definition_version || 0}`],
             [translate('flz_permission_matrix', 'Organisationsprüfsumme'), organization.checksum || translate('flz_permission_matrix', 'nicht verfügbar')],
             [translate('flz_permission_matrix', 'Gruppen'), summary.group_count],
             [translate('flz_permission_matrix', 'Gruppenfamilien'), summary.group_family_count],
@@ -149,12 +149,28 @@
     }
 
     function renderWarnings(snapshot) {
-        const warnings = [...(snapshot.warnings || [])];
+        // "Kein Detailadapter" ist offene Abdeckung (siehe Abdeckungs-Cluster im
+        // Apps-Tab) und keine Warnung — auch nicht in älteren Bestands-Snapshots.
+        const warnings = [...(snapshot.warnings || [])]
+            .filter((warning) => !/kein Detailadapter vorhanden\.?$/i.test(String(warning)));
         if (!warnings.length) {
             return '';
         }
 
         return `<h2>Warnungen</h2><ul>${warnings.map((warning) => `<li>${esc(warning)}</li>`).join('')}</ul>`;
+    }
+
+    /** Zeitstempel sprachabhaengig lesbar (de: 05.07.2026, 12:00). */
+    function formatTimestamp(value) {
+        const raw = String(value ?? '');
+        const date = new Date(raw);
+        if (raw === '' || Number.isNaN(date.getTime())) {
+            return raw || '-';
+        }
+        const locale = (typeof document !== 'undefined' && document.documentElement?.lang)
+            || (typeof navigator !== 'undefined' && navigator.language)
+            || 'de';
+        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
     }
 
     /**
@@ -908,6 +924,7 @@
         renderSnapshots,
         renderSetup,
         fillFilters,
+        formatTimestamp,
         adapterCoverage,
         coverageCluster,
         renderCoverageClusters,

@@ -181,7 +181,7 @@
 
 .pm-stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 8px;
     margin: 8px 0 12px;
 }
@@ -189,6 +189,7 @@
 .pm-stat,
 .pm-list-item,
 .pm-diff {
+    min-width: 0;
     border: 1px solid var(--color-border);
     border-radius: 6px;
     padding: 8px;
@@ -205,6 +206,7 @@
     display: block;
     margin-top: 4px;
     font-size: 20px;
+    overflow-wrap: anywhere;
 }
 
 .pm-table-wrap {

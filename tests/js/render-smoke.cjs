@@ -159,6 +159,12 @@ const groups = render.renderGroups(snapshot);
 const diffs = render.renderDiffs(snapshot);
 
 assert(overview.includes('Apps ohne Detailadapter'));
+// Zeitstempel sprachabhaengig lesbar statt ISO-Rohwert
+assert(!overview.includes('2026-07-05T12:00:00'), 'ISO-Zeitstempel darf nicht roh ausgegeben werden.');
+assert(render.formatTimestamp('2026-07-05T12:00:00+00:00') !== '2026-07-05T12:00:00+00:00');
+assert(render.formatTimestamp('') === '-');
+// "Kein Detailadapter" ist offene Abdeckung, keine Warnung (auch in Bestands-Snapshots)
+assert(!overview.includes('kein Detailadapter vorhanden'));
 // Die Cluster-Tabelle gehoert in den Apps-Tab, nicht auf die Startseite
 assert(!overview.includes('pm-cluster-table'));
 assert(overview.includes('Abdeckungs-Cluster im Tab'));
@@ -167,7 +173,7 @@ assert(apps.includes('Abdeckungs-Cluster'));
 assert(apps.includes('Kein Detailadapter (offen)'));
 assert(apps.includes('pm-app-chip'));
 assert(overview.includes('Organisationsvertrag'));
-assert(overview.includes('Gültig · v1 / Definition 4'));
+assert(overview.includes('Gültig · v1 · Definition 4'));
 assert(overview.includes('Deck &lt;unklar&gt;'));
 assert(!overview.includes('Deck <unklar>'));
 assert(matrix.includes('Deck &lt;Test&gt;'));
