@@ -688,15 +688,45 @@
      * - GroupCatalogService erzeugt snapshot.group_catalog; Matrix, Gruppenansicht und Filter
      *   verwenden hier dieselbe normalisierte Spaltenstruktur.
      */
+    /**
+     * Kombinierte Familien (gemischte Rollen wie Assistenz + Einsatzbegleitung)
+     * haben bereichsgestaffelte Rechte (nur sich / eigener Bereich / fremder
+     * Bereich / alles). Diese Staffelung gilt pro Bereich, nicht pro Familie —
+     * daher bekommen solche Familien keine eigene aggregierte Spalte, sondern
+     * ihre Einzelgruppen bleiben als Spalten sichtbar.
+     */
+    function hasMixedRoles(entry) {
+        const roles = new Set((Array.isArray(entry.members) ? entry.members : []).map((member) => String(member.role || '')));
+        return roles.size > 1;
+    }
+
     function groupColumns(snapshot, mode = 'summary') {
         if (mode === 'summary' && Array.isArray(snapshot.group_catalog) && snapshot.group_catalog.length > 0) {
-            return snapshot.group_catalog.map((entry) => ({
-                key: String(entry.key),
-                label: String(entry.label || entry.key),
-                type: entry.type === 'family' ? 'family' : 'group',
-                groups: Array.isArray(entry.groups) ? entry.groups.map(String) : [],
-                count: Number(entry.count || (entry.groups || []).length || 1)
-            }));
+            const columns = [];
+            snapshot.group_catalog.forEach((entry) => {
+                if (entry.type === 'family' && hasMixedRoles(entry)) {
+                    const members = new Map((Array.isArray(entry.members) ? entry.members : []).map((member) => [String(member.group), member]));
+                    (Array.isArray(entry.groups) ? entry.groups : []).forEach((group) => {
+                        const raw = String(group);
+                        columns.push({
+                            key: raw,
+                            label: String(members.get(raw)?.label || raw),
+                            type: 'group',
+                            groups: [raw],
+                            count: 1
+                        });
+                    });
+                    return;
+                }
+                columns.push({
+                    key: String(entry.key),
+                    label: String(entry.label || entry.key),
+                    type: entry.type === 'family' ? 'family' : 'group',
+                    groups: Array.isArray(entry.groups) ? entry.groups.map(String) : [],
+                    count: Number(entry.count || (entry.groups || []).length || 1)
+                });
+            });
+            return columns;
         }
         if (mode === 'teams' && Array.isArray(snapshot.group_catalog) && snapshot.group_catalog.length > 0) {
             const members = new Map();

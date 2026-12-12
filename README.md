@@ -71,6 +71,8 @@ Team-, Familien- und vollständige Rohgruppenansichten zur Verfügung.
 
 Die Zusammenfassung ersetzt weder in den gescannten Daten noch in Baselines, Diffs oder Exporten die Rohgruppen. Abweichende Rechte innerhalb einer Familie werden als Teilbelegung oder `gemischt` markiert; die zugehoerigen Rohwerte bleiben in der Ansicht nachvollziehbar. Nicht ausdruecklich erkannte Namensvarianten bleiben sichtbare Einzelgruppen.
 
+Kombinierte Familien mit gemischten Rollen (z. B. Assistenz und Einsatzbegleitung in einem Team) werden nicht als eigene Spalte aggregiert: Ihre Rechte sind bereichsgestaffelt (nur sich / eigener Bereich / fremder Bereich / alles) und gelten pro Bereich, nicht pro Familie. In Matrix und Export erscheinen daher ihre Einzelgruppen als Spalten; reine Rollen-Familien bleiben als Familien-Spalte erhalten.
+
 Die Standardansicht sortiert Berechtigungen streng nach App. App-Abschnitte lassen sich einzeln oder gemeinsam ein- und ausklappen; ein Klick auf eine Gruppenueberschrift fokussiert diese Spalte. Diese Interaktionen filtern nur die read-only Darstellung und veraendern keine Nextcloud-Rechte.
 
 Die Teamansicht ordnet bekannte technische Gruppen verständlich, zum Beispiel

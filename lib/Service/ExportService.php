@@ -383,17 +383,38 @@ class ExportService {
             return $this->rawGroupColumns($snapshot);
         }
 
-        return array_map(static function(array $entry): array {
+        // Spiegelung zu JS groupColumns(): Kombinierte Familien mit gemischten
+        // Rollen haben bereichsgestaffelte Rechte (nur sich / eigener Bereich /
+        // fremder Bereich / alles). Diese Staffelung gilt pro Bereich, nicht pro
+        // Familie — solche Familien bekommen keine eigene aggregierte Spalte,
+        // sondern ihre Einzelgruppen bleiben als Spalten sichtbar.
+        $columns = [];
+        foreach ($snapshot->groupCatalog() as $entry) {
             $groups = array_values(array_map('strval', is_array($entry['groups'] ?? null) ? $entry['groups'] : []));
             $isFamily = ($entry['type'] ?? '') === 'family';
+            $members = is_array($entry['members'] ?? null) ? $entry['members'] : [];
+            $roles = array_values(array_unique(array_map(static fn($member): string => (string)($member['role'] ?? ''), $members)));
+            if ($isFamily && count($roles) > 1) {
+                $memberLabels = [];
+                foreach ($members as $member) {
+                    $memberLabels[(string)($member['group'] ?? '')] = (string)($member['label'] ?? $member['group'] ?? '');
+                }
+                foreach ($groups as $group) {
+                    $columns[] = ['label' => $memberLabels[$group] ?? $group, 'groups' => [$group]];
+                }
+                continue;
+            }
+
             $label = (string)($entry['label'] ?? $entry['key'] ?? 'Gruppe');
             if ($isFamily) {
                 $count = count($groups);
                 $label .= ' (' . $count . ' ' . ($count === 1 ? 'Gruppe' : 'Gruppen') . ')';
             }
 
-            return ['label' => $label, 'groups' => $groups];
-        }, $snapshot->groupCatalog());
+            $columns[] = ['label' => $label, 'groups' => $groups];
+        }
+
+        return $columns;
     }
 
     private function rawGroupColumns(Snapshot $snapshot): array {

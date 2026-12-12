@@ -25,7 +25,11 @@ const snapshot = {
             { group: 'flz-EB-Ada', label: 'Rolle EB · Ada', team: null, role: 'eb' }
         ] },
         { key: 'Betriebsrat', label: 'Betriebsrat', type: 'group', groups: ['Betriebsrat'], count: 1, meaning_status: 'UNKNOWN' },
-        { key: 'IKT-Ausschuss', label: 'IKT-Ausschuss', type: 'group', groups: ['IKT-Ausschuss'], count: 1, meaning_status: 'KNOWN' }
+        { key: 'IKT-Ausschuss', label: 'IKT-Ausschuss', type: 'group', groups: ['IKT-Ausschuss'], count: 1, meaning_status: 'KNOWN' },
+        { key: 'family:flzplaner_mixed', label: 'Team Gemischt · Kombination', type: 'family', groups: ['flz-MIX-A', 'flz-MIX-B'], count: 2, members: [
+            { group: 'flz-MIX-A', label: 'Team Gemischt · Assistenz', team: 'Gemischt', role: 'assistant' },
+            { group: 'flz-MIX-B', label: 'Team Gemischt · Einsatzbegleitung', team: 'Gemischt', role: 'eb' }
+        ] }
     ],
     summary: { compliance_status: 'yellow', group_count: 4, group_family_count: 1, app_count: 1, object_count: 1, warning_count: 1, unsupported_count: 1 },
     metadata: { organization_snapshot: { status: 'VALID', contract_version: 1, definition_version: 4, checksum: 'abc123' } },
@@ -185,6 +189,12 @@ assert(matrix.includes('data-pm-matrix-scroll'));
 // App ohne Detailabdeckung: kein Aufklapp-Schalter, X direkt in der Zeile
 assert(!matrix.includes('data-app-toggle="deck"'));
 assert(matrix.includes('data-app-toggle="flztest"'));
+// Kombinierte Familien (gemischte Rollen, bereichsgestaffelte Rechte) bekommen
+// keine eigene Spalte; ihre Einzelgruppen bleiben als Spalten sichtbar.
+assert(!matrix.includes('data-group-focus="family:flzplaner_mixed"'), 'Gemischte Familien duerfen nicht als eigene Spalte aggregiert werden.');
+assert(matrix.includes('data-group-focus="flz-MIX-A"'), 'Einzelgruppen der gemischten Familie bleiben sichtbar.');
+assert(matrix.includes('data-group-focus="flz-MIX-B"'));
+assert(matrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Reine Rollen-Familien bleiben als Spalte erhalten.');
 assert(matrix.includes('pm-app-section-flat'));
 assert(matrix.includes('<th scope="col" class="pm-detail-col">Detail</th>'));
 assert(matrix.includes('<td class="pm-detail-cell">'));

@@ -134,6 +134,18 @@ $snapshot = new Snapshot(
         'groups' => ['flz-EB-Ada'],
         'count' => 1,
     ], [
+        'key' => 'family:flzplaner_mixed',
+        'label' => 'Team Gemischt',
+        'type' => 'family',
+        'source_app' => 'flzplaner',
+        'family' => 'flzplaner_mixed',
+        'groups' => ['flz-MIX-A', 'flz-MIX-B'],
+        'count' => 2,
+        'members' => [
+            ['group' => 'flz-MIX-A', 'label' => 'Team Gemischt · Assistenz', 'team' => 'Gemischt', 'role' => 'assistant'],
+            ['group' => 'flz-MIX-B', 'label' => 'Team Gemischt · Einsatzbegleitung', 'team' => 'Gemischt', 'role' => 'eb'],
+        ],
+    ], [
         'key' => 'Betriebsrat', 'label' => 'Betriebsrat', 'type' => 'group',
         'source_app' => null, 'family' => null, 'groups' => ['Betriebsrat'], 'count' => 1,
     ], [
@@ -173,6 +185,11 @@ assertContainsText('Eigene Person oder eigenes Objekt', $md['content'], 'markdow
 assertContainsText('## Hauptmatrix (Gruppenfamilien)', $md['content'], 'markdown should lead with the summarized group-family matrix.');
 assertContainsText('Filzmann Assistenzplanung · Assistenznehmer-Teams (2 Gruppen)', $md['content'], 'markdown should identify summarized group families.');
 assertContainsText('Filzmann Assistenzplanung · Einsatzbegleitung (1 Gruppe)', $md['content'], 'markdown should use the singular label for one-member families.');
+// Gemischte Rollen-Kombinationen (bereichsgestaffelte Rechte) werden nicht als
+// Familien-Spalte aggregiert, sondern als Einzelgruppen exportiert.
+assertSameValue(false, str_contains($md['content'], 'Team Gemischt (2 Gruppen)'), 'mixed-role families must not be aggregated into one export column.');
+assertContainsText('Team Gemischt · Assistenz', $md['content'], 'mixed-role family members stay visible as individual columns.');
+assertContainsText('Team Gemischt · Einsatzbegleitung', $md['content'], 'mixed-role family members stay visible as individual columns.');
 assertContainsText('X (1/2)', $md['content'], 'markdown should make partial family permissions explicit.');
 assertContainsText('gemischt (2/2)', $md['content'], 'markdown should expose conflicting values within a family.');
 assertContainsText('## Rohmatrix', $md['content'], 'markdown should retain the complete auditable raw matrix.');
