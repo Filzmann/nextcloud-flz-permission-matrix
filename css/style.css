@@ -237,7 +237,7 @@
 
 .pm-table {
     width: 100%;
-    min-width: 860px;
+    min-width: 620px;
     border-collapse: collapse;
     background: var(--color-main-background);
 }
@@ -264,8 +264,8 @@
 .pm-permission-cell {
     position: sticky;
     left: 0;
-    min-width: 260px;
-    max-width: 360px;
+    min-width: 150px;
+    max-width: 230px;
     z-index: 2;
     background: var(--color-main-background);
 }
@@ -283,18 +283,28 @@
     white-space: normal !important;
 }
 
+/* Erste vier Spalten (Berechtigung, Detail, Art, Status) bewusst schmal, damit
+   moeglichst viele Gruppen-Kreuze gleichzeitig sichtbar sind */
+.pm-table thead th:nth-child(3),
+.pm-table thead th:nth-child(4),
+.pm-table tbody td:nth-child(3),
+.pm-table tbody td:nth-child(4) {
+    width: 1%;
+    white-space: nowrap;
+}
+
 /* Beschreibungsspalte bewusst schmaler als die Berechtigungsspalte; Zellen duerfen
    umbrechen (Spezifitaet .pm-table td.pm-detail-cell schlaegt .pm-table td nowrap),
    damit langer Text nicht in die Nachbarspalte ueberlappt */
 .pm-detail-col {
-    width: 210px;
-    min-width: 150px;
-    max-width: 250px;
+    width: 140px;
+    min-width: 110px;
+    max-width: 170px;
 }
 
 .pm-table td.pm-detail-cell {
-    min-width: 150px;
-    max-width: 250px;
+    min-width: 110px;
+    max-width: 170px;
     white-space: normal;
     overflow-wrap: break-word;
 }
@@ -322,7 +332,12 @@
     background: var(--color-primary-element);
 }
 
+/* App-Titelzeile bleibt beim horizontalen Scrollen links stehen, der Appname
+   bleibt dadurch immer sichtbar (nur der Rest der Zeile scrollt mit) */
 .pm-app-heading th {
+    position: sticky;
+    left: 0;
+    z-index: 2;
     padding: 0;
     background: var(--color-background-hover);
 }
@@ -427,7 +442,13 @@
 }
 
 .pm-cell {
+    width: 1%;
+    min-width: 34px;
+    padding-right: 4px;
+    padding-left: 4px;
     font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .pm-cell-x,

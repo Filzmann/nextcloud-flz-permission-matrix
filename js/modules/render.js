@@ -74,6 +74,38 @@
         return `<span class="pm-badge pm-badge-${esc(key)}">${esc(displayLabel(raw))}</span>`;
     }
 
+    /**
+     * Status-Badge einer Matrixzeile. Bei NOT_APPROVED nennt der Tooltip
+     * (title + aria-label) den jeweiligen Blocker (Warnings und
+     * Richtlinienbedingungen der Zeile) sowie den Freigabeweg ueber die
+     * Baseline in der Verwaltung.
+     */
+    function statusBadge(row) {
+        const status = String(row.status || 'UNKNOWN');
+        if (status !== 'NOT_APPROVED') {
+            return badge(status);
+        }
+        const blockers = [];
+        (Array.isArray(row.warnings) ? row.warnings : []).forEach((warning) => {
+            const text = String(warning || '').trim();
+            if (text !== '') {
+                blockers.push(text);
+            }
+        });
+        (Array.isArray(row.access_rules) ? row.access_rules : []).forEach((rule) => {
+            const text = String(rule.condition_text || '').trim();
+            if (text !== '') {
+                blockers.push(text);
+            }
+        });
+        const blocker = blockers.length > 0
+            ? blockers.join(' · ')
+            : translate('flz_permission_matrix', 'Nicht in der Baseline-Positivliste freigegeben (Strict Mode).');
+        const hint = translate('flz_permission_matrix', 'Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.');
+        const info = `${blocker} — ${hint}`;
+        return `<span class="pm-badge pm-badge-not_approved" tabindex="0" title="${esc(info)}" aria-label="${esc(displayLabel(status) + ': ' + info)}">${esc(displayLabel(status))}</span>`;
+    }
+
     function empty(message) {
         return `<p class="pm-empty">${esc(message)}</p>`;
     }
@@ -293,7 +325,7 @@
                 <th scope="row" class="pm-permission-cell">${esc(row.object)}<small>${esc(displayLabel(row.object_type))}</small></th>
                 <td class="pm-detail-cell">${renderAccessRules(row)}</td>
                 <td>${esc(row.permission_type)}</td>
-                <td>${badge(row.status)}</td>
+                <td>${statusBadge(row)}</td>
                 ${groupCells(row)}
             </tr>`;
 
@@ -314,7 +346,7 @@
                 </th>
                 <td class="pm-detail-cell">${renderRuleList(row)}</td>
                 <td>${esc(row.permission_type)}</td>
-                <td>${badge(row.status)}</td>
+                <td>${statusBadge(row)}</td>
                 ${groupCells(row)}
             </tr>`;
         };
@@ -791,6 +823,7 @@
         byId,
         esc,
         badge,
+        statusBadge,
         displayLabel,
         renderOverview,
         renderMatrix,

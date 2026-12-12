@@ -436,4 +436,39 @@ assert.ok(!chairSelect[0].includes('required'), 'optional roles are not required
 
 assert.ok(render.renderSetup(null).includes('Kein Erststart-Stand'), 'missing setup state renders a German empty state');
 
+// Status-Badge NOT_APPROVED: Blocker (Warnings + Richtlinienbedingungen) und
+// Freigabeweg muessen im Tooltip (title) und per aria-label stehen.
+const blockedSnapshot = {
+    apps: [{ app_id: 'flztest', display_name: 'Flztest' }],
+    adapter_status: [{ app_id: 'flztest', adapter: 'PermissionProviderAdapter', status: 'SUPPORTED', confidence: 'high', warnings: [] }],
+    groups: ['Betriebsrat'],
+    group_catalog: [{ key: 'Betriebsrat', label: 'Betriebsrat', type: 'group', groups: ['Betriebsrat'], count: 1 }],
+    matrix: [{
+        object_type: 'AppPermission',
+        app_id: 'flztest',
+        object: 'flztest',
+        detail: 'Providerabdeckung',
+        permission_type: 'Test-Recht',
+        status: 'NOT_APPROVED',
+        source: 'permission-provider:v1',
+        confidence: 'high',
+        cells: { Betriebsrat: 'X' },
+        warnings: ['Nicht in der Baseline-Positivliste.'],
+        access_rules: [{
+            permission: 'flztest.use', effect: 'allow', scope: 'app:flztest',
+            condition: { operator: 'group', group_id: 'Betriebsrat' },
+            condition_text: 'Gruppe Betriebsrat', condition_text_residual: '', source: 'permission-provider:v1', confidence: 'high'
+        }]
+    }],
+    summary: {},
+    metadata: {}
+};
+const blockedMatrix = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' });
+assert.ok(blockedMatrix.includes('pm-badge-not_approved'), 'NOT_APPROVED-Badge muss gerendert werden.');
+assert.ok(blockedMatrix.includes('title="Nicht in der Baseline-Positivliste. · Gruppe Betriebsrat — Freigabe:'), 'Tooltip muss Blocker und Freigabeweg enthalten.');
+assert.ok(blockedMatrix.includes('aria-label="Nicht freigegeben: Nicht in der Baseline-Positivliste. · Gruppe Betriebsrat'), 'aria-label muss den Blocker nennen.');
+assert.ok(blockedMatrix.includes('tabindex="0"'), 'Badge muss per Tastatur erreichbar sein.');
+// App-Titelzeile (aufklappbar) ueber alle Spalten: CSS macht sie sticky left (Appname sichtbar)
+assert.ok(blockedMatrix.includes('pm-app-heading'), 'App-Titelzeile muss vorhanden sein.');
+
 console.log('Permission Matrix render smoke test passed.');

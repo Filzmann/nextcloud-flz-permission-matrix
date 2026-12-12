@@ -181,6 +181,8 @@ OC.L10N.register(
     "{count} Berechtigung" : "{count} permission",
     "{count} Berechtigungen" : "{count} permissions",
     "{count} Gruppe" : "{count} group",
-    "{count} Gruppen" : "{count} groups"
+    "{count} Gruppen" : "{count} groups",
+    "Nicht in der Baseline-Positivliste freigegeben (Strict Mode)." : "Not approved in the baseline allowlist (strict mode).",
+    "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile." : "Approval: open Administration and set the baseline (group \"Datenschutzbeauftragte\"). Conditions see column \"Detail\". Comment approval conditions: column \"Detail\" of the row."
 },
 "nplurals=2; plural=(n != 1);");

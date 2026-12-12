@@ -189,6 +189,8 @@ OC.L10N.register(
   "{count} Berechtigung": "{count} Berechtigung",
   "{count} Berechtigungen": "{count} Berechtigungen",
   "{count} Gruppe": "{count} Gruppe",
-  "{count} Gruppen": "{count} Gruppen"
+  "{count} Gruppen": "{count} Gruppen",
+  "Nicht in der Baseline-Positivliste freigegeben (Strict Mode).": "Nicht in der Baseline-Positivliste freigegeben (Strict Mode).",
+  "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.": "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile."
 }
 );
