@@ -18,6 +18,7 @@ style('flz_permission_matrix', 'style');
 ?>
 
 <div id="permission-matrix-app" data-can-scan="<?php p($_['can_scan'] ? '1' : '0'); ?>" data-can-manage="<?php p($_['can_manage'] ? '1' : '0'); ?>">
+    <div class="orgsuite-host" data-orgsuite data-suite="ds" data-current-app="flz_permission_matrix"></div>
     <header class="pm-head">
         <div>
             <div class="pm-title-row">

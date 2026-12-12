@@ -43,7 +43,8 @@ assert(/<\?php if \(\$_\['can_scan'\]\): \?>\s*<button type="button" id="pm-run-
 assert(/<\?php if \(\$_\['can_manage'\]\): \?>\s*<button type="button" id="pm-set-baseline">Baseline<\/button>/s.test(template));
 assert(!template.includes("script('orgsuite', 'suite-navigation')"));
 assert(!template.includes("style('orgsuite', 'suite-navigation')"));
-assert(!template.includes('data-orgsuite'));
+assert(template.includes('data-orgsuite data-suite="ds" data-current-app="flz_permission_matrix"'));
+assert(!template.includes('data-suite="flz"') && !template.includes('data-suite="br"'));
 assert(info.includes('<id>flz_permission_matrix</id>'));
 assert(info.includes('<namespace>FlzPermissionMatrix</namespace>'));
 assert(!info.includes('<app>orgsuite</app>'));

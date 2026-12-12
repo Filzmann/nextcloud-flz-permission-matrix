@@ -164,14 +164,19 @@ namespace {
     (new StandaloneNavigationListener($session, createAppManager(true), $nav, createCapabilitiesManager([]), $url, $l10n))->handle(new LoadAdditionalEntriesEvent());
     assertNavigationCount($nav, 0, 'Test (d2)');
 
-    // (e) orgsuite aktiv + menu_apps enthaelt flz_permission_matrix -> kein eigener Eintrag.
+    // (e) orgsuite aktiv + menu_apps.ds enthaelt flz_permission_matrix -> kein eigener Eintrag (Datenschutz-Suite).
     $nav = createNavigationManager();
-    (new StandaloneNavigationListener($session, createAppManager(true), $nav, createCapabilitiesManager(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['flz' => ['flzcalendar', 'flz_permission_matrix'], 'br' => ['brtop']]]]), $url, $l10n))->handle(new LoadAdditionalEntriesEvent());
+    (new StandaloneNavigationListener($session, createAppManager(true), $nav, createCapabilitiesManager(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['flz' => ['flzcalendar'], 'br' => ['brtop'], 'ds' => ['flz_permission_matrix', 'flz_data_protection']]]]), $url, $l10n))->handle(new LoadAdditionalEntriesEvent());
     assertNavigationCount($nav, 0, 'Test (e)');
 
-    // (f) menu_apps-Fallback: orgsuite aktiv + menu_enabled=true + eigene App-ID fehlt in menu_apps -> eigener Eintrag.
+    // (e2) orgsuite aktiv, aber nur menu_apps.flz gefuellt (alte OrgSuite ohne ds) -> kein eigener Eintrag (Abwaertskompatibilitaet).
     $nav = createNavigationManager();
-    (new StandaloneNavigationListener($session, createAppManager(true), $nav, createCapabilitiesManager(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['flz' => ['flzcalendar', 'flzplaner'], 'br' => ['brtop']]]]), $url, $l10n))->handle(new LoadAdditionalEntriesEvent());
+    (new StandaloneNavigationListener($session, createAppManager(true), $nav, createCapabilitiesManager(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['flz' => ['flzcalendar', 'flz_permission_matrix'], 'br' => ['brtop']]]]), $url, $l10n))->handle(new LoadAdditionalEntriesEvent());
+    assertNavigationCount($nav, 0, 'Test (e2) alte OrgSuite ohne ds-Schluessel');
+
+    // (f) menu_apps-Fallback: orgsuite aktiv + menu_enabled=true + eigene App-ID fehlt in menu_apps.ds -> eigener Eintrag.
+    $nav = createNavigationManager();
+    (new StandaloneNavigationListener($session, createAppManager(true), $nav, createCapabilitiesManager(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['flz' => ['flzcalendar'], 'br' => ['brtop'], 'ds' => ['flz_data_protection']]]]), $url, $l10n))->handle(new LoadAdditionalEntriesEvent());
     assertNavigationCount($nav, 1, 'Test (f) menu_apps-Fallback');
     assertNavigationEntryExact($nav, $expectedEntry, 'Test (f) menu_apps-Fallback');
 
@@ -182,7 +187,7 @@ namespace {
 
     // (h) menu_enabled ist kein bool -> ungueltige Capability, kein eigener Eintrag.
     $nav = createNavigationManager();
-    (new StandaloneNavigationListener($session, createAppManager(true), $nav, createCapabilitiesManager(['orgsuite' => ['menu_enabled' => 'yes', 'menu_apps' => ['flz' => []]]]), $url, $l10n))->handle(new LoadAdditionalEntriesEvent());
+    (new StandaloneNavigationListener($session, createAppManager(true), $nav, createCapabilitiesManager(['orgsuite' => ['menu_enabled' => 'yes', 'menu_apps' => ['ds' => []]]]), $url, $l10n))->handle(new LoadAdditionalEntriesEvent());
     assertNavigationCount($nav, 0, 'Test (h)');
 
     // (i) null CapabilitiesManager (Fallback-Reader) + orgsuite nicht aktiviert -> eigener Eintrag.
