@@ -81,6 +81,8 @@ namespace {
     use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
     $context = new class implements IRegistrationContext {
+     public array $capabilities = [];
+     public function registerCapability(string $capability): void { $this->capabilities[] = $capability; }
         public array $services = [];
         public array $aliases = [];
         public array $listeners = [];
