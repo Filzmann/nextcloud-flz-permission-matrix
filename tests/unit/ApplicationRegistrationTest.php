@@ -154,7 +154,7 @@ namespace {
     );
 
     // Die Standalone-Navigation konsumiert das zentrale SuiteNavigation-Modul aus
-    // flz_shared 0.5.0; die Service-Factory muss auch ohne aufloesbarem
+    // flz_shared 0.6.0; die Service-Factory muss auch ohne aufloesbarem
     // CapabilitiesManager (Fallback auf leere Capabilities) einen Listener bauen.
     $container = new class {
         public function get(string $class): mixed {
@@ -189,7 +189,7 @@ namespace {
     assertSameValue(
         \OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\SuiteNavigation\StandaloneNavigationListener::class,
         get_parent_class($listener),
-        'The listener must extend the central SuiteNavigation module from the flz_shared 0.5.0 vendor bundle.'
+        'The listener must extend the central SuiteNavigation module from the flz_shared 0.6.0 vendor bundle.'
     );
 
     // Die app-lokalen AdminAccess- factories müssen Tabelle und Manager-Gruppe konfigurieren.
