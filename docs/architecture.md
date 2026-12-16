@@ -147,7 +147,7 @@ Ohne aktive OrgSuite registriert die App ihren eigenen Hauptnavigationseintrag
 `flz_permission_matrix.page.index`); bei aktiver OrgSuite entscheidet der
 öffentliche `SuiteMenuCapability`-Vertrag (verbindliche Fallback-Regel Simon
 2026-12-01: eigener Eintrag auch bei `menu_enabled === false` oder wenn die
-eigene App-ID in `menu_apps.flz` fehlt). Gelesen wird die Capability
+eigene App-ID in `menu_apps.ds` fehlt — die Matrix gehört zur Datenschutz-Suite (ds), nicht zur FLZ-Suite). Gelesen wird die Capability
 ausschließlich über den Vendor-`SuiteMenuReader` von der öffentlichen
 OCP-Capabilities-API (`OCP\Capabilities\ICapabilitiesManager`); private
 Nextcloud-APIs werden nicht verwendet. Die korrekte NC-Schnittstelle ist

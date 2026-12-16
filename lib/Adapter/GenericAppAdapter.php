@@ -67,10 +67,12 @@ class GenericAppAdapter implements PermissionAdapterInterface {
                 $rowWarnings[] = 'App-Gruppenbeschraenkung konnte nicht eindeutig gelesen werden.';
                 $warnings[] = $appId . ': App-Gruppenbeschraenkung unklar.';
             } elseif (!$hasAdapter) {
+                // Kein Detailadapter ist offene Abdeckung (Cluster im Apps-Tab),
+                // keine Warnung: geplant ist je App ein Adapter, ein Scan app-eigener
+                // Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.
                 $coverageWarnings[] = ($app['source'] ?? '') === 'custom'
                     ? 'Keine öffentliche versionierte read-only Schnittstelle für app-eigene Detailrechte verfügbar; App muss fachlich geprüft werden.'
                     : 'Keine Detailrechte auswertbar; App muss fachlich geprueft werden.';
-                $warnings[] = $appId . ': kein Detailadapter vorhanden.';
                 $unsupported[] = $appId;
             }
             if (!$restrictionUnknown && $restriction !== []) {

@@ -189,6 +189,24 @@ OC.L10N.register(
   "{count} Berechtigung": "{count} Berechtigung",
   "{count} Berechtigungen": "{count} Berechtigungen",
   "{count} Gruppe": "{count} Gruppe",
-  "{count} Gruppen": "{count} Gruppen"
+  "{count} Gruppen": "{count} Gruppen",
+  "Nicht in der Baseline-Positivliste freigegeben (Strict Mode).": "Nicht in der Baseline-Positivliste freigegeben (Strict Mode).",
+  "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.": "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.",
+  "Kein Detailadapter": "Kein Detailadapter",
+  "Nur App-Sichtbarkeit": "Nur App-Sichtbarkeit",
+  "Apps ohne Detailadapter": "Apps ohne Detailadapter",
+  "Offene Abdeckung": "Offene Abdeckung",
+  "Für diese Apps ist noch keine Detailquelle angebunden. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.": "Für diese Apps ist noch keine Detailquelle angebunden. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.",
+  "Apps ohne Detailadapter sind in der Übersicht der Abdeckungs-Cluster im Tab „Apps“ gruppiert.": "Apps ohne Detailadapter sind in der Übersicht der Abdeckungs-Cluster im Tab „Apps“ gruppiert.",
+  "Abdeckungs-Cluster": "Abdeckungs-Cluster",
+  "Cluster": "Cluster",
+  "Anzahl": "Anzahl",
+  "Apps": "Apps",
+  "Apps nach Abdeckungs-Cluster gruppiert": "Apps nach Abdeckungs-Cluster gruppiert",
+  "Vollständig abgedeckt (eigener Adapter/Provider)": "Vollständig abgedeckt (eigener Adapter/Provider)",
+  "Teilweise abgedeckt": "Teilweise abgedeckt",
+  "Nextcloud-Default (Kern-Apps)": "Nextcloud-Default (Kern-Apps)",
+  "Kein Detailadapter (offen)": "Kein Detailadapter (offen)",
+  "Für diese Apps ist noch keine Detailquelle angebunden, sofern kein Adapter/Provider existiert. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.": "Für diese Apps ist noch keine Detailquelle angebunden, sofern kein Adapter/Provider existiert. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung."
 }
 );

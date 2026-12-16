@@ -138,11 +138,14 @@ Neue oder refaktorierte Fachlogik bekommt passende Tests fuer Scanner, Matrixauf
 
 ## Verbindliche Standalone-Navigation
 
-- Die Berechtigungsmatrix registriert einen eigenen neutralen
-  Nextcloud-Hauptnavigationseintrag und bleibt ohne OrgSuite erreichbar.
+- Die Berechtigungsmatrix gehört zur Datenschutz-Suite (ds) von OrgSuite
+  (mit flz_data_protection), nicht zur FLZ- oder BR-Suite; sie registriert
+  einen eigenen neutralen Nextcloud-Hauptnavigationseintrag und bleibt ohne
+  OrgSuite erreichbar.
 - Der Navigationslistener verwendet für die Sichtbarkeit denselben
   serverseitigen `AccessService` wie die geschützten App-Pfade.
-- OrgSuite-Assets, BR-Suite-Menüs oder fremde Linklisten werden nicht geladen.
+- Das Template bettet ausschließlich den Quermenü-Host der Datenschutz-Suite
+  (ds) ein; FLZ-/BR-Suite-Menüs und fremde Linklisten werden nicht geladen.
 - Die bestehende serverseitige View-/Manage-Pruefung bleibt alleinige Autoritaet; Menuesichtbarkeit ist keine Berechtigung.
 
 ## Dokumentenverantwortung

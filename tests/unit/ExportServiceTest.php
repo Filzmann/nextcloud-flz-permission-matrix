@@ -134,6 +134,26 @@ $snapshot = new Snapshot(
         'groups' => ['flz-EB-Ada'],
         'count' => 1,
     ], [
+        'key' => 'family:flzplaner_mixed',
+        'label' => 'Team Gemischt',
+        'type' => 'family',
+        'source_app' => 'flzplaner',
+        'family' => 'flzplaner_mixed',
+        'groups' => ['flz-MIX-A', 'flz-MIX-B'],
+        'count' => 2,
+        'members' => [
+            ['group' => 'flz-MIX-A', 'label' => 'Team Gemischt · Assistenz', 'team' => 'Gemischt', 'role' => 'assistant'],
+            ['group' => 'flz-MIX-B', 'label' => 'Team Gemischt · Einsatzbegleitung', 'team' => 'Gemischt', 'role' => 'eb'],
+        ],
+    ], [
+        'key' => 'Bereich Nordost', 'label' => 'Bereich · Nordost', 'type' => 'group',
+        'source_app' => 'flz_organization', 'family' => null, 'groups' => ['Bereich Nordost'], 'count' => 1,
+        'semantic_type' => 'area', 'semantic_key' => 'nordost',
+    ], [
+        'key' => 'Büroorganisation', 'label' => 'Rolle · Büroorganisation', 'type' => 'group',
+        'source_app' => 'flz_organization', 'family' => null, 'groups' => ['Büroorganisation'], 'count' => 1,
+        'semantic_type' => 'role', 'semantic_key' => 'buero_organisation',
+    ], [
         'key' => 'Betriebsrat', 'label' => 'Betriebsrat', 'type' => 'group',
         'source_app' => null, 'family' => null, 'groups' => ['Betriebsrat'], 'count' => 1,
     ], [
@@ -171,10 +191,24 @@ assertContainsText('Technische Quelle', $md['content'], 'markdown should expose 
 assertSameValue(false, str_contains($md['content'], '(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)'), 'markdown must not repeat group conditions that the cells already express.');
 assertContainsText('Eigene Person oder eigenes Objekt', $md['content'], 'markdown should keep the residual (non-group) part of a mixed AND condition.');
 assertContainsText('## Hauptmatrix (Gruppenfamilien)', $md['content'], 'markdown should lead with the summarized group-family matrix.');
-assertContainsText('Filzmann Assistenzplanung · Assistenznehmer-Teams (2 Gruppen)', $md['content'], 'markdown should identify summarized group families.');
-assertContainsText('Filzmann Assistenzplanung · Einsatzbegleitung (1 Gruppe)', $md['content'], 'markdown should use the singular label for one-member families.');
-assertContainsText('X (1/2)', $md['content'], 'markdown should make partial family permissions explicit.');
-assertContainsText('gemischt (2/2)', $md['content'], 'markdown should expose conflicting values within a family.');
+// Team-Familien werden nicht aggregiert (teambezogene Berechtigungen): Einzelgruppen bleiben Spalten
+assertSameValue(false, str_contains($md['content'], 'Assistenznehmer-Teams (2 Gruppen)'), 'team families must not be aggregated into one export column.');
+assertSameValue(false, str_contains($md['content'], 'Einsatzbegleitung (1 Gruppe)'), 'team families must not be aggregated into one export column.');
+assertContainsText('flz-ASN-Ada', $md['content'], 'team family members stay visible as individual columns.');
+assertContainsText('flz-ASN-Berta', $md['content'], 'team family members stay visible as individual columns.');
+// Gemischte Rollen-Kombinationen (bereichsgestaffelte Rechte) werden nicht als
+// Familien-Spalte aggregiert, sondern als Einzelgruppen exportiert.
+assertSameValue(false, str_contains($md['content'], 'Team Gemischt (2 Gruppen)'), 'mixed-role families must not be aggregated into one export column.');
+assertContainsText('Team Gemischt · Assistenz', $md['content'], 'mixed-role family members stay visible as individual columns.');
+assertContainsText('Team Gemischt · Einsatzbegleitung', $md['content'], 'mixed-role family members stay visible as individual columns.');
+// Bereichsgruppen ohne eigene Spalte, Rollengruppen mit eigener Spalte
+assertSameValue(false, str_contains($md['content'], '| Bereich · Nordost |'), 'area groups must not get their own export column.');
+assertContainsText('| Rolle · Büroorganisation |', $md['content'], 'role groups stay export columns.');
+// Keine Familien-Aggregation mehr: Teilbelegung/gemischt entfallen, Einzelgruppen stehen in der Hauptmatrix
+assertSameValue(false, str_contains($md['content'], 'X (1/2)'), 'no aggregated n/m family cells in the main matrix anymore.');
+assertSameValue(false, str_contains($md['content'], 'gemischt (2/2)'), 'no aggregated mixed family cells in the main matrix anymore.');
+assertContainsText('| flz-ASN-Ada |', $md['content'], 'team members are individual columns in the main matrix.');
+assertContainsText('| flz-EB-Ada |', $md['content'], 'team members are individual columns in the main matrix.');
 assertContainsText('## Rohmatrix', $md['content'], 'markdown should retain the complete auditable raw matrix.');
 assertContainsText('flz-ASN-Ada', $md['content'], 'markdown should name raw family members.');
 assertContainsText('<table>', $html['content'], 'html export should contain table');
@@ -182,7 +216,7 @@ assertContainsText('Organisationsvertrag: VALID', $html['content'], 'html should
 assertContainsText('<th scope="col">Bedingung</th>', $html['content'], 'html should expose access conditions as their own column.');
 assertSameValue(false, str_contains($html['content'], '<td>test:files-policy</td><td>test:files-policy</td>'), 'HTML rows must align one-to-one with their declared evidence columns.');
 assertContainsText('Hauptmatrix (Gruppenfamilien)', $html['content'], 'html should lead with the summarized group-family matrix.');
-assertContainsText('title="flz-ASN-Ada: X; flz-ASN-Berta: -"', $html['content'], 'html should retain raw values on aggregated cells.');
+assertContainsText('title="flz-ASN-Ada: X"', $html['content'], 'html should retain the raw value on the individual team column.');
 assertContainsText('<h2>Rohmatrix</h2>', $html['content'], 'html should retain the complete auditable raw matrix.');
 foreach ([$json['content'], $csv['content'], $md['content'], $html['content']] as $content) {
     assertSameValue(false, str_contains($content, '/Personal/Akte'), 'Default exports must redact concrete shared paths in every format.');

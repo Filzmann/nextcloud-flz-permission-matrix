@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- BR-Gruppen-Erkennung: eigene Namensmuster entfernt; `BrGroupConfigService` nutzt den kanonischen `BrRoleGroupDetector` (flz_shared 0.6.0) für Kandidaten (organization zuerst, dann name-match). Ausgabeform unverändert. Vendor-Bundle auf 0.6.0 aktualisiert.
+
 - BPM-FOLDER-RIGHTS evaluiert (2026-12-08): neuer `ExternalStorageAdapter` (files_external) und präzisierter `FilesAccessControlAdapter` — NC 33–35 hat keinen öffentlichen OCP-Vertrag für ACL-Regeln/External-Mounts, daher fail-closed UNKNOWN (confidence low, PARTIAL) mit sichtbarem Warning statt behaupteter Rechte; deaktiviert leer. Registriert in `MatrixBuilder`; Test `tests/unit/FolderRightsAdaptersTest.php` (aktiv/deaktiviert, UNKNOWN, Zellen `?`, supports); PHP-/JS-Suiten grün.
 - BPM-ORGANIZATION-V1-LIFECYCLE bestanden (2026-12-08, beauftragter Runtime-Lauf auf NC 34.0.6 in isolierter DDEV-Instanz): Fresh Install mit Provider (org VALID, BR valid), Deaktivierung/Entfernung von flz_organization (org MISSING, semantische Gruppen UNKNOWN/leer, BR-Zugriff verweigert, Matrix/Scan/UI/API verfügbar), Reinstall (VALID). Runner `tests/organization-lifecycle-nc34-ddev.sh`, Evidence `docs/compatibility-evidence-2026-12-08.md`. BPM-NC-COMPAT bestanden (RC=0, 2026-12-08): volle Matrix fresh 33/34/35/36 + Upgrades 33→34/34→35/35→36 über alle 18 Apps grün; deklarierte Range 33–35 voll nachgewiesen, NC36-master als Ceiling grün. Evidence `docs/compatibility-evidence-2026-12-08.md` + `work/evidence-rc-20261208/`.
 

@@ -383,17 +383,45 @@ class ExportService {
             return $this->rawGroupColumns($snapshot);
         }
 
-        return array_map(static function(array $entry): array {
+        // Spiegelung zu JS groupColumns(): Kombinierte Familien mit gemischten
+        // Rollen haben bereichsgestaffelte Rechte (nur sich / eigener Bereich /
+        // fremder Bereich / alles). Diese Staffelung gilt pro Bereich, nicht pro
+        // Familie — solche Familien bekommen keine eigene aggregierte Spalte,
+        // sondern ihre Einzelgruppen bleiben als Spalten sichtbar.
+        $columns = [];
+        foreach ($snapshot->groupCatalog() as $entry) {
+            // Spiegelung zu JS groupColumns(): Bereichsgruppen (semantic_type area)
+            // haben keine eigenen Spalten; Rollengruppen (role) schon.
+            if ((string)($entry['semantic_type'] ?? '') === 'area') {
+                continue;
+            }
             $groups = array_values(array_map('strval', is_array($entry['groups'] ?? null) ? $entry['groups'] : []));
             $isFamily = ($entry['type'] ?? '') === 'family';
+            $members = is_array($entry['members'] ?? null) ? $entry['members'] : [];
+            // Team-Familien (Assistenznehmer-Teams) werden nicht aggregiert:
+            // Berechtigungen sind teambezogen (Kollegen des Teams sehen, Plaene
+            // des Teams bearbeiten/loeschen), daher bleiben die Einzelgruppen Spalten.
+            if ($isFamily) {
+                $memberLabels = [];
+                foreach ($members as $member) {
+                    $memberLabels[(string)($member['group'] ?? '')] = (string)($member['label'] ?? $member['group'] ?? '');
+                }
+                foreach ($groups as $group) {
+                    $columns[] = ['label' => $memberLabels[$group] ?? $group, 'groups' => [$group]];
+                }
+                continue;
+            }
+
             $label = (string)($entry['label'] ?? $entry['key'] ?? 'Gruppe');
             if ($isFamily) {
                 $count = count($groups);
                 $label .= ' (' . $count . ' ' . ($count === 1 ? 'Gruppe' : 'Gruppen') . ')';
             }
 
-            return ['label' => $label, 'groups' => $groups];
-        }, $snapshot->groupCatalog());
+            $columns[] = ['label' => $label, 'groups' => $groups];
+        }
+
+        return $columns;
     }
 
     private function rawGroupColumns(Snapshot $snapshot): array {

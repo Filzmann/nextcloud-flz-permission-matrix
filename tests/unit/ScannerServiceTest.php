@@ -43,7 +43,7 @@ namespace {
                 ]],
                 'apps' => [['app_id' => 'deck', 'display_name' => 'Deck', 'version' => '1.0', 'source' => 'appstore', 'restricted' => false, 'groups' => []]],
                 'rows' => [new MatrixRow('App', 'deck', 'Deck', 'App-Nutzung', 'App-Verfuegbarkeit', 'UNSUPPORTED', 'core-app-config', 'medium', ['Betriebsrat' => 'X'])],
-                'warnings' => ['deck: kein Detailadapter vorhanden.'],
+                'warnings' => ['deck: App-Gruppenbeschraenkung unklar.'],
                 'unsupported_apps' => ['deck'],
                 'adapter_status' => [],
                 'organization_snapshot' => [

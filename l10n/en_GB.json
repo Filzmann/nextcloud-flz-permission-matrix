@@ -188,6 +188,24 @@
     "{count} Berechtigung": "{count} permission",
     "{count} Berechtigungen": "{count} permissions",
     "{count} Gruppe": "{count} group",
-    "{count} Gruppen": "{count} groups"
+    "{count} Gruppen": "{count} groups",
+    "Nicht in der Baseline-Positivliste freigegeben (Strict Mode).": "Not approved in the baseline allowlist (strict mode).",
+    "Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.": "Approval: open Administration and set the baseline (group \"Datenschutzbeauftragte\"). Conditions see column \"Detail\". Comment approval conditions: column \"Detail\" of the row.",
+    "Kein Detailadapter": "No detail adapter",
+    "Nur App-Sichtbarkeit": "App visibility only",
+    "Apps ohne Detailadapter": "Apps without detail adapter",
+    "Offene Abdeckung": "Open coverage",
+    "Für diese Apps ist noch keine Detailquelle angebunden. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.": "No detail source is connected for these apps yet. Planned per app: a dedicated adapter, a scan of the app's own permission mechanisms, or native Nextcloud group assignment.",
+    "Apps ohne Detailadapter sind in der Übersicht der Abdeckungs-Cluster im Tab „Apps“ gruppiert.": "Apps without a detail adapter are grouped in the coverage clusters in the \"Apps\" tab.",
+    "Abdeckungs-Cluster": "Coverage clusters",
+    "Cluster": "Cluster",
+    "Anzahl": "Count",
+    "Apps": "Apps",
+    "Apps nach Abdeckungs-Cluster gruppiert": "Apps grouped by coverage cluster",
+    "Vollständig abgedeckt (eigener Adapter/Provider)": "Fully covered (own adapter/provider)",
+    "Teilweise abgedeckt": "Partially covered",
+    "Nextcloud-Default (Kern-Apps)": "Nextcloud default (core apps)",
+    "Kein Detailadapter (offen)": "No detail adapter (open)",
+    "Für diese Apps ist noch keine Detailquelle angebunden, sofern kein Adapter/Provider existiert. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.": "No detail source is connected for these apps unless an adapter/provider exists. Planned per app: a dedicated adapter, a scan of the app's own permission mechanisms, or native Nextcloud group assignment."
   }
 }

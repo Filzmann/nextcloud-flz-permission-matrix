@@ -20,11 +20,11 @@
         NOT_APPROVED: translate('flz_permission_matrix', 'Nicht freigegeben'),
         CHANGED: translate('flz_permission_matrix', 'Geändert'),
         UNKNOWN: translate('flz_permission_matrix', 'Unklar'),
-        UNSUPPORTED: translate('flz_permission_matrix', 'Nicht unterstützt'),
+        UNSUPPORTED: translate('flz_permission_matrix', 'Kein Detailadapter'),
         IMPLEMENTED: translate('flz_permission_matrix', 'Vollständig'),
         SUPPORTED: translate('flz_permission_matrix', 'Vollständig'),
         PARTIAL: translate('flz_permission_matrix', 'Teilweise'),
-        AVAILABILITY_ONLY: translate('flz_permission_matrix', 'Nur Verfügbarkeit'),
+        AVAILABILITY_ONLY: translate('flz_permission_matrix', 'Nur App-Sichtbarkeit'),
         BASELINE: translate('flz_permission_matrix', 'Baseline'),
         VALID: translate('flz_permission_matrix', 'Gültig'),
         KNOWN: translate('flz_permission_matrix', 'Bekannt'),
@@ -74,6 +74,38 @@
         return `<span class="pm-badge pm-badge-${esc(key)}">${esc(displayLabel(raw))}</span>`;
     }
 
+    /**
+     * Status-Badge einer Matrixzeile. Bei NOT_APPROVED nennt der Tooltip
+     * (title + aria-label) den jeweiligen Blocker (Warnings und
+     * Richtlinienbedingungen der Zeile) sowie den Freigabeweg ueber die
+     * Baseline in der Verwaltung.
+     */
+    function statusBadge(row) {
+        const status = String(row.status || 'UNKNOWN');
+        if (status !== 'NOT_APPROVED') {
+            return badge(status);
+        }
+        const blockers = [];
+        (Array.isArray(row.warnings) ? row.warnings : []).forEach((warning) => {
+            const text = String(warning || '').trim();
+            if (text !== '') {
+                blockers.push(text);
+            }
+        });
+        (Array.isArray(row.access_rules) ? row.access_rules : []).forEach((rule) => {
+            const text = String(rule.condition_text || '').trim();
+            if (text !== '') {
+                blockers.push(text);
+            }
+        });
+        const blocker = blockers.length > 0
+            ? blockers.join(' · ')
+            : translate('flz_permission_matrix', 'Nicht in der Baseline-Positivliste freigegeben (Strict Mode).');
+        const hint = translate('flz_permission_matrix', 'Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.');
+        const info = `${blocker} — ${hint}`;
+        return `<span class="pm-badge pm-badge-not_approved" tabindex="0" title="${esc(info)}" aria-label="${esc(displayLabel(status) + ': ' + info)}">${esc(displayLabel(status))}</span>`;
+    }
+
     function empty(message) {
         return `<p class="pm-empty">${esc(message)}</p>`;
     }
@@ -94,8 +126,8 @@
         const organization = (snapshot.metadata || {}).organization_snapshot || {};
         const stats = [
             [translate('flz_permission_matrix', 'Nextcloud-Version'), snapshot.nextcloud_version],
-            [translate('flz_permission_matrix', 'Letzter Scan'), snapshot.created_at],
-            [translate('flz_permission_matrix', 'Organisationsvertrag'), `${displayLabel(organization.status || 'UNKNOWN')} · v${organization.contract_version || 0} / Definition ${organization.definition_version || 0}`],
+            [translate('flz_permission_matrix', 'Letzter Scan'), formatTimestamp(snapshot.created_at)],
+            [translate('flz_permission_matrix', 'Organisationsvertrag'), `${displayLabel(organization.status || 'UNKNOWN')} · v${organization.contract_version || 0} · Definition ${organization.definition_version || 0}`],
             [translate('flz_permission_matrix', 'Organisationsprüfsumme'), organization.checksum || translate('flz_permission_matrix', 'nicht verfügbar')],
             [translate('flz_permission_matrix', 'Gruppen'), summary.group_count],
             [translate('flz_permission_matrix', 'Gruppenfamilien'), summary.group_family_count],
@@ -103,7 +135,7 @@
             [translate('flz_permission_matrix', 'Gruppenbeschraenkte Apps'), summary.restricted_app_count],
             [translate('flz_permission_matrix', 'Berechtigungsobjekte'), summary.object_count],
             [translate('flz_permission_matrix', 'Warnungen'), summary.warning_count],
-            [translate('flz_permission_matrix', 'Nicht unterstuetzte Apps'), summary.unsupported_count]
+            [translate('flz_permission_matrix', 'Apps ohne Detailadapter'), summary.unsupported_count]
         ];
 
         return `
@@ -112,16 +144,106 @@
                 ${stats.map(([label, value]) => `<div class="pm-stat"><span>${esc(label)}</span><strong>${esc(value ?? '-')}</strong></div>`).join('')}
             </div>
             <div class="pm-warning-list">${renderWarnings(snapshot)}</div>
+            <p class="pm-hint">${translate('flz_permission_matrix', 'Apps ohne Detailadapter sind in der Übersicht der Abdeckungs-Cluster im Tab „Apps“ gruppiert.')}</p>
         `;
     }
 
     function renderWarnings(snapshot) {
-        const warnings = [...(snapshot.warnings || []), ...(snapshot.unsupported_apps || []).map((app) => `Nicht unterstuetzt: ${app}`)];
+        // "Kein Detailadapter" ist offene Abdeckung (siehe Abdeckungs-Cluster im
+        // Apps-Tab) und keine Warnung — auch nicht in älteren Bestands-Snapshots.
+        const warnings = [...(snapshot.warnings || [])]
+            .filter((warning) => !/kein Detailadapter vorhanden\.?$/i.test(String(warning)));
         if (!warnings.length) {
             return '';
         }
 
         return `<h2>Warnungen</h2><ul>${warnings.map((warning) => `<li>${esc(warning)}</li>`).join('')}</ul>`;
+    }
+
+    /** Zeitstempel sprachabhaengig lesbar (de: 05.07.2026, 12:00). */
+    function formatTimestamp(value) {
+        const raw = String(value ?? '');
+        const date = new Date(raw);
+        if (raw === '' || Number.isNaN(date.getTime())) {
+            return raw || '-';
+        }
+        const locale = (typeof document !== 'undefined' && document.documentElement?.lang)
+            || (typeof navigator !== 'undefined' && navigator.language)
+            || 'de';
+        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    }
+
+    /**
+     * Abdeckungs-Cluster je App. Vertrag: Detailabdeckung wird nur behauptet, wenn
+     * ein echter Adapter oder PermissionProvider existiert; fremde Apps ohne Adapter
+     * bleiben ehrlich "Kein Detailadapter" (offen), Kern-Apps "Nextcloud-Default".
+     */
+    const CLUSTER_ORDER = ['implemented', 'partial', 'nextcloud-default', 'availability', 'unsupported', 'unknown'];
+
+    function coverageCluster(snapshot, appId) {
+        const coverage = adapterCoverage(snapshot, appId);
+        if ((coverage === 'UNSUPPORTED' || coverage === 'UNKNOWN') && appSource(snapshot, appId) === 'shipped') {
+            return 'nextcloud-default';
+        }
+        if (coverage === 'IMPLEMENTED') {
+            return 'implemented';
+        }
+        if (coverage === 'PARTIAL') {
+            return 'partial';
+        }
+        if (coverage === 'UNSUPPORTED') {
+            return 'unsupported';
+        }
+        const statuses = (snapshot.adapter_status || [])
+            .filter((entry) => String(entry.app_id) === String(appId))
+            .map((entry) => String(entry.status || 'UNKNOWN'));
+        if (statuses.length > 0 && statuses.every((status) => status === 'AVAILABILITY_ONLY')) {
+            return 'availability';
+        }
+        return 'unknown';
+    }
+
+    function clusterLabel(cluster) {
+        return {
+            implemented: translate('flz_permission_matrix', 'Vollständig abgedeckt (eigener Adapter/Provider)'),
+            partial: translate('flz_permission_matrix', 'Teilweise abgedeckt'),
+            'nextcloud-default': translate('flz_permission_matrix', 'Nextcloud-Default (Kern-Apps)'),
+            availability: translate('flz_permission_matrix', 'Nur App-Sichtbarkeit'),
+            unsupported: translate('flz_permission_matrix', 'Kein Detailadapter (offen)'),
+            unknown: translate('flz_permission_matrix', 'Unklar'),
+        }[cluster] || cluster;
+    }
+
+    function renderCoverageClusters(snapshot) {
+        const apps = snapshot.apps || [];
+        const clusters = new Map(CLUSTER_ORDER.map((cluster) => [cluster, []]));
+        apps.forEach((app) => {
+            const cluster = coverageCluster(snapshot, app.app_id);
+            clusters.get(clusters.has(cluster) ? cluster : 'unknown').push(app);
+        });
+        const rows = CLUSTER_ORDER
+            .map((cluster) => ({ cluster, apps: clusters.get(cluster) || [] }))
+            .filter((entry) => entry.apps.length > 0);
+        if (!rows.length) {
+            return '';
+        }
+
+        return `
+            <h2>${translate('flz_permission_matrix', 'Abdeckungs-Cluster')}</h2>
+            <p>${translate('flz_permission_matrix', 'Für diese Apps ist noch keine Detailquelle angebunden, sofern kein Adapter/Provider existiert. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.')}</p>
+            <div class="pm-table-wrap" tabindex="0" role="region" aria-label="${esc(translate('flz_permission_matrix', 'Apps nach Abdeckungs-Cluster gruppiert'))}">
+                <table class="pm-table pm-cluster-table">
+                    <thead><tr><th scope="col">${translate('flz_permission_matrix', 'Cluster')}</th><th scope="col">${translate('flz_permission_matrix', 'Anzahl')}</th><th scope="col">${translate('flz_permission_matrix', 'Apps')}</th></tr></thead>
+                    <tbody>
+                        ${rows.map(({ cluster, apps: clusterApps }) => `
+                            <tr>
+                                <th scope="row">${esc(clusterLabel(cluster))}</th>
+                                <td>${clusterApps.length}</td>
+                                <td>${clusterApps.map((app) => `<span class="pm-app-chip">${coverageBadge(snapshot, app.app_id)} ${esc(app.display_name || app.app_id)}</span>`).join(' ')}</td>
+                            </tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>`;
     }
 
     /**
@@ -188,7 +310,7 @@
     /**
      * Zweck: Abdeckungs-Badge je App. Mit Nextcloud ausgelieferte Kern-Apps ohne
      * Detailadapter bedeuten fachlich "Nextcloud-Default" (App-Verfügbarkeit über die
-     * Nextcloud-App-Konfiguration), nicht "Nicht unterstützt".
+     * Nextcloud-App-Konfiguration), nicht "Kein Detailadapter".
      */
     function coverageBadge(snapshot, appId) {
         const coverage = adapterCoverage(snapshot, appId);
@@ -293,7 +415,7 @@
                 <th scope="row" class="pm-permission-cell">${esc(row.object)}<small>${esc(displayLabel(row.object_type))}</small></th>
                 <td class="pm-detail-cell">${renderAccessRules(row)}</td>
                 <td>${esc(row.permission_type)}</td>
-                <td>${badge(row.status)}</td>
+                <td>${statusBadge(row)}</td>
                 ${groupCells(row)}
             </tr>`;
 
@@ -314,7 +436,7 @@
                 </th>
                 <td class="pm-detail-cell">${renderRuleList(row)}</td>
                 <td>${esc(row.permission_type)}</td>
-                <td>${badge(row.status)}</td>
+                <td>${statusBadge(row)}</td>
                 ${groupCells(row)}
             </tr>`;
         };
@@ -379,6 +501,7 @@
             return empty(translate('flz_permission_matrix', 'Keine Appdaten vorhanden.'));
         }
         return `
+            ${renderCoverageClusters(snapshot)}
             <div class="pm-list">
                 ${(snapshot.apps || []).map((app) => `
                     <article class="pm-list-item">
@@ -565,15 +688,49 @@
      * - GroupCatalogService erzeugt snapshot.group_catalog; Matrix, Gruppenansicht und Filter
      *   verwenden hier dieselbe normalisierte Spaltenstruktur.
      */
+    /**
+     * Team-Familien (Assistenznehmer-Teams) bekommen keine eigene aggregierte
+     * Spalte: Um einen Assistenznehmer gruppieren sich die Rollen (Assistenten,
+     * je eine Einsatzbegleitung, eine Pflegefachkraft), und die Berechtigung ist
+     * teambezogen (z. B. Kollegen des Teams sehen, Plaene des Teams bearbeiten/
+     * loeschen) — nicht familienbezogen. Daher erscheinen die Einzelgruppen
+     * (pro Team/Rolle) als Spalten.
+     */
     function groupColumns(snapshot, mode = 'summary') {
         if (mode === 'summary' && Array.isArray(snapshot.group_catalog) && snapshot.group_catalog.length > 0) {
-            return snapshot.group_catalog.map((entry) => ({
-                key: String(entry.key),
-                label: String(entry.label || entry.key),
-                type: entry.type === 'family' ? 'family' : 'group',
-                groups: Array.isArray(entry.groups) ? entry.groups.map(String) : [],
-                count: Number(entry.count || (entry.groups || []).length || 1)
-            }));
+            const columns = [];
+            snapshot.group_catalog.forEach((entry) => {
+                // Bereichsgruppen (z. B. Bereich Nordost/West/Sued) bekommen keine
+                // eigenen Spalten: Bereichsrechte sind pro Bereich gestaffelt und
+                // schraenken nur ein, wen ein Team sieht (z. B. darf Buero Nordost
+                // Teams von Nordost, aber nicht von West sehen). Rollengruppen
+                // (Bueroorganisation, Buerolleitung, Einsatzbegleitung) bleiben Spalten.
+                if (String(entry.semantic_type || '') === 'area') {
+                    return;
+                }
+                if (entry.type === 'family') {
+                    const members = new Map((Array.isArray(entry.members) ? entry.members : []).map((member) => [String(member.group), member]));
+                    (Array.isArray(entry.groups) ? entry.groups : []).forEach((group) => {
+                        const raw = String(group);
+                        columns.push({
+                            key: raw,
+                            label: String(members.get(raw)?.label || raw),
+                            type: 'group',
+                            groups: [raw],
+                            count: 1
+                        });
+                    });
+                    return;
+                }
+                columns.push({
+                    key: String(entry.key),
+                    label: String(entry.label || entry.key),
+                    type: entry.type === 'family' ? 'family' : 'group',
+                    groups: Array.isArray(entry.groups) ? entry.groups.map(String) : [],
+                    count: Number(entry.count || (entry.groups || []).length || 1)
+                });
+            });
+            return columns;
         }
         if (mode === 'teams' && Array.isArray(snapshot.group_catalog) && snapshot.group_catalog.length > 0) {
             const members = new Map();
@@ -791,6 +948,7 @@
         byId,
         esc,
         badge,
+        statusBadge,
         displayLabel,
         renderOverview,
         renderMatrix,
@@ -800,7 +958,10 @@
         renderSnapshots,
         renderSetup,
         fillFilters,
+        formatTimestamp,
         adapterCoverage,
+        coverageCluster,
+        renderCoverageClusters,
         matrixSections,
         groupColumns,
         aggregateCell,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\FlzPermissionMatrix\Service;
 
 use OCA\FlzPermissionMatrix\Exception\ConfigValidationException;
+use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\Service\BrRoleGroupDetector;
 use OCP\IGroupManager;
 
 /**
@@ -27,18 +28,15 @@ final class BrGroupConfigService
         'deputy' => 'works_council_deputy',
     ];
 
-    /** @var array<string,string> Rolle -> Regex für den Namensabgleich vorhandener Gruppen */
-    private const ROLE_NAME_PATTERNS = [
-        'member' => '/^(BR[-_ ]?Mitglieder|Betriebsrat|works.?council[-_ ]?members?)$/iu',
-        'chair' => '/Vorsitzende?$/iu',
-        'deputy' => '/Stellvertreter$/iu',
-    ];
+    private BrRoleGroupDetector $detector;
 
     public function __construct(
         private ConfigService $config,
         private OrganizationSnapshotService $organization,
         private IGroupManager $groups,
     ) {
+        // Kanonische Namensmuster liegen im Shared-Service (flz_shared).
+        $this->detector = new BrRoleGroupDetector($groups);
     }
 
     /**
@@ -79,33 +77,29 @@ final class BrGroupConfigService
     public function state(): array
     {
         $roles = $this->roles();
-        $groups = array_map(
-            static fn($group): string => $group->getGID(),
-            $this->groups->search(''),
-        );
-        sort($groups, SORT_NATURAL | SORT_FLAG_CASE);
+        $groups = $this->detector->existingGroupIds();
 
-        foreach ($roles as $role => $resolved) {
-            $candidates = [];
-            $seen = [];
-            $identityKey = self::ROLE_IDENTITY_KEYS[$role];
-            $organization = $this->organization->snapshot();
-            $identityGroups = is_array($organization['identity_groups'] ?? null) ? $organization['identity_groups'] : [];
+        $preferredByRole = [];
+        $organization = $this->organization->snapshot();
+        $identityGroups = is_array($organization['identity_groups'] ?? null) ? $organization['identity_groups'] : [];
+        foreach (self::ROLE_IDENTITY_KEYS as $role => $identityKey) {
             $mapping = $identityGroups[$identityKey] ?? null;
             $identityGroupId = is_array($mapping) ? ($mapping['groupId'] ?? null) : null;
             if (is_string($identityGroupId) && ConfigService::isValidGroupIdFormat(trim($identityGroupId))) {
-                $candidates[] = ['group_id' => trim($identityGroupId), 'detected_via' => 'organization'];
-                $seen[trim($identityGroupId)] = true;
+                $preferredByRole[$role] = trim($identityGroupId);
             }
-            $pattern = self::ROLE_NAME_PATTERNS[$role];
-            foreach ($groups as $gid) {
-                if (isset($seen[$gid])) {
-                    continue;
-                }
-                if (preg_match($pattern, $gid) === 1) {
-                    $candidates[] = ['group_id' => $gid, 'detected_via' => 'name-match'];
-                    $seen[$gid] = true;
-                }
+        }
+        $candidatesByRole = $this->detector->candidates($preferredByRole);
+
+        foreach ($roles as $role => $resolved) {
+            $candidates = $candidatesByRole[$role] ?? [];
+            // Vertragsgruppe wird auch dann als erster Kandidat geführt, wenn sie auf der Instanz noch nicht existiert.
+            if (isset($preferredByRole[$role])) {
+                $candidates = array_values(array_filter(
+                    $candidates,
+                    static fn(array $candidate): bool => $candidate['group_id'] !== $preferredByRole[$role],
+                ));
+                array_unshift($candidates, ['group_id' => $preferredByRole[$role], 'detected_via' => 'organization']);
             }
             $roles[$role]['candidates'] = $candidates;
         }

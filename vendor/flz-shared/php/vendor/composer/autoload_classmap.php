@@ -19,6 +19,7 @@ return array(
     'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Controller\\ApiResponder' => $baseDir . '/src/Controller/ApiResponder.php',
     'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Model\\ModelApiTrait' => $baseDir . '/src/Model/ModelApiTrait.php',
     'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\AppLogger' => $baseDir . '/src/Service/AppLogger.php',
+    'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\BrRoleGroupDetector' => $baseDir . '/src/Service/BrRoleGroupDetector.php',
     'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\DemoAccountProvisioningService' => $baseDir . '/src/Service/DemoAccountProvisioningService.php',
     'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\GroupProvisioningService' => $baseDir . '/src/Service/GroupProvisioningService.php',
     'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\StandaloneNavigationListener' => $baseDir . '/src/SuiteNavigation/StandaloneNavigationListener.php',

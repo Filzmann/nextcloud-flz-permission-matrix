@@ -181,7 +181,7 @@
 
 .pm-stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 8px;
     margin: 8px 0 12px;
 }
@@ -189,6 +189,7 @@
 .pm-stat,
 .pm-list-item,
 .pm-diff {
+    min-width: 0;
     border: 1px solid var(--color-border);
     border-radius: 6px;
     padding: 8px;
@@ -205,6 +206,7 @@
     display: block;
     margin-top: 4px;
     font-size: 20px;
+    overflow-wrap: anywhere;
 }
 
 .pm-table-wrap {
@@ -237,7 +239,7 @@
 
 .pm-table {
     width: 100%;
-    min-width: 860px;
+    min-width: 620px;
     border-collapse: collapse;
     background: var(--color-main-background);
 }
@@ -264,8 +266,8 @@
 .pm-permission-cell {
     position: sticky;
     left: 0;
-    min-width: 260px;
-    max-width: 360px;
+    min-width: 150px;
+    max-width: 230px;
     z-index: 2;
     background: var(--color-main-background);
 }
@@ -283,18 +285,28 @@
     white-space: normal !important;
 }
 
+/* Erste vier Spalten (Berechtigung, Detail, Art, Status) bewusst schmal, damit
+   moeglichst viele Gruppen-Kreuze gleichzeitig sichtbar sind */
+.pm-table thead th:nth-child(3),
+.pm-table thead th:nth-child(4),
+.pm-table tbody td:nth-child(3),
+.pm-table tbody td:nth-child(4) {
+    width: 1%;
+    white-space: nowrap;
+}
+
 /* Beschreibungsspalte bewusst schmaler als die Berechtigungsspalte; Zellen duerfen
    umbrechen (Spezifitaet .pm-table td.pm-detail-cell schlaegt .pm-table td nowrap),
    damit langer Text nicht in die Nachbarspalte ueberlappt */
 .pm-detail-col {
-    width: 210px;
-    min-width: 150px;
-    max-width: 250px;
+    width: 140px;
+    min-width: 110px;
+    max-width: 170px;
 }
 
 .pm-table td.pm-detail-cell {
-    min-width: 150px;
-    max-width: 250px;
+    min-width: 110px;
+    max-width: 170px;
     white-space: normal;
     overflow-wrap: break-word;
 }
@@ -322,17 +334,23 @@
     background: var(--color-primary-element);
 }
 
+/* App-Titelzeile bleibt beim horizontalen Scrollen links stehen, der Appname
+   bleibt dadurch immer sichtbar (nur der Rest der Zeile scrollt mit) */
 .pm-app-heading th {
+    position: sticky;
+    left: 0;
+    z-index: 2;
     padding: 0;
     background: var(--color-background-hover);
 }
 
 .pm-app-heading button {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px;
+    gap: 2px 8px;
     width: 100%;
-    padding: 8px;
+    padding: 6px 8px;
     border: 0;
     background: transparent;
     text-align: left;
@@ -345,7 +363,7 @@
 /* Apps ohne Detailabdeckung: eine fusionierte Zeile aus App-Kopf und App-Nutzung
    (keine Aufklapp-Schaltung, keine doppelte App-Zeile, X-Zellen direkt in der Zeile) */
 .pm-app-heading-flat th {
-    padding: 8px;
+    padding: 6px 8px;
     vertical-align: top;
 }
 
@@ -361,19 +379,19 @@
     font-weight: 400;
 }
 
+/* App-Kopf kompakt, aber umbruchfaehig: bei schmaler Spalte rutschen Badge und
+   Zaehler in die naechste Zeile statt uebereinander zu liegen */
 .pm-app-heading-label {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px;
+    gap: 2px 8px;
     text-align: left;
 }
 
-.pm-app-heading-label small {
-    margin-left: auto;
-}
-
+.pm-app-heading-label small,
 .pm-app-heading small {
-    margin-left: auto;
+    margin-left: 0;
 }
 
 .pm-coverage {
@@ -427,7 +445,13 @@
 }
 
 .pm-cell {
+    width: 1%;
+    min-width: 34px;
+    padding-right: 4px;
+    padding-left: 4px;
     font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .pm-cell-x,
@@ -454,9 +478,53 @@
 .pm-cell-na,
 .pm-badge-yellow,
 .pm-badge-unknown,
-.pm-badge-unsupported,
 .pm-badge-changed {
     color: #8a5a00;
+}
+
+/* Offene Abdeckung (kein Detailadapter) ist kein Fehler, sondern neutraler Info-Status */
+.pm-badge-unsupported,
+.pm-badge-availability-only {
+    color: #0a58ca;
+}
+
+.pm-badge-nextcloud-default {
+    color: var(--color-text-maxcontrast);
+}
+
+.pm-hint {
+    margin-top: 12px;
+    color: var(--color-text-maxcontrast);
+}
+
+/* Abdeckungs-Cluster im Apps-Tab */
+.pm-cluster-table th,
+.pm-cluster-table td {
+    vertical-align: top;
+}
+
+.pm-app-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 6px 2px 0;
+    padding: 2px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.pm-info-list {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border-left: 3px solid #0a58ca;
+    background: var(--color-background-hover);
+    border-radius: 4px;
+}
+
+.pm-info-list h2 {
+    margin-top: 0;
+    font-size: 15px;
 }
 
 .pm-badge {

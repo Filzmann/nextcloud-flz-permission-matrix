@@ -25,7 +25,16 @@ const snapshot = {
             { group: 'flz-EB-Ada', label: 'Rolle EB · Ada', team: null, role: 'eb' }
         ] },
         { key: 'Betriebsrat', label: 'Betriebsrat', type: 'group', groups: ['Betriebsrat'], count: 1, meaning_status: 'UNKNOWN' },
-        { key: 'IKT-Ausschuss', label: 'IKT-Ausschuss', type: 'group', groups: ['IKT-Ausschuss'], count: 1, meaning_status: 'KNOWN' }
+        { key: 'IKT-Ausschuss', label: 'IKT-Ausschuss', type: 'group', groups: ['IKT-Ausschuss'], count: 1, meaning_status: 'KNOWN' },
+        { key: 'family:flzplaner_mixed', label: 'Team Gemischt · Kombination', type: 'family', groups: ['flz-MIX-A', 'flz-MIX-B'], count: 2, members: [
+            { group: 'flz-MIX-A', label: 'Team Gemischt · Assistenz', team: 'Gemischt', role: 'assistant' },
+            { group: 'flz-MIX-B', label: 'Team Gemischt · Einsatzbegleitung', team: 'Gemischt', role: 'eb' }
+        ] },
+        { key: 'Bereich Nordost', label: 'Bereich · Nordost', type: 'group', semantic_type: 'area', semantic_key: 'nordost', groups: ['Bereich Nordost'], count: 1 },
+        { key: 'Bereich West', label: 'Bereich · West', type: 'group', semantic_type: 'area', semantic_key: 'west', groups: ['Bereich West'], count: 1 },
+        { key: 'Büroorganisation', label: 'Rolle · Büroorganisation', type: 'group', semantic_type: 'role', semantic_key: 'buero_organisation', groups: ['Büroorganisation'], count: 1 },
+        { key: 'Büroleitung', label: 'Rolle · Büroleitung', type: 'group', semantic_type: 'role', semantic_key: 'bueroleitung', groups: ['Büroleitung'], count: 1 },
+        { key: 'Einsatzbegleitung', label: 'Rolle · Einsatzbegleitung', type: 'group', semantic_type: 'role', semantic_key: 'eb', groups: ['Einsatzbegleitung'], count: 1 }
     ],
     summary: { compliance_status: 'yellow', group_count: 4, group_family_count: 1, app_count: 1, object_count: 1, warning_count: 1, unsupported_count: 1 },
     metadata: { organization_snapshot: { status: 'VALID', contract_version: 1, definition_version: 4, checksum: 'abc123' } },
@@ -158,9 +167,22 @@ const apps = render.renderApps(snapshot);
 const groups = render.renderGroups(snapshot);
 const diffs = render.renderDiffs(snapshot);
 
-assert(overview.includes('Nicht unterstuetzte Apps'));
+assert(overview.includes('Apps ohne Detailadapter'));
+// Zeitstempel sprachabhaengig lesbar statt ISO-Rohwert
+assert(!overview.includes('2026-07-05T12:00:00'), 'ISO-Zeitstempel darf nicht roh ausgegeben werden.');
+assert(render.formatTimestamp('2026-07-05T12:00:00+00:00') !== '2026-07-05T12:00:00+00:00');
+assert(render.formatTimestamp('') === '-');
+// "Kein Detailadapter" ist offene Abdeckung, keine Warnung (auch in Bestands-Snapshots)
+assert(!overview.includes('kein Detailadapter vorhanden'));
+// Die Cluster-Tabelle gehoert in den Apps-Tab, nicht auf die Startseite
+assert(!overview.includes('pm-cluster-table'));
+assert(overview.includes('Abdeckungs-Cluster im Tab'));
+assert(apps.includes('pm-cluster-table'));
+assert(apps.includes('Abdeckungs-Cluster'));
+assert(apps.includes('Kein Detailadapter (offen)'));
+assert(apps.includes('pm-app-chip'));
 assert(overview.includes('Organisationsvertrag'));
-assert(overview.includes('Gültig · v1 / Definition 4'));
+assert(overview.includes('Gültig · v1 · Definition 4'));
 assert(overview.includes('Deck &lt;unklar&gt;'));
 assert(!overview.includes('Deck <unklar>'));
 assert(matrix.includes('Deck &lt;Test&gt;'));
@@ -172,12 +194,28 @@ assert(matrix.includes('data-pm-matrix-scroll'));
 // App ohne Detailabdeckung: kein Aufklapp-Schalter, X direkt in der Zeile
 assert(!matrix.includes('data-app-toggle="deck"'));
 assert(matrix.includes('data-app-toggle="flztest"'));
+// Kombinierte Familien (gemischte Rollen, bereichsgestaffelte Rechte) bekommen
+// keine eigene Spalte; ihre Einzelgruppen bleiben als Spalten sichtbar.
+assert(!matrix.includes('data-group-focus="family:flzplaner_mixed"'), 'Gemischte Familien duerfen nicht als eigene Spalte aggregiert werden.');
+assert(matrix.includes('data-group-focus="flz-MIX-A"'), 'Einzelgruppen der gemischten Familie bleiben sichtbar.');
+assert(matrix.includes('data-group-focus="flz-MIX-B"'));
+// Team-Familien (Assistenznehmer-Teams) werden nicht aggregiert: Berechtigungen
+// sind teambezogen (Kollegen des Teams sehen, Plaene des Teams bearbeiten)
+assert(!matrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Team-Familien duerfen keine eigene Spalte sein.');
+assert(matrix.includes('data-group-focus="flz-ASN-Ada"'), 'Einzelgruppen der Team-Familie bleiben als Spalten sichtbar.');
+assert(matrix.includes('data-group-focus="flz-ASN-Berta"'));
+// Bereichsgruppen haben keine eigenen Spalten, Rollengruppen schon
+assert(!matrix.includes('data-group-focus="Bereich Nordost"'), 'Bereichsgruppen duerfen keine eigenen Spalten sein.');
+assert(!matrix.includes('data-group-focus="Bereich West"'));
+assert(matrix.includes('data-group-focus="Büroorganisation"'), 'Rollengruppen (Büroorganisation) bleiben Spalten.');
+assert(matrix.includes('data-group-focus="Büroleitung"'));
+assert(matrix.includes('data-group-focus="Einsatzbegleitung"'));
 assert(matrix.includes('pm-app-section-flat'));
 assert(matrix.includes('<th scope="col" class="pm-detail-col">Detail</th>'));
 assert(matrix.includes('<td class="pm-detail-cell">'));
 assert(matrix.includes('<strong>Deck &lt;Test&gt;</strong>'));
 assert(matrix.includes('1 Berechtigung'));
-assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-unsupported">Nicht unterstützt</span>'));
+assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-unsupported">Kein Detailadapter</span>'));
 assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-implemented">Vollständig</span>'));
 // Kern-App (mit Nextcloud ausgeliefert) ohne Detailadapter: "Nextcloud-Default" statt "Nicht unterstützt"
 assert(matrix.includes('pm-badge-nextcloud-default">Nextcloud-Default</span>'));
@@ -200,12 +238,10 @@ assert(matrix.includes('flztest:AccessService · Hoch'), 'Quellzeile bleibt auch
 assert(matrix.includes('core-app-config · Hoch'));
 assert(matrix.includes('permission-provider:v1 · Hoch'));
 assert(matrix.includes('<small>App-Berechtigung</small>'));
-assert(matrix.includes('Filzmann Assistenzplanung · Assistenznehmer-Teams'));
-assert(matrix.includes('<small>1 Gruppe</small>'));
-assert(matrix.includes('X (1/2)'));
-assert(matrix.includes('flz-ASN-Ada: X; flz-ASN-Berta: -'));
-assert(matrix.includes('aria-label="Filzmann Assistenzplanung · Assistenznehmer-Teams: X (1/2). Einzelwerte: flz-ASN-Ada: X; flz-ASN-Berta: -"'));
-assert(!matrix.includes('data-group-focus="flz-ASN-Ada"'));
+// Team-Familien werden im Summary nicht aggregiert: Einzelgruppen mit eigenen Zellen
+assert(!matrix.includes('X (1/2)'), 'Keine Familien-Aggregation (n/m) mehr im Summary.');
+assert(matrix.includes('aria-label="Team Ada · Assistenz: X"'));
+assert(matrix.includes('aria-label="Team Berta · Assistenz: -"'));
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Ada"'));
 assert(teamMatrix.includes('Team Ada · Assistenz'));
 assert(teamMatrix.includes('Rolle EB · Ada'));
@@ -214,17 +250,18 @@ assert(teamMatrix.indexOf('Team Ada · Assistenz') < teamMatrix.indexOf('Rolle E
 assert(!collapsedMatrix.includes('<td>Test-Recht</td>'));
 assert(collapsedMatrix.includes('<td>App-Verfuegbarkeit</td>'));
 assert(apps.includes('Deck &lt;Test&gt;'));
-assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge-unsupported">Nicht unterstützt</span></dd>'));
+assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge-unsupported">Kein Detailadapter</span></dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>App-Store</dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>Lokal installiert</dd>'));
-assert(groups.includes('<summary>Rohgruppen anzeigen</summary>'));
-assert(groups.includes('<li>flz-ASN-Ada</li>'));
+// Team-Familien erscheinen in der Gruppenansicht als Einzelgruppen (teambezogene Berechtigungen)
+assert(groups.includes('<h2>Team Ada · Assistenz</h2>'));
+assert(groups.includes('<h2>Team Berta · Assistenz</h2>'));
 assert(groups.includes('<dt>Bedeutung</dt><dd><span class="pm-badge pm-badge-unknown">Unklar</span></dd>'));
 assert(diffs.includes('App-Gruppe erweitert'));
 
 const mixed = render.aggregateCell(
     { 'flz-ASN-Ada': 'X', 'flz-ASN-Berta': '?' },
-    render.groupColumns(snapshot, 'summary')[0]
+    { key: 'family:test', label: 'Familie', type: 'family', groups: ['flz-ASN-Ada', 'flz-ASN-Berta'], count: 2 }
 );
 assert.deepStrictEqual(mixed, {
     value: 'gemischt (2/2)',
@@ -435,5 +472,40 @@ assert.ok(chairSelect[1].includes('<option value="">—</option>'), 'optional ro
 assert.ok(!chairSelect[0].includes('required'), 'optional roles are not required');
 
 assert.ok(render.renderSetup(null).includes('Kein Erststart-Stand'), 'missing setup state renders a German empty state');
+
+// Status-Badge NOT_APPROVED: Blocker (Warnings + Richtlinienbedingungen) und
+// Freigabeweg muessen im Tooltip (title) und per aria-label stehen.
+const blockedSnapshot = {
+    apps: [{ app_id: 'flztest', display_name: 'Flztest' }],
+    adapter_status: [{ app_id: 'flztest', adapter: 'PermissionProviderAdapter', status: 'SUPPORTED', confidence: 'high', warnings: [] }],
+    groups: ['Betriebsrat'],
+    group_catalog: [{ key: 'Betriebsrat', label: 'Betriebsrat', type: 'group', groups: ['Betriebsrat'], count: 1 }],
+    matrix: [{
+        object_type: 'AppPermission',
+        app_id: 'flztest',
+        object: 'flztest',
+        detail: 'Providerabdeckung',
+        permission_type: 'Test-Recht',
+        status: 'NOT_APPROVED',
+        source: 'permission-provider:v1',
+        confidence: 'high',
+        cells: { Betriebsrat: 'X' },
+        warnings: ['Nicht in der Baseline-Positivliste.'],
+        access_rules: [{
+            permission: 'flztest.use', effect: 'allow', scope: 'app:flztest',
+            condition: { operator: 'group', group_id: 'Betriebsrat' },
+            condition_text: 'Gruppe Betriebsrat', condition_text_residual: '', source: 'permission-provider:v1', confidence: 'high'
+        }]
+    }],
+    summary: {},
+    metadata: {}
+};
+const blockedMatrix = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' });
+assert.ok(blockedMatrix.includes('pm-badge-not_approved'), 'NOT_APPROVED-Badge muss gerendert werden.');
+assert.ok(blockedMatrix.includes('title="Nicht in der Baseline-Positivliste. · Gruppe Betriebsrat — Freigabe:'), 'Tooltip muss Blocker und Freigabeweg enthalten.');
+assert.ok(blockedMatrix.includes('aria-label="Nicht freigegeben: Nicht in der Baseline-Positivliste. · Gruppe Betriebsrat'), 'aria-label muss den Blocker nennen.');
+assert.ok(blockedMatrix.includes('tabindex="0"'), 'Badge muss per Tastatur erreichbar sein.');
+// App-Titelzeile (aufklappbar) ueber alle Spalten: CSS macht sie sticky left (Appname sichtbar)
+assert.ok(blockedMatrix.includes('pm-app-heading'), 'App-Titelzeile muss vorhanden sein.');
 
 console.log('Permission Matrix render smoke test passed.');

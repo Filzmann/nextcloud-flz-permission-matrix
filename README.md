@@ -6,7 +6,7 @@ Nextcloud-App `flz_permission_matrix` fuer eine read-only Berechtigungsmatrix al
 
 Die App scannt aktivierte Apps, Gruppen, App-Gruppenbeschraenkungen und globale Files-/Sharing-/Admin-Policies. Optional liest sie konkrete native Nextcloud-Gruppenfreigaben mit ihren Datei- und Ordnerrechten. Sie erzeugt Snapshots, vergleicht diese gegen eine Baseline und exportiert die Matrix als JSON, CSV, Markdown oder HTML.
 
-Nicht eindeutig auslesbare oder noch nicht adaptergestuetzte Berechtigungsmodelle werden als `UNKNOWN` oder `UNSUPPORTED` markiert und gelten nicht als freigegeben.
+Nicht eindeutig auslesbare oder noch nicht adaptergestuetzte Berechtigungsmodelle werden als `UNKNOWN` oder `UNSUPPORTED` markiert und gelten nicht als freigegeben. Eine Detailabdeckung wird nur behauptet, wenn ein echter Adapter oder PermissionProvider existiert; für fremde Apps ohne Adapter bleibt der ehrliche Status „Kein Detailadapter" (offen). Die Apps werden dazu im Tab „Apps" in Abdeckungs-Clustern gruppiert (vollständig/teilweise/Nextcloud-Default/nur Sichtbarkeit/kein Detailadapter/unklar).
 
 Die App-Verfügbarkeit ist davon getrennt: Liefert Nextcloud für eine
 aktivierte App keine Gruppenbeschränkung, zeigt die Matrix diese App für jede
@@ -70,6 +70,10 @@ Für die Filzmann Assistenzplanung-Schemata `flz-ASN-<Kürzel>` und
 Team-, Familien- und vollständige Rohgruppenansichten zur Verfügung.
 
 Die Zusammenfassung ersetzt weder in den gescannten Daten noch in Baselines, Diffs oder Exporten die Rohgruppen. Abweichende Rechte innerhalb einer Familie werden als Teilbelegung oder `gemischt` markiert; die zugehoerigen Rohwerte bleiben in der Ansicht nachvollziehbar. Nicht ausdruecklich erkannte Namensvarianten bleiben sichtbare Einzelgruppen.
+
+Team-Familien (Assistenznehmer-Teams) werden nicht als eigene Spalte aggregiert: Um einen Assistenznehmer gruppieren sich die Rollen (Assistenten, je eine Einsatzbegleitung, eine Pflegefachkraft), und die Berechtigungen sind teambezogen (z. B. Kollegen des Teams sehen, Pläne des Teams löschen/bearbeiten). In Matrix und Export erscheinen daher die Einzelgruppen (pro Team/Rolle) als Spalten.
+
+Bereichsgruppen (z. B. Bereich Nordost/West/Süd, `semantic_type: area`) erhalten ebenfalls keine eigenen Spalten: Bereichsrechte staffeln sich pro Bereich (nur sich / eigener Bereich / fremder Bereich / alles) und schränken nur ein, wen ein Team sieht (Büro Nordost sieht Teams von Nordost, nicht von West). Rollengruppen (Büroorganisation, Büroleitung, Einsatzbegleitung; `semantic_type: role`) bleiben dagegen eigene Spalten. In den Rohgruppen-/Teamansichten bleiben alle Rohgruppen sichtbar.
 
 Die Standardansicht sortiert Berechtigungen streng nach App. App-Abschnitte lassen sich einzeln oder gemeinsam ein- und ausklappen; ein Klick auf eine Gruppenueberschrift fokussiert diese Spalte. Diese Interaktionen filtern nur die read-only Darstellung und veraendern keine Nextcloud-Rechte.
 

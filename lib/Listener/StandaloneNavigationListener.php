@@ -32,7 +32,6 @@ use OCP\Navigation\Events\LoadAdditionalEntriesEvent;
  * @template-implements IEventListener<LoadAdditionalEntriesEvent>
  */
 final class StandaloneNavigationListener extends SuiteStandaloneNavigationListener {
-    private const SUITE = 'flz';
     private const ORDER = 85;
 
     public function __construct(
@@ -49,7 +48,7 @@ final class StandaloneNavigationListener extends SuiteStandaloneNavigationListen
             $navigation,
             new SuiteMenuReader($capabilitiesManager),
             AppId::VALUE,
-            self::SUITE,
+            \OCA\FlzPermissionMatrix\ProductFamily\ProductFamily::FAMILY,
             fn (): array => [
                 'id' => AppId::VALUE,
                 'type' => INavigationManager::TYPE_APPS,
