@@ -6,7 +6,6 @@ $adminAccessOverlayHtml = \OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\Ui\Adm
     'id_prefix' => 'pm',
     'title' => 'Zeitlich begrenzter Admin-Vollzugriff',
     'close_label' => 'Schließen',
-    'close_icon' => '×',
     'button_class' => '',
     'warning_html' => '<strong>Kein zeitlich begrenzter fachlicher Vollzugriff aktiv.</strong><p>Native Nextcloud-Administration erteilt keinen fachlichen Vollzugriff. Mitglieder der Gruppe Datenschutzbeauftragte können eine app-lokale Freigabe von höchstens 24 Stunden erteilen.</p>',
     'section_id' => '',
