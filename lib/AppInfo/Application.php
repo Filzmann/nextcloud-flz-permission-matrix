@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\FlzPermissionMatrix\AppInfo;
 
+use OCA\FlzPermissionMatrix\Listener\DemoContentStateChangedListener;
 use OCA\FlzPermissionMatrix\Listener\StandaloneNavigationListener;
 use OCA\FlzPermissionMatrix\Privacy\PermissionMatrixPersonalDataProviderListener;
 use OCA\FlzPermissionMatrix\Privacy\PermissionMatrixProcessingMetadataProviderListener;
@@ -21,6 +22,7 @@ use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAcc
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessManagerPolicy;
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessRepositoryInterface;
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessService;
+use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\Event\DemoContentStateChangedEvent;
 use OCA\FlzDataProtection\PublicApi\V1\RegisterPersonalDataProvidersEvent;
 use OCA\FlzDataProtection\PublicApi\V1\RegisterProcessingMetadataProvidersEvent;
 use OCA\FlzDataProtection\PublicApi\V1\RegisterRetentionProvidersEvent;
@@ -87,6 +89,8 @@ class Application extends App implements IBootstrap
         $context->registerServiceAlias(TemporaryAdminAccessManagerPolicy::class, GroupTemporaryAdminAccessManagerPolicy::class);
         $context->registerServiceAlias(TemporaryAdminAccessChecker::class, TemporaryAdminAccessService::class);
         $context->registerServiceAlias(TemporaryAdminAccessManager::class, TemporaryAdminAccessService::class);
+        // Gemeinsamer Demo-Content-Vertrag V1 (DC-01): zentraler Aktiv-/Deaktivierungs-Status wird app-eigen abgebildet.
+        $context->registerEventListener(DemoContentStateChangedEvent::class, DemoContentStateChangedListener::class);
     }
 
     public function boot(IBootContext $context): void

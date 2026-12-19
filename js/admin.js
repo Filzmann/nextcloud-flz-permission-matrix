@@ -32,18 +32,76 @@
 
     function init() {
         const form = byId('pm-admin-form');
-        if (!form || !api) {
-            return;
+        if (form && api) {
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                try {
+                    await api.saveConfig(formPayload(form));
+                    notice(translate('flz_permission_matrix', 'Gespeichert.'), 'success');
+                } catch (error) {
+                    notice(error.message || translate('flz_permission_matrix', 'Speichern fehlgeschlagen.'), 'error');
+                }
+            });
         }
-        form.addEventListener('submit', async (event) => {
-            event.preventDefault();
+        initDemo();
+    }
+
+    function setDemoStatus(text) {
+        const status = byId('pm-demo-status');
+        if (status) status.textContent = text;
+    }
+
+    function demoNotice(message, type = 'info') {
+        const box = byId('pm-demo-notice');
+        if (!box) return;
+        box.textContent = message;
+        box.className = `pm-notice pm-notice-${type}`;
+        box.hidden = !message;
+    }
+
+    function wireDemoAction(confirmBox, actionButton, action, pendingText, successText, failureText, onSuccess) {
+        if (!confirmBox || !actionButton || !api) return;
+        confirmBox.addEventListener('change', () => { actionButton.disabled = !confirmBox.checked; });
+        actionButton.addEventListener('click', async () => {
+            if (!confirmBox.checked || actionButton.disabled) return;
+            actionButton.disabled = true;
+            demoNotice(pendingText);
             try {
-                await api.saveConfig(formPayload(form));
-                notice(translate('flz_permission_matrix', 'Gespeichert.'), 'success');
+                const response = await action();
+                demoNotice(successText(response), 'success');
+                confirmBox.checked = false;
+                if (onSuccess) onSuccess(response);
             } catch (error) {
-                notice(error.message || translate('flz_permission_matrix', 'Speichern fehlgeschlagen.'), 'error');
+                demoNotice(error.message || failureText, 'error');
+                actionButton.disabled = false;
             }
         });
+    }
+
+    function initDemo() {
+        const installConfirm = byId('pm-demo-confirm');
+        const installButton = byId('pm-demo-install');
+        const cleanupConfirm = byId('pm-demo-cleanup-confirm');
+        const cleanupButton = byId('pm-demo-cleanup');
+        if (!installConfirm || !installButton || !cleanupConfirm || !cleanupButton) return;
+        wireDemoAction(
+            installConfirm,
+            installButton,
+            () => api.demoInstall(),
+            translate('flz_permission_matrix', 'Demo-Pack wird installiert …'),
+            () => translate('flz_permission_matrix', 'Demo-Pack wurde als Demo-Gruppe mit Demokonten angelegt.'),
+            translate('flz_permission_matrix', 'Das Demo-Pack konnte nicht installiert werden.'),
+            () => setDemoStatus(translate('flz_permission_matrix', 'Demo-Pack ist aktiv.'))
+        );
+        wireDemoAction(
+            cleanupConfirm,
+            cleanupButton,
+            () => api.demoCleanup(),
+            translate('flz_permission_matrix', 'Demo-Pack wird entfernt …'),
+            () => translate('flz_permission_matrix', 'Demo-Pack wurde entfernt.'),
+            translate('flz_permission_matrix', 'Das Demo-Pack konnte nicht entfernt werden.'),
+            () => setDemoStatus(translate('flz_permission_matrix', 'Demo-Pack ist nicht aktiv.'))
+        );
     }
 
     document.addEventListener('DOMContentLoaded', init);
