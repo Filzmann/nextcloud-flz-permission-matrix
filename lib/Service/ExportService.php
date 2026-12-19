@@ -181,7 +181,11 @@ class ExportService {
             '',
             '## Legende',
             '',
-            'X = App oder Funktion nutzbar / sichtbar; AND = markierte Gruppenbedingungen muessen gemeinsam erfuellt sein; R = Lesen; W = Schreiben / Bearbeiten; C = Erstellen / Hochladen; D = Loeschen; S = Teilen / Freigeben; A = Administrieren / Verwalten; - = kein Recht; ? = technisch nicht eindeutig auslesbar; UNSUPPORTED = App oder Berechtigungsmodell noch nicht unterstuetzt; NOT_APPROVED = nicht in der Positivliste freigegeben; n/a = nicht anwendbar.',
+            'X = App oder Funktion nutzbar / sichtbar; R = Lesen; W = Schreiben / Bearbeiten; C = Erstellen / Hochladen; D = Löschen; S = Teilen / Freigeben; A = Administrieren / Verwalten; ? = technisch nicht eindeutig auslesbar; UNSUPPORTED = App oder Berechtigungsmodell noch nicht unterstützt; NOT_APPROVED = nicht in der Positivliste freigegeben.',
+            '',
+            'AND = markierte Gruppenbedingungen müssen gemeinsam erfüllt sein',
+            '- = kein Gruppenrecht (kein Kreuz)',
+            'n/a (k. A.) = Zeile fachlich nicht auf Gruppen anwendbar',
             '',
             '## Zusammenfassung',
             '',
@@ -349,10 +353,12 @@ class ExportService {
      *
      * Vertrag:
      * - Mehrere Regeln einer Zeile bleiben einzeln erkennbar; Zeilen ohne AccessRule bleiben leer.
+     * - Die Bedingungs-Spalte zeigt das Residuum: durch Zellen gedeckte Gruppen- und
+     *   nextcloud-admin-Bedingungen werden nicht wiederholt (conditionTextResidual).
      */
     private function accessRuleText(MatrixRow $row): string {
         return implode('; ', array_map(
-            static fn($rule): string => $rule->conditionText(),
+            static fn($rule): string => $rule->conditionTextResidual(),
             $row->accessRules()
         ));
     }
@@ -385,22 +391,45 @@ class ExportService {
         return false;
     }
 
+    /**
+     * Vertrag:
+     * - Team-Familien werden nicht zu einer aggregierten Spalte verdichtet; ihre
+     *   Mitglieder bleiben Einzelspalten (mit Mitglieds-Label, sonst Gruppenname).
+     * - Bereichsgruppen (semantic_type=area) erhalten keine eigene Spalte;
+     *   Rollen- und sonstige Gruppen bleiben Spalten.
+     */
     private function groupColumns(Snapshot $snapshot): array {
         if ($snapshot->groupCatalog() === []) {
             return $this->rawGroupColumns($snapshot);
         }
 
-        return array_map(static function(array $entry): array {
-            $groups = array_values(array_map('strval', is_array($entry['groups'] ?? null) ? $entry['groups'] : []));
-            $isFamily = ($entry['type'] ?? '') === 'family';
-            $label = (string)($entry['label'] ?? $entry['key'] ?? 'Gruppe');
-            if ($isFamily) {
-                $count = count($groups);
-                $label .= ' (' . $count . ' ' . ($count === 1 ? 'Gruppe' : 'Gruppen') . ')';
+        $columns = [];
+        foreach ($snapshot->groupCatalog() as $entry) {
+            if (($entry['type'] ?? '') === 'family') {
+                $members = is_array($entry['members'] ?? null) ? $entry['members'] : [];
+                if ($members !== []) {
+                    foreach ($members as $member) {
+                        $group = (string)($member['group'] ?? '');
+                        if ($group === '') continue;
+                        $columns[] = ['label' => (string)($member['label'] ?? $group), 'groups' => [$group]];
+                    }
+                    continue;
+                }
+                foreach ((array)($entry['groups'] ?? []) as $group) {
+                    $group = (string)$group;
+                    if ($group === '') continue;
+                    $columns[] = ['label' => $group, 'groups' => [$group]];
+                }
+                continue;
             }
+            if (($entry['semantic_type'] ?? '') === 'area') {
+                continue;
+            }
+            $groups = array_values(array_map('strval', is_array($entry['groups'] ?? null) ? $entry['groups'] : []));
+            $columns[] = ['label' => (string)($entry['label'] ?? $entry['key'] ?? 'Gruppe'), 'groups' => $groups];
+        }
 
-            return ['label' => $label, 'groups' => $groups];
-        }, $snapshot->groupCatalog());
+        return $columns;
     }
 
     private function rawGroupColumns(Snapshot $snapshot): array {
