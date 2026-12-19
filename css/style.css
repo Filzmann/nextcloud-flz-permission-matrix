@@ -1,15 +1,6 @@
+/* Shell-Basis (Breite, Hintergrund, Scrolling, [hidden], Fokus) kommt aus .flz-app-shell (js/shared/app-shell.js). */
 #permission-matrix-app {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    margin: 0;
     padding: 12px 16px 32px;
-    background: var(--color-main-background);
-    color: var(--color-main-text);
 }
 
 .pm-admin {
@@ -45,7 +36,6 @@
 }
 
 .pm-actions,
-.pm-tabs,
 .pm-filters,
 .pm-matrix-toolbar {
     display: flex;
@@ -62,29 +52,17 @@
     min-height: 32px;
 }
 
-.pm-tabs {
-    border-bottom: 1px solid var(--color-border);
+/* Tablist-Basis (flex, gap, border-bottom, Tab-Reset, aria-selected, Fokus) kommt aus .flz-tabs; nur app-spezifische Abweichungen bleiben. */
+#permission-matrix-app .pm-tabs {
+    flex-wrap: wrap;
+    gap: 6px;
     margin-bottom: 8px;
 }
 
-.pm-tabs button {
-    border: 0;
-    border-bottom: 3px solid transparent;
-    background: transparent;
-    border-radius: 0;
-}
-
-.pm-tabs button.active {
-    border-bottom-color: var(--color-primary-element);
+#permission-matrix-app .pm-tabs button.active {
     font-weight: 700;
 }
 
-#permission-matrix-app button:focus-visible,
-#permission-matrix-app input:focus-visible,
-#permission-matrix-app select:focus-visible,
-#permission-matrix-app summary:focus-visible,
-#permission-matrix-app .pm-matrix-scroll-track:focus-visible,
-#permission-matrix-app .pm-table-wrap:focus-visible,
 .pm-admin button:focus-visible,
 .pm-admin input:focus-visible,
 .pm-admin select:focus-visible,

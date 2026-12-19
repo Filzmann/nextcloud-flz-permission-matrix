@@ -25,7 +25,13 @@ assert(template.includes('id="pm-view-settings" class="pm-view" role="tabpanel"'
 assert(template.includes("require __DIR__ . '/settings-form.php'"));
 assert(adminTemplate.includes("require __DIR__ . '/partials/frontend/settings-form.php'"));
 assert(template.includes('aria-labelledby="pm-tab-matrix" hidden'));
-assert(template.includes('class="pm-tabs" role="tablist"'));
+assert(template.includes('class="pm-tabs flz-tabs" role="tablist"'));
+assert(template.includes('<div id="permission-matrix-app" class="flz-app-shell"'));
+assert(template.includes("script('flz_permission_matrix', 'shared/app-shell')"));
+const bundleAppShell = readFileSync(join(root, 'js', 'shared', 'app-shell.js'), 'utf8');
+for (const contract of ['.flz-app-shell{', '.flz-app-shell [hidden]', '.flz-app-shell :focus-visible', '.flz-tabs{', '.flz-tabs [role="tab"]', '.flz-tabs [role="tab"][aria-selected="true"]']) {
+    assert(bundleAppShell.includes(contract), `App-Shell-Vertrag fehlt in shared/app-shell.js: ${contract}`);
+}
 // Genau ein Tab ist initial aktiv: serverseitig gerechnet ($initialTab), die übrigen
 // Tabs tragen aria-selected="false" tabindex="-1".
 assert(template.includes("<?php $initialTab = ($_['can_manage'] && !(($_['br_setup']['app_configured'] ?? false))) ? 'setup' : 'overview'; ?>"));
@@ -116,11 +122,15 @@ assert(overlayPartial.includes('AdminAccessOverlay::render'), 'Das Overlay-Parti
 assert(vendorOverlayElement.includes('class="flz-shared-overlay"'), 'Die Overlay-Shell (flz-shared-overlay) muss im Vendor-Bundle liegen.');
 assert(!adminTemplate.includes('pm-full-access-form'));
 assert(!style.includes('#content'));
-assert(/#permission-matrix-app\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none[^}]*height:\s*100%[^}]*min-height:\s*0[^}]*overflow-y:\s*auto[^}]*background:\s*var\(--color-main-background\)/s.test(style));
+// Shell-Basis kommt aus .flz-app-shell (js/shared/app-shell.js): Die App-Root-Regel
+// enthaelt nur noch das app-spezifische padding, keine Basis-Deklarationen mehr.
+assert(/#permission-matrix-app\s*\{\s*padding:\s*12px 16px 32px;\s*\}/s.test(style));
+assert(!/#permission-matrix-app\s*\{[^}]*(box-sizing|width|max-width|height|min-height|overflow-y|overflow-x|background|color)\s*:/s.test(style), 'App-Root darf die Shell-Basis nicht duplizieren.');
+assert(!style.includes('#permission-matrix-app button:focus-visible'), 'Root-scoped Fokus-Regel kommt aus .flz-app-shell :focus-visible.');
 assert(/\.pm-admin\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none/s.test(style));
 assert(/\.pm-table-wrap\s*\{[^}]*overflow-x:\s*auto[^}]*overflow-y:\s*visible/s.test(style));
 assert(/\.pm-table td\.pm-detail-cell\s*\{[^}]*white-space:\s*normal[^}]*overflow-wrap:\s*break-word/s.test(style), 'Detailzellen muessen umbrechen, damit Text nicht in Nachbarspalten ueberlappt.');
-assert(/\.pm-matrix-scroll-track:focus-visible\s*,\s*#permission-matrix-app \.pm-table-wrap:focus-visible/s.test(style));
+assert(!/\.pm-matrix-scroll-track:focus-visible/s.test(style), 'Fokus-Coverage fuer Scroll-Track/Wrap kommt aus .flz-app-shell :focus-visible.');
 assert(!style.includes('max-height: calc(100vh - 300px)'));
 assert(/\.pm-head\s*\{[^}]*gap:\s*8px[^}]*margin-bottom:\s*8px/s.test(style));
 assert(/\.pm-filters\s*\{[^}]*gap:\s*6px[^}]*margin-bottom:\s*8px/s.test(style));

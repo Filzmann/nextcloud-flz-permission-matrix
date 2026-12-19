@@ -1,5 +1,6 @@
 <?php
 $hasMatrixAccess = (bool)($_['hasMatrixAccess'] ?? false);
+script('flz_permission_matrix', 'shared/app-shell');
 script('flz_permission_matrix', 'shared/api-client');
 script('flz_permission_matrix', 'modules/api');
 script('flz_permission_matrix', 'shared/overlay');
@@ -17,7 +18,7 @@ if ($_['can_manage'] ?? false) {
 style('flz_permission_matrix', 'style');
 ?>
 
-<div id="permission-matrix-app" data-can-scan="<?php p($_['can_scan'] ? '1' : '0'); ?>" data-can-manage="<?php p($_['can_manage'] ? '1' : '0'); ?>">
+<div id="permission-matrix-app" class="flz-app-shell" data-can-scan="<?php p($_['can_scan'] ? '1' : '0'); ?>" data-can-manage="<?php p($_['can_manage'] ? '1' : '0'); ?>">
 <?php require __DIR__ . '/partials/frontend/header.php'; ?>
     <?php if ($hasMatrixAccess): ?>
 <?php require __DIR__ . '/partials/frontend/tabs.php'; ?>

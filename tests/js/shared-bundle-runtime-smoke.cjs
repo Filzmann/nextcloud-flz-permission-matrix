@@ -9,7 +9,8 @@ const context = {
     document: {
         documentElement: { dataset: {}, lang: 'de-DE' },
         getElementById(id) {
-            if (id === 'flz-shared-overlay-styles') return this.head.children[0] ?? null;
+            const found = this.head.children.find((child) => child.id === id);
+            if (found) return found;
             return id === 'smoke-notice' ? this._notice ?? null : null;
         },
         createElement: () => ({ id: '', textContent: '', children: [], append(child) { this.children.push(child); } }),
@@ -22,7 +23,7 @@ const context = {
 };
 
 // komplette Browser-Bundle-Dateiliste (flz_shared Browser-Paket, Version siehe Vendor-Lock)
-const bundleFiles = ['api-client.js', 'model.js', 'repository.js', 'ui.js', 'overlay.js', 'l10n.js', 'pdfjs-loader.js', 'tabs.js'];
+const bundleFiles = ['api-client.js', 'app-shell.js', 'model.js', 'repository.js', 'ui.js', 'overlay.js', 'l10n.js', 'pdfjs-loader.js', 'tabs.js'];
 assert.deepStrictEqual(
     readdirSync(join(rootPath, 'js', 'shared')).sort(),
     ['LICENSE', 'flz-shared.lock.json', ...bundleFiles].sort(),
@@ -51,6 +52,8 @@ assert.ok(shared?.ui?.Tabs, 'Tabs fehlt im Bundle (0.4.0).');
 assert.ok(shared?.l10n?.t, 'l10n fehlt im Bundle.');
 assert.ok(shared?.pdfjs?.load, 'pdfjs-Loader fehlt im Bundle.');
 assert.ok(shared?.ui?.Overlay && shared?.ui?.AdminAccessOverlay, 'Overlay-Primitives fehlen im Bundle.');
+assert.ok(shared?.appShell?.css?.includes('.flz-app-shell{') && shared?.appShell?.css?.includes('.flz-tabs{'), 'appShell (App-Shell-/Tab-Basis-CSS) fehlt im Bundle (0.5.0).');
+assert.ok(context.document.getElementById('flz-shared-app-shell-styles'), 'app-shell.js injiziert seine Basis-CSS beim Laden.');
 assert.ok(!('LocalBase' in context.window), 'Das Bundle erzeugt weiterhin window.LocalBase.');
 
 (async () => {
@@ -97,8 +100,7 @@ assert.ok(!('LocalBase' in context.window), 'Das Bundle erzeugt weiterhin window
 
     shared.ui.injectOverlayStyles();
     shared.ui.injectOverlayStyles();
-    assert.strictEqual(context.document.head.children.length, 1, 'Overlay-Styles werden genau einmal injiziert.');
-    assert.strictEqual(context.document.head.children[0].id, 'flz-shared-overlay-styles');
+    assert.strictEqual(context.document.head.children.filter((child) => child.id === 'flz-shared-overlay-styles').length, 1, 'Overlay-Styles werden genau einmal injiziert.');
 
     // esc() aus shared.ui: identisches Escaping wie die bisherige lokale Kopie
     assert.strictEqual(shared.ui.esc('<a href="x">&\''), '&lt;a href=&quot;x&quot;&gt;&amp;&#039;');

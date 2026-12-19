@@ -1,7 +1,7 @@
     <div id="pm-notice" class="pm-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
     <?php $initialTab = ($_['can_manage'] && !(($_['br_setup']['app_configured'] ?? false))) ? 'setup' : 'overview'; ?>
-    <nav class="pm-tabs" role="tablist" aria-label="Ansichten der Berechtigungsmatrix">
+    <nav class="pm-tabs flz-tabs" role="tablist" aria-label="Ansichten der Berechtigungsmatrix">
         <button type="button" id="pm-tab-overview" data-tab="overview" role="tab" aria-selected="<?= $initialTab === 'overview' ? 'true' : 'false' ?>" tabindex="<?= $initialTab === 'overview' ? '0' : '-1' ?>" aria-controls="pm-view-overview" class="<?= $initialTab === 'overview' ? 'active' : '' ?>">Übersicht</button>
         <button type="button" id="pm-tab-matrix" data-tab="matrix" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-matrix">Matrix</button>
         <button type="button" id="pm-tab-apps" data-tab="apps" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-apps">Apps</button>
