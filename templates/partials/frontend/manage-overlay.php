@@ -16,6 +16,7 @@
                     <h3 id="pm-manage-baseline-h">Baseline</h3>
                     <p>Aktuellen Snapshot als Vergleichs-Beline festlegen.</p>
                     <button type="button" data-manage-action="baseline">Baseline setzen</button>
+                    <button type="button" data-manage-action="baseline-clear">Baseline entfernen</button>
                 </section>
                 <section class="pm-manage-section" aria-labelledby="pm-manage-brsetup-h">
                     <h3 id="pm-manage-brsetup-h">BR-Gruppen</h3>

@@ -7,6 +7,7 @@ return [
         ['name' => 'api#scan', 'url' => '/api/scan', 'verb' => 'POST'],
         ['name' => 'api#snapshots', 'url' => '/api/snapshots', 'verb' => 'GET'],
         ['name' => 'api#setBaseline', 'url' => '/api/baseline/{snapshotId}', 'verb' => 'POST'],
+        ['name' => 'api#clearBaseline', 'url' => '/api/baseline', 'verb' => 'DELETE'],
         ['name' => 'api#diff', 'url' => '/api/diff/{snapshotA}/{snapshotB}', 'verb' => 'GET'],
         ['name' => 'api#exportLatest', 'url' => '/api/export/{format}', 'verb' => 'GET'],
         ['name' => 'api#exportSnapshot', 'url' => '/api/export/{format}/{snapshotId}', 'verb' => 'GET'],

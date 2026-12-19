@@ -26,9 +26,9 @@ foreach ($routes['routes'] as $route) {
     $writeRoutes[$route['name']] = ['verb' => $verb, 'url' => $route['url']];
 }
 assertSameValue(
-    ['api#scan', 'api#setBaseline', 'config#save', 'br_setup#save', 'temporary_admin_access#activate', 'temporary_admin_access#revoke', 'demo_admin#install', 'demo_admin#cleanup'],
+    ['api#scan', 'api#setBaseline', 'api#clearBaseline', 'config#save', 'br_setup#save', 'temporary_admin_access#activate', 'temporary_admin_access#revoke', 'demo_admin#install', 'demo_admin#cleanup'],
     array_keys($writeRoutes),
-    'Genau die acht bekannten Schreibendpunkte dürfen existieren.'
+    'Genau die neun bekannten Schreibendpunkte dürfen existieren (DP-10 Lifecycle 2026-12-19: api#clearBaseline ergänzt).'
 );
 
 // Die Demo-Pack-Schreibendpunkte gehören nicht zum öffentlichen AdminWriteContract V1
@@ -42,6 +42,7 @@ assertSameValue(
 $expectedDomains = [
     'api#scan' => 'scan',
     'api#setBaseline' => 'baseline',
+    'api#clearBaseline' => 'baseline',
     'config#save' => 'config',
     'br_setup#save' => 'config',
     'temporary_admin_access#activate' => 'admin_grant',
@@ -59,7 +60,7 @@ $controllers = [
     'temporary_admin_access' => $appRoot . '/lib/Controller/TemporaryAdminAccessController.php',
 ];
 $writeMethods = [
-    'api' => ['scan', 'setBaseline'],
+    'api' => ['scan', 'setBaseline', 'clearBaseline'],
     'config' => ['save'],
     'br_setup' => ['save'],
     'temporary_admin_access' => ['activate', 'revoke'],

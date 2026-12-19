@@ -42,6 +42,7 @@
         scan: () => post('/api/scan', { opt_in: 'true' }),
         snapshots: () => request('/api/snapshots'),
         setBaseline: (snapshotId) => post('/api/baseline/' + encodeURIComponent(snapshotId), { opt_in: 'true' }),
+        clearBaseline: () => request('/api/baseline?opt_in=true', { method: 'DELETE' }),
         exportUrl: (format, snapshotId) => url('/api/export/' + encodeURIComponent(format) + (snapshotId ? '/' + encodeURIComponent(snapshotId) : '')),
         config: () => request('/api/config'),
         saveConfig: (payload) => post('/api/config', { ...(payload || {}), opt_in: 'true' }),
