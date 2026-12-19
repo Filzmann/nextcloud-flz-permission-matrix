@@ -29,8 +29,8 @@ Bestandteil der Filzmann Full Suite für Nextcloud (Open Source, AGPL).</descrip
         <command>OCA\FlzPermissionMatrix\Command\BaselineShowCommand</command>
         <command>OCA\FlzPermissionMatrix\Command\DiffCommand</command>
         <command>OCA\FlzPermissionMatrix\Command\StatusCommand</command>
-        <command>OCA\\FlzPermissionMatrix\\Command\\SeedDemoCommand</command>
-        <command>OCA\\FlzPermissionMatrix\\Command\\CleanupDemoCommand</command>
+        <command>OCA\FlzPermissionMatrix\Command\SeedDemoCommand</command>
+        <command>OCA\FlzPermissionMatrix\Command\CleanupDemoCommand</command>
 
     </commands>
     <settings>
