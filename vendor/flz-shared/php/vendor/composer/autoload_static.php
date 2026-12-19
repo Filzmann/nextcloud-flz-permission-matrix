@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitFlzPermissionMatrixFlzShareddd3d0a4f1da48bde
+class ComposerStaticInitFlzPermissionMatrixFlzShared1c07a098aa872b5f
 {
     public static $prefixLengthsPsr4 = array (
         'O' => 
@@ -32,6 +32,7 @@ class ComposerStaticInitFlzPermissionMatrixFlzShareddd3d0a4f1da48bde
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessRepositoryInterface' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessRepositoryInterface.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessService' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessService.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Controller\\ApiResponder' => __DIR__ . '/../..' . '/src/Controller/ApiResponder.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Html\\AllowlistHtmlSanitizer' => __DIR__ . '/../..' . '/src/Html/AllowlistHtmlSanitizer.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Model\\ModelApiTrait' => __DIR__ . '/../..' . '/src/Model/ModelApiTrait.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\AppLogger' => __DIR__ . '/../..' . '/src/Service/AppLogger.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\BrRoleGroupDetector' => __DIR__ . '/../..' . '/src/Service/BrRoleGroupDetector.php',
@@ -39,14 +40,15 @@ class ComposerStaticInitFlzPermissionMatrixFlzShareddd3d0a4f1da48bde
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\GroupProvisioningService' => __DIR__ . '/../..' . '/src/Service/GroupProvisioningService.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\StandaloneNavigationListener' => __DIR__ . '/../..' . '/src/SuiteNavigation/StandaloneNavigationListener.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\SuiteMenuReader' => __DIR__ . '/../..' . '/src/SuiteNavigation/SuiteMenuReader.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Ui\\AdminAccessOverlay' => __DIR__ . '/../..' . '/src/Ui/AdminAccessOverlay.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzShareddd3d0a4f1da48bde::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzShareddd3d0a4f1da48bde::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitFlzPermissionMatrixFlzShareddd3d0a4f1da48bde::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzShared1c07a098aa872b5f::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzShared1c07a098aa872b5f::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitFlzPermissionMatrixFlzShared1c07a098aa872b5f::$classMap;
 
         }, null, ClassLoader::class);
     }

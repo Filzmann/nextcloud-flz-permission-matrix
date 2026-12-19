@@ -21,7 +21,7 @@ const context = {
     encodeURIComponent, JSON, String, Intl, Date, Number, Promise, Error,
 };
 
-// komplette Browser-Bundle-Dateiliste (flz_shared 0.4.0, Build-Reihenfolge)
+// komplette Browser-Bundle-Dateiliste (flz_shared Browser-Paket, Version siehe Vendor-Lock)
 const bundleFiles = ['api-client.js', 'model.js', 'repository.js', 'ui.js', 'overlay.js', 'l10n.js', 'pdfjs-loader.js', 'tabs.js'];
 assert.deepStrictEqual(
     readdirSync(join(rootPath, 'js', 'shared')).sort(),
@@ -29,7 +29,11 @@ assert.deepStrictEqual(
     'Das Browser-Bundle muss exakt die erwartete Dateiliste enthalten.'
 );
 const lock = JSON.parse(readFileSync(join(rootPath, 'js', 'shared', 'flz-shared.lock.json'), 'utf8'));
-assert.strictEqual(lock.packages.browser.version, '0.4.0', 'Lock muss auf Browser-Paket 0.4.0 stehen.');
+// Kanonische Quelle fuer Name, Version und Digest des Browser-Pakets ist der gebündelte Vendor-Lock.
+const vendorLock = JSON.parse(readFileSync(join(rootPath, 'vendor', 'flz-shared', 'flz-shared.lock.json'), 'utf8'));
+assert.strictEqual(lock.packages.browser.name, vendorLock.packages.browser.name, 'Browser-Paketname muss mit dem Vendor-Lock uebereinstimmen.');
+assert.strictEqual(lock.packages.browser.version, vendorLock.packages.browser.version, 'Browser-Paketversion muss mit dem Vendor-Lock uebereinstimmen.');
+assert.strictEqual(lock.packages.browser.sha256, vendorLock.packages.browser.sha256, 'Browser-Quelldigest muss mit dem Vendor-Lock uebereinstimmen.');
 assert.strictEqual(lock.browser_global, 'window.OCA.FlzPermissionMatrix.Shared');
 
 for (const file of bundleFiles) {

@@ -107,7 +107,13 @@ assert(template.includes("script('flz_permission_matrix', 'admin-access')"));
 assert(adminAccess.includes('AdminAccessOverlay'));
 assert(bundleOverlay.includes("isError ? 'alert' : 'status'"));
 assert(template.includes("script('flz_permission_matrix', 'shared/overlay')"));
-assert(template.includes('class="flz-shared-overlay"') && template.includes('class="flz-shared-warn-trigger"'));
+assert(template.includes('class="flz-shared-warn-trigger"'));
+// Das Admin-Access-Overlay wird serverseitig als shared UI-Element (flz_shared) gerendert:
+// das Partial delegiert an AdminAccessOverlay::render, die Overlay-Shell liegt im Vendor-Bundle.
+const overlayPartial = readFileSync(join(root, 'templates', 'partials', 'frontend', 'admin-access-overlay.php'), 'utf8');
+const vendorOverlayElement = readFileSync(join(root, 'vendor', 'flz-shared', 'php', 'src', 'Ui', 'AdminAccessOverlay.php'), 'utf8');
+assert(overlayPartial.includes('AdminAccessOverlay::render'), 'Das Overlay-Partial muss an das shared UI-Element delegieren.');
+assert(vendorOverlayElement.includes('class="flz-shared-overlay"'), 'Die Overlay-Shell (flz-shared-overlay) muss im Vendor-Bundle liegen.');
 assert(!adminTemplate.includes('pm-full-access-form'));
 assert(!style.includes('#content'));
 assert(/#permission-matrix-app\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none[^}]*height:\s*100%[^}]*min-height:\s*0[^}]*overflow-y:\s*auto[^}]*background:\s*var\(--color-main-background\)/s.test(style));
