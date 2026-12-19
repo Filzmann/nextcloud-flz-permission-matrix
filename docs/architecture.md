@@ -185,3 +185,17 @@ Verwendung in den App-Modulen:
   Pfeiltasten (horizontal via Bundle, ArrowUp/ArrowDown als Tablist-Ergänzung),
   `aria-selected`/`tabindex`-Roving und Panel-Umschaltung; die CSS-Klasse
   `.active` wird über `onChange` synchron gehalten.
+## CSV als passive Tabellenansicht
+
+Gruppenkennungen und andere Snapshottexte gelten beim Export als fremde
+Eingaben. CSV-Zeichenketten, die nach optionalen ASCII-Steuer- oder Leerzeichen
+mit `=`, `+`, `-` oder `@` beginnen, erhalten vor dem CSV-Quoting ein
+Apostrophpräfix. CSV verwendet ausschließlich verdoppelte Anführungszeichen
+und kein zusätzliches Backslash-Escape; Trennzeichen, Anführungszeichen und
+Zeilenumbrüche in fremden Werten bleiben dadurch innerhalb derselben Zelle.
+Das verhindert ihre automatische Formelauswertung in
+Tabellenprogrammen. Das Präfix ist Teil der CSV-Präsentation und darf beim
+Weiterverarbeiten nicht ungeprüft entfernt werden. Für verlustfreie
+maschinelle Weiterverarbeitung dient JSON; Snapshot und JSON behalten die
+Originalwerte. Die bestehenden Pfadredaktions- und Zugriffsregeln gelten
+für beide Formate unverändert.

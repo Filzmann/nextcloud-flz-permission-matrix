@@ -179,6 +179,13 @@
 - B-esc: lokale `esc()`-Kopie in `js/modules/render.js` entfernt; HTML-Escaping kommt aus `shared.ui.esc` (Template lädt `shared/ui` vor `modules/render`). `render-smoke.cjs` lädt das Bundle entsprechend.
 - B-tabs: Tab-Logik in `js/main.js` durch `shared.ui.Tabs` (`tablistSelector: '.pm-tabs'`) ersetzt (Template lädt `shared/tabs` vor `main.js`). Verhalten identisch: Klick, ArrowLeft/ArrowRight/Home/End inkl. Fokus sowie ArrowUp/ArrowDown (Ergänzung im Tablist-Listener, da `shared.ui.Tabs` nur horizontal abdeckt), `aria-selected`/`tabindex`-Roving, Panel-`hidden` und CSS-Klasse `.active` (über `onChange`). Vertragstests (`accessibility-contract.cjs`, `shared-bundle-runtime-smoke.cjs`) auf Bundle 0.4.0/Dateiliste/`tabs.js` angepasst.
 - Migration auf das zentrale Kategorie-A-Modul `SuiteNavigation` aus `flz_shared` 0.5.0 (orgsuite-SuiteMenuCapability-Consumer-Regel Simon 2026-12-01): Vendor-Bundle `vendor/flz-shared` neu gebaut (Lock-Version 0.5.0, inkl. `SuiteNavigation/StandaloneNavigationListener` und `SuiteMenuReader` mit korrekter NC-Schnittstelle `OCP\INavigationManager`, `TYPE_APPS === 'link'`). `lib/Listener/StandaloneNavigationListener.php` ist jetzt eine dünne Subklasse des Vendor-Listeners (app-lokal nur App-ID `flz_permission_matrix`, Suite `flz` und der exakte Navigationseintrag: id/app `flz_permission_matrix`, Order 85, Name „Berechtigungsmatrix“, Route `flz_permission_matrix.page.index`); die DI-Registrierung in `Application.php` übergibt die Parameter inkl. `OCP\Capabilities\ICapabilitiesManager` (mit Fallback auf leere Capabilities) für den Vendor-`SuiteMenuReader`. Ein app-lokaler `SuiteMenuGateway` existierte nicht. Tests auf die Vendor-Klassen umgebogen (`tests/unit/StandaloneNavigationListenerTest.php` mit allen Szenarien inkl. `menu_apps.flz`-Fallback und exaktem Entry-Vergleich); `php tests/run.php` und `node tests/run-js.mjs` grün.
+- Sicherheitskorrektur: CSV-Exporte neutralisieren Formelpräfixe in
+  Gruppenüberschriften und allen Datenzellen mit einem vorangestellten
+  Apostroph. Das ursprüngliche Snapshot-/JSON-Datum bleibt unverändert; die
+  CSV-Darstellung ist ausdrücklich für die passive Tabellenansicht bestimmt.
+  CSV-Anführungszeichen werden durch Verdopplung codiert; Backslashes bleiben
+  wörtlich, damit fremde Werte keine zusätzlichen Zellen erzeugen.
+
 - App-eigenen öffentlichen PermissionProvider aus dem bestehenden
   Rechteadapter abgeleitet und nativ registriert. Sechs Rechte und ihre
   Deny-/Partial-Grenzen bleiben erhalten; der lokale Matrixaufbau vermeidet
