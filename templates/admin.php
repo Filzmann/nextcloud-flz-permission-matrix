@@ -4,4 +4,4 @@ script('flz_permission_matrix', 'modules/api');
 script('flz_permission_matrix', 'admin');
 style('flz_permission_matrix', 'style');
 $config = $_['config'];
-require __DIR__ . '/settings-form.php';
+require __DIR__ . '/partials/frontend/settings-form.php';

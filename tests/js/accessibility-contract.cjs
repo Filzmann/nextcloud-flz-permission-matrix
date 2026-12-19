@@ -3,9 +3,10 @@ const { readFileSync } = require('fs');
 const { join } = require('path');
 
 const root = join(__dirname, '..', '..');
-const template = readFileSync(join(root, 'templates', 'index.php'), 'utf8');
+const template = (() => { const index = readFileSync(join(root, 'templates', 'index.php'), 'utf8');
+  return index.replace(/require __DIR__ \. '(\/partials\/[^']+\.php)';/g, (_, p) => readFileSync(join(root, 'templates' + p), 'utf8')); })();
 const adminTemplate = readFileSync(join(root, 'templates', 'admin.php'), 'utf8');
-const settingsForm = readFileSync(join(root, 'templates', 'settings-form.php'), 'utf8');
+const settingsForm = readFileSync(join(root, 'templates', 'partials', 'frontend', 'settings-form.php'), 'utf8');
 const main = readFileSync(join(root, 'js', 'main.js'), 'utf8');
 const admin = readFileSync(join(root, 'js', 'admin.js'), 'utf8');
 const adminAccess = readFileSync(join(root, 'js', 'admin-access.js'), 'utf8');
@@ -22,7 +23,7 @@ assert(template.includes('aria-controls="pm-view-matrix"'));
 assert(template.includes('aria-controls="pm-view-settings"'));
 assert(template.includes('id="pm-view-settings" class="pm-view" role="tabpanel"'));
 assert(template.includes("require __DIR__ . '/settings-form.php'"));
-assert(adminTemplate.includes("require __DIR__ . '/settings-form.php'"));
+assert(adminTemplate.includes("require __DIR__ . '/partials/frontend/settings-form.php'"));
 assert(template.includes('aria-labelledby="pm-tab-matrix" hidden'));
 assert(template.includes('class="pm-tabs" role="tablist"'));
 // Genau ein Tab ist initial aktiv: serverseitig gerechnet ($initialTab), die übrigen

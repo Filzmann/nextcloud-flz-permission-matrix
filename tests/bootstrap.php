@@ -41,3 +41,5 @@ function assertContainsText(string $needle, string $haystack, string $message): 
         throw new RuntimeException($message . '\nMissing: ' . $needle);
     }
 }
+
+require_once __DIR__ . '/Support/template_source.php';
