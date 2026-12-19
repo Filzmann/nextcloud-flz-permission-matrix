@@ -1,4 +1,4 @@
-<div id="pm-admin" class="pm-admin">
+<div id="pm-admin" class="pm-admin flz-box">
     <h2><?php p($l->t('Berechtigungsmatrix')); ?></h2>
     <form id="pm-admin-form">
         <p class="pm-notice"><?php p($l->t('

@@ -28,6 +28,9 @@ assert(template.includes('aria-labelledby="pm-tab-matrix" hidden'));
 assert(template.includes('class="pm-tabs flz-tabs" role="tablist"'));
 assert(template.includes('<div id="permission-matrix-app" class="flz-app-shell"'));
 assert(template.includes("script('flz_permission_matrix', 'shared/app-shell')"));
+assert(template.includes("script('flz_permission_matrix', 'shared/components')"), 'templates/index.php: shared/components (Browser-Bundle 0.6.0) wird nicht app-lokal geladen.');
+assert(template.indexOf("script('flz_permission_matrix', 'shared/components')") > template.indexOf("script('flz_permission_matrix', 'shared/app-shell')"), 'shared/components wird nicht nach shared/app-shell geladen.');
+assert(adminTemplate.includes("script('flz_permission_matrix', 'shared/components')"), 'templates/admin.php: shared/components (Browser-Bundle 0.6.0) fehlt am Admin-Panel.');
 const bundleAppShell = readFileSync(join(root, 'js', 'shared', 'app-shell.js'), 'utf8');
 for (const contract of ['.flz-app-shell{', '.flz-app-shell [hidden]', '.flz-app-shell :focus-visible', '.flz-tabs{', '.flz-tabs [role="tab"]', '.flz-tabs [role="tab"][aria-selected="true"]']) {
     assert(bundleAppShell.includes(contract), `App-Shell-Vertrag fehlt in shared/app-shell.js: ${contract}`);
@@ -127,14 +130,18 @@ assert(!style.includes('#content'));
 assert(/#permission-matrix-app\s*\{\s*padding:\s*12px 16px 32px;\s*\}/s.test(style));
 assert(!/#permission-matrix-app\s*\{[^}]*(box-sizing|width|max-width|height|min-height|overflow-y|overflow-x|background|color)\s*:/s.test(style), 'App-Root darf die Shell-Basis nicht duplizieren.');
 assert(!style.includes('#permission-matrix-app button:focus-visible'), 'Root-scoped Fokus-Regel kommt aus .flz-app-shell :focus-visible.');
-assert(/\.pm-admin\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none/s.test(style));
-assert(/\.pm-table-wrap\s*\{[^}]*overflow-x:\s*auto[^}]*overflow-y:\s*visible/s.test(style));
+assert(/\.flz-box\.pm-admin\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none/s.test(style));
+// overflow-x:auto des Tabellen-Wrappers kommt aus .flz-table-wrap (js/shared/components.js).
+const bundleComponents = readFileSync(join(root, 'js', 'shared', 'components.js'), 'utf8');
+assert(/\.flz-table-wrap\{overflow-x:\s*auto;?\}/.test(bundleComponents), 'Komponenten-Basis stellt overflow-x des Tabellen-Wrappers nicht bereit.');
+assert(/\.pm-table-wrap\s*\{[^}]*overflow-y:\s*visible[^}]*max-width:\s*100%/s.test(style));
 assert(/\.pm-table td\.pm-detail-cell\s*\{[^}]*white-space:\s*normal[^}]*overflow-wrap:\s*break-word/s.test(style), 'Detailzellen muessen umbrechen, damit Text nicht in Nachbarspalten ueberlappt.');
 assert(!/\.pm-matrix-scroll-track:focus-visible/s.test(style), 'Fokus-Coverage fuer Scroll-Track/Wrap kommt aus .flz-app-shell :focus-visible.');
 assert(!style.includes('max-height: calc(100vh - 300px)'));
 assert(/\.pm-head\s*\{[^}]*gap:\s*8px[^}]*margin-bottom:\s*8px/s.test(style));
 assert(/\.pm-filters\s*\{[^}]*gap:\s*6px[^}]*margin-bottom:\s*8px/s.test(style));
-assert(/\.pm-access-notice,\s*\.pm-access-card\s*\{[^}]*margin-bottom:\s*8px[^}]*padding:\s*10px/s.test(style));
+assert(/\.pm-access-notice\s*\{[^}]*margin-bottom:\s*8px[^}]*padding:\s*10px/s.test(style));
+assert(/\.flz-box\.pm-access-card\s*\{[^}]*margin-bottom:\s*8px[^}]*padding:\s*10px/s.test(style));
 assert(/\.pm-notice\s*\{[^}]*margin:\s*6px 0 8px[^}]*padding:\s*6px 8px/s.test(style));
 
 console.log('Permission Matrix accessibility contract test passed.');

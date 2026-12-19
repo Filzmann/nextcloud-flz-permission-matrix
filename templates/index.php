@@ -1,6 +1,7 @@
 <?php
 $hasMatrixAccess = (bool)($_['hasMatrixAccess'] ?? false);
 script('flz_permission_matrix', 'shared/app-shell');
+script('flz_permission_matrix', 'shared/components');
 script('flz_permission_matrix', 'shared/api-client');
 script('flz_permission_matrix', 'modules/api');
 script('flz_permission_matrix', 'shared/overlay');

@@ -1,4 +1,5 @@
 <?php
+script('flz_permission_matrix', 'shared/components');
 script('flz_permission_matrix', 'shared/api-client');
 script('flz_permission_matrix', 'modules/api');
 script('flz_permission_matrix', 'admin');

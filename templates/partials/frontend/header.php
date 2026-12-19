@@ -10,7 +10,7 @@
             <?php if ($hasMatrixAccess): ?><p id="pm-status-line" aria-live="polite" aria-atomic="true"></p><?php endif; ?>
         </div>
         <?php if ($hasMatrixAccess): ?>
-        <div class="pm-actions">
+        <div class="pm-actions flz-buttonset">
             <?php if ($_['can_scan']): ?>
                 <button type="button" id="pm-run-scan">Scan</button>
             <?php endif; ?>
