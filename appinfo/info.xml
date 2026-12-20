@@ -3,7 +3,13 @@
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
     <id>flz_permission_matrix</id>
     <name>Filzmann Berechtigungsmatrix</name>
-    <summary>Read-only Berechtigungsmatrix: DSGVO-konform, self-hosted auf Ihrem eigenen Nextcloud-Server</summary>
+    <summary>Read-only Berechtigungsmatrix: DSGVO-konform, self-hosted auf Ihrem eigenen Nextcloud-Server</summary>    <description lang="de">Zentrale Übersicht aller BR-/FLZ-Berechtigungen: Wer darf was in welcher App?
+
+**Funktionen**
+- Matrix- und Übersichtsansicht, Baseline/Diff/Export per occ
+- Öffentliche V1-Verträge: BrRoleSnapshot, RegisterPermissionProvidersEvent, AdminWriteContract
+- Kategorie-B-App im Portfolio IKT/Datenschutz (keine Rollenquelle der Fach-Apps)</description>
+
     <description>Dokumentiert gruppenbezogene App-Verfuegbarkeit, bekannte Berechtigungsquellen, Snapshots, Baselines, Diffs und Exporte ohne Nextcloud-Berechtigungen zu veraendern.
 
 Alle Daten bleiben auf Ihrem eigenen Nextcloud-Server (Self-Hosted / On-Prem): keine US-Cloud, keine Drittlandsübermittlung, kein AVV mit US-Anbietern nötig. Open Source unter AGPL — Quellcode und Datenhoheit liegen bei Ihnen.
@@ -29,6 +35,9 @@ Bestandteil der Filzmann Full Suite für Nextcloud (Open Source, AGPL).</descrip
         <command>OCA\FlzPermissionMatrix\Command\BaselineShowCommand</command>
         <command>OCA\FlzPermissionMatrix\Command\DiffCommand</command>
         <command>OCA\FlzPermissionMatrix\Command\StatusCommand</command>
+        <command>OCA\FlzPermissionMatrix\Command\SeedDemoCommand</command>
+        <command>OCA\FlzPermissionMatrix\Command\CleanupDemoCommand</command>
+
     </commands>
     <settings>
         <admin>OCA\FlzPermissionMatrix\Settings\Admin</admin>

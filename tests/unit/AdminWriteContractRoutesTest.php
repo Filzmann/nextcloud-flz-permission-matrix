@@ -26,14 +26,23 @@ foreach ($routes['routes'] as $route) {
     $writeRoutes[$route['name']] = ['verb' => $verb, 'url' => $route['url']];
 }
 assertSameValue(
-    ['api#scan', 'api#setBaseline', 'config#save', 'br_setup#save', 'temporary_admin_access#activate', 'temporary_admin_access#revoke'],
+    ['api#scan', 'api#setBaseline', 'api#clearBaseline', 'config#save', 'br_setup#save', 'temporary_admin_access#activate', 'temporary_admin_access#revoke', 'demo_admin#install', 'demo_admin#cleanup'],
     array_keys($writeRoutes),
-    'Genau die sechs bekannten Schreibendpunkte dürfen existieren.'
+    'Genau die neun bekannten Schreibendpunkte dürfen existieren (DP-10 Lifecycle 2026-12-19: api#clearBaseline ergänzt).'
+);
+
+// Die Demo-Pack-Schreibendpunkte gehören nicht zum öffentlichen AdminWriteContract V1
+// (keine Vertragsdomäne), sind aber serverseitig admin-geschützt und CSRF-geschützt.
+assertSameValue(
+    ['demo_admin#install', 'demo_admin#cleanup'],
+    array_values(array_filter(array_keys($writeRoutes), static fn(string $name): bool => str_starts_with($name, 'demo_admin#'))),
+    'Die Demo-Schreibendpunkte müssen als solche erkennbar sein.'
 );
 
 $expectedDomains = [
     'api#scan' => 'scan',
     'api#setBaseline' => 'baseline',
+    'api#clearBaseline' => 'baseline',
     'config#save' => 'config',
     'br_setup#save' => 'config',
     'temporary_admin_access#activate' => 'admin_grant',
@@ -51,7 +60,7 @@ $controllers = [
     'temporary_admin_access' => $appRoot . '/lib/Controller/TemporaryAdminAccessController.php',
 ];
 $writeMethods = [
-    'api' => ['scan', 'setBaseline'],
+    'api' => ['scan', 'setBaseline', 'clearBaseline'],
     'config' => ['save'],
     'br_setup' => ['save'],
     'temporary_admin_access' => ['activate', 'revoke'],
@@ -68,11 +77,27 @@ foreach ($controllers as $prefix => $file) {
             !str_contains($attributes, 'NoCSRFRequired'),
             sprintf('Schreibendpunkt %s#%s muss CSRF-Schutz behalten.', $prefix, $method)
         );
-        assertSameValue(true, 
+        assertSameValue(true,
             str_contains($source, "assertOptIn('" . $expectedDomains[$prefix . '#' . $method] . "'"),
             sprintf('Schreibendpunkt %s#%s muss das Opt-in der Domäne prüfen.', $prefix, $method)
         );
     }
 }
+
+// Demo-Pack-Schreibendpunkte: kein NoCSRFRequired, serverseitiger Admin-Check, kein Opt-in-Vertrag.
+$demoSource = file_get_contents($appRoot . '/lib/Controller/DemoAdminController.php');
+assertSameValue(true, is_string($demoSource), 'DemoAdminController muss lesbar sein.');
+foreach (['install', 'cleanup'] as $method) {
+    $pattern = '/((?:\s*#\[[^\]]*\])*)\s*public function ' . preg_quote($method, '/') . '\s*\(/';
+    $found = preg_match($pattern, $demoSource, $matches);
+    assertSameValue(true, $found === 1, sprintf('Methode demo_admin#%s muss existieren.', $method));
+    assertSameValue(true,
+        !str_contains($matches[1] ?? '', 'NoCSRFRequired'),
+        sprintf('Schreibendpunkt demo_admin#%s muss CSRF-Schutz behalten.', $method)
+    );
+}
+assertSameValue(true, str_contains($demoSource, '$this->groups->isAdmin('), 'demo_admin muss den serverseitigen Admin-Check verwenden.');
+assertSameValue(true, str_contains($demoSource, '$confirmed !== true'), 'demo_admin muss die ausdrückliche Bestätigung verlangen.');
+assertSameValue(false, str_contains($demoSource, 'assertOptIn('), 'demo_admin darf nicht dem AdminWriteContract V1 unterliegen.');
 
 echo 'AdminWriteContract routes test passed' . PHP_EOL;

@@ -128,6 +128,27 @@ class ApiController extends Controller {
     }
 
     #[NoAdminRequired]
+    public function clearBaseline(): DataResponse {
+        return $this->respondManage('api.baseline.clear', function(): array {
+            $this->adminWrite?->assertOptIn('baseline', $this->request->getParams()['opt_in'] ?? null);
+            $before = ['baseline_snapshot' => $this->baseline->currentBaselineId()];
+            $removed = $this->baseline->clearBaseline();
+            $this->auditLog->record(
+                'api.baseline.clear',
+                false,
+                $removed,
+                $this->adminWrite?->changeDetails('baseline', $before, ['baseline_snapshot' => '']) ?? [],
+            );
+
+            return [
+                'ok' => true,
+                'baseline_snapshot' => '',
+                'removed' => $removed,
+            ];
+        });
+    }
+
+    #[NoAdminRequired]
     #[NoCSRFRequired]
     public function diff(string $snapshotA, string $snapshotB): DataResponse {
         return $this->respondView('api.diff', function() use ($snapshotA, $snapshotB): array {

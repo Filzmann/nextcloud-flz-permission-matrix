@@ -59,6 +59,12 @@ const base = '/index.php/apps/flz_permission_matrix';
     assert.strictEqual(requests[3][0], `${base}/api/admin/full-access/adm%20in?opt_in=true`);
     assert.strictEqual(requests[3][1].method, 'DELETE');
 
+    // DELETE Baseline entfernen (DP-10 Lifecycle): Opt-in als Query-Parameter
+    await api.clearBaseline();
+    assert.strictEqual(requests[4][0], `${base}/api/baseline?opt_in=true`);
+    assert.strictEqual(requests[4][1].method, 'DELETE');
+    assert.strictEqual(requests[4][1].headers.requesttoken, 'smoke-token');
+
     // exportUrl nutzt dieselbe URL-Erzeugung
     assert.strictEqual(api.exportUrl('md', 'snap 1'), `${base}/api/export/md/snap%201`);
     assert.strictEqual(api.exportUrl('csv', null), `${base}/api/export/csv`);

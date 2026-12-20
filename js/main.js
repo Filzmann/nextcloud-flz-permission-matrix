@@ -78,6 +78,10 @@
         if (baseline) {
             baseline.addEventListener('click', setLatestBaseline);
         }
+        const clearBaselineButton = render.byId('pm-clear-baseline');
+        if (clearBaselineButton) {
+            clearBaselineButton.addEventListener('click', clearBaseline);
+        }
         ['pm-filter-app', 'pm-filter-group', 'pm-filter-status', 'pm-filter-coverage', 'pm-filter-text'].forEach((id) => {
             const element = render.byId(id);
             element.addEventListener('input', updateFilters);
@@ -175,6 +179,19 @@
             notice(translate('flz_permission_matrix', 'Baseline gesetzt.'), 'success');
         } catch (error) {
             notice(error.message || translate('flz_permission_matrix', 'Baseline konnte nicht gesetzt werden.'), 'error');
+        }
+    }
+
+    async function clearBaseline() {
+        try {
+            await api.clearBaseline();
+            state.baseline = '';
+            const snapshots = await api.snapshots();
+            state.snapshots = snapshots.snapshots || [];
+            draw();
+            notice(translate('flz_permission_matrix', 'Baseline entfernt.'), 'success');
+        } catch (error) {
+            notice(error.message || translate('flz_permission_matrix', 'Baseline konnte nicht entfernt werden.'), 'error');
         }
     }
 

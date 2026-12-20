@@ -6,7 +6,7 @@ const { join } = require('path');
 // Verwaltungs-Overlay (DP-10): Tastatur-/Fokus-Vertrag und Aktions-Weiterleitung.
 // Beweist: Overlay öffnet/schließt per Trigger, Escape und Close, aria-expanded,
 // Fokus auf Close-Button beim Öffnen und Rückgabe an den Trigger beim Schließen,
-// Aktions-Buttons leiten an Scan/Baseline/Settings/Admin-Freigabe weiter.
+// Aktions-Buttons leiten an Scan/Baseline/Baseline-Entfernen/Settings/Admin-Freigabe weiter.
 // Beweist nicht: echtes Browser-Rendering (siehe browser-ddev-smoke).
 
 const element = (id) => ({
@@ -29,7 +29,7 @@ const element = (id) => ({
 
 const ids = [
     'pm-manage-overlay', 'pm-open-manage', 'pm-manage-overlay-close',
-    'pm-run-scan', 'pm-set-baseline', 'pm-tab-settings', 'pm-tab-setup',
+    'pm-run-scan', 'pm-set-baseline', 'pm-clear-baseline', 'pm-tab-settings', 'pm-tab-setup',
 ];
 const byId = {};
 for (const id of ids) byId[id] = element(id);
@@ -45,6 +45,9 @@ actionSettings.closest = selector => (selector === '[data-manage-action]' ? acti
 const actionBaseline = element('action-baseline');
 actionBaseline.setAttribute('data-manage-action', 'baseline');
 actionBaseline.closest = selector => (selector === '[data-manage-action]' ? actionBaseline : null);
+const actionBaselineClear = element('action-baseline-clear');
+actionBaselineClear.setAttribute('data-manage-action', 'baseline-clear');
+actionBaselineClear.closest = selector => (selector === '[data-manage-action]' ? actionBaselineClear : null);
 const actionBrSetup = element('action-brsetup');
 actionBrSetup.setAttribute('data-manage-action', 'br-setup');
 actionBrSetup.closest = selector => (selector === '[data-manage-action]' ? actionBrSetup : null);
@@ -67,8 +70,12 @@ const document = {
 const window = {};
 const context = { window, document, console };
 vm.createContext(context);
-vm.runInContext(readFileSync(join(__dirname, '../../js/shared/overlay.js'), 'utf8'), context, { filename: 'overlay.js' });
-vm.runInContext(readFileSync(join(__dirname, '../../js/manage-overlay.js'), 'utf8'), context, { filename: 'manage-overlay.js' });
+// Absolute Dateipfade als filename, damit die Laufzeit-Coverage (c8) die Ausführung
+// dieser Datei zuordnet (Konvention siehe admin-access-smoke.cjs).
+const overlayBundleFilename = join(__dirname, '../../js/shared/overlay.js');
+const manageOverlayFilename = join(__dirname, '../../js/manage-overlay.js');
+vm.runInContext(readFileSync(overlayBundleFilename, 'utf8'), context, { filename: overlayBundleFilename });
+vm.runInContext(readFileSync(manageOverlayFilename, 'utf8'), context, { filename: manageOverlayFilename });
 
 // 1: Overlay startet verborgen, Trigger aria-expanded=false
 assert.equal(byId['pm-manage-overlay'].hidden, true, 'Overlay startet hidden.');
@@ -97,6 +104,8 @@ byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionScan 
 assert.equal(byId['pm-run-scan'].clicked, 1, 'Scan-Aktion klickt den Scan-Button.');
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionBaseline }));
 assert.equal(byId['pm-set-baseline'].clicked, 1, 'Baseline-Aktion klickt den Baseline-Button.');
+byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionBaselineClear }));
+assert.equal(byId['pm-clear-baseline'].clicked, 1, 'Baseline-Entfernen-Aktion klickt den Clear-Button (DP-10 Lifecycle).');
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionBrSetup }));
 assert.equal(byId['pm-tab-setup'].clicked, 1, 'BR-Gruppen-Aktion aktiviert den Erststart-Tab.');
 assert.equal(byId['pm-manage-overlay'].hidden, true, 'BR-Gruppen-Aktion schließt das Verwaltungs-Overlay.');

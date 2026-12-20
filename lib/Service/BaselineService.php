@@ -38,4 +38,22 @@ class BaselineService {
 
         return $snapshot;
     }
+
+    /**
+     * DP-10 Lifecycle (Entfernen): Entfernt die Vergleichs-Baseline.
+     *
+     * Idempotent: ist keine Baseline gesetzt, wird null geliefert und nichts geaendert.
+     *
+     * @return string|null die entfernte Baseline-Snapshot-ID oder null bei leerem Zustand
+     */
+    public function clearBaseline(): ?string {
+        $previous = $this->currentBaselineId();
+        if ($previous === '') {
+            return null;
+        }
+
+        $this->config->setBaselineSnapshot('');
+
+        return $previous;
+    }
 }

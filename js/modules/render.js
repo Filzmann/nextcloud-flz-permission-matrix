@@ -141,7 +141,7 @@
         return `
             <div class="pm-compliance">${badge(summary.compliance_status || 'UNKNOWN')}</div>
             <div class="pm-stats">
-                ${stats.map(([label, value]) => `<div class="pm-stat"><span>${esc(label)}</span><strong>${esc(value ?? '-')}</strong></div>`).join('')}
+                ${stats.map(([label, value]) => `<div class="pm-stat flz-box"><span>${esc(label)}</span><strong>${esc(value ?? '-')}</strong></div>`).join('')}
             </div>
             <div class="pm-warning-list">${renderWarnings(snapshot)}</div>
             <p class="pm-hint">${translate('flz_permission_matrix', 'Apps ohne Detailadapter sind in der Übersicht der Abdeckungs-Cluster im Tab „Apps“ gruppiert.')}</p>
@@ -231,8 +231,8 @@
         return `
             <h2>${translate('flz_permission_matrix', 'Abdeckungs-Cluster')}</h2>
             <p>${translate('flz_permission_matrix', 'Für diese Apps ist noch keine Detailquelle angebunden, sofern kein Adapter/Provider existiert. Geplant ist je App ein eigener Adapter, ein Scan app-eigener Berechtigungsmechanismen oder die native Nextcloud-Gruppenzuweisung.')}</p>
-            <div class="pm-table-wrap" tabindex="0" role="region" aria-label="${esc(translate('flz_permission_matrix', 'Apps nach Abdeckungs-Cluster gruppiert'))}">
-                <table class="pm-table pm-cluster-table">
+            <div class="pm-table-wrap flz-table-wrap" tabindex="0" role="region" aria-label="${esc(translate('flz_permission_matrix', 'Apps nach Abdeckungs-Cluster gruppiert'))}">
+                <table class="pm-table pm-cluster-table flz-table">
                     <thead><tr><th scope="col">${translate('flz_permission_matrix', 'Cluster')}</th><th scope="col">${translate('flz_permission_matrix', 'Anzahl')}</th><th scope="col">${translate('flz_permission_matrix', 'Apps')}</th></tr></thead>
                     <tbody>
                         ${rows.map(({ cluster, apps: clusterApps }) => `
@@ -442,12 +442,12 @@
         };
 
         return `
-            <div class="pm-matrix-toolbar" aria-label="Matrixdarstellung steuern">
+            <div class="pm-matrix-toolbar flz-buttonset" aria-label="Matrixdarstellung steuern">
                 <button type="button" data-matrix-action="expand-all">Alle Apps aufklappen</button>
                 <button type="button" data-matrix-action="collapse-all">Alle Apps einklappen</button>
                 <span>${esc(sections.length)} Apps · Gruppenueberschrift anklicken, um eine Gruppe zu fokussieren</span>
             </div>
-            <details class="pm-legend">
+            <details class="pm-legend flz-details">
                 <summary>${translate('flz_permission_matrix', 'Legende der Zellzeichen')}</summary>
                 <ul>
                     <li><strong>X</strong> – ${translate('flz_permission_matrix', 'Gruppenrecht vorhanden (Kreuz)')}</li>
@@ -460,8 +460,8 @@
                 </ul>
             </details>
             <div class="pm-matrix-scroll-track" data-pm-matrix-scroll-track tabindex="0" role="region" aria-label="Berechtigungsmatrix horizontal scrollen" aria-controls="pm-matrix-table" hidden><div data-pm-matrix-scroll-spacer></div></div>
-            <div class="pm-table-wrap" data-pm-matrix-scroll tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Berechtigungsmatrix, horizontal scrollen'))}">
-                <table id="pm-matrix-table" class="pm-table">
+            <div class="pm-table-wrap flz-table-wrap" data-pm-matrix-scroll tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Berechtigungsmatrix, horizontal scrollen'))}">
+                <table id="pm-matrix-table" class="pm-table flz-table">
                     <thead><tr>
                         <th scope="col">Berechtigung</th><th scope="col" class="pm-detail-col">Detail</th><th scope="col">Art</th><th scope="col">Status</th>
                         ${groups.map((group) => `<th scope="col"><button type="button" class="pm-group-head" data-group-focus="${esc(group.key)}" aria-pressed="${groupFilter === group.key ? 'true' : 'false'}">${esc(group.label)}${group.type === 'family' ? `<small>${groupCountLabel(group.count)}</small>` : ''}</button></th>`).join('')}
@@ -504,7 +504,7 @@
             ${renderCoverageClusters(snapshot)}
             <div class="pm-list">
                 ${(snapshot.apps || []).map((app) => `
-                    <article class="pm-list-item">
+                    <article class="pm-list-item flz-box">
                         <h2>${esc(app.display_name)}</h2>
                         <dl>
                             <dt>App-ID</dt><dd>${esc(app.app_id)}</dd>
@@ -561,7 +561,7 @@
         };
 
         return `
-            <section class="pm-setup-panel" aria-labelledby="pm-setup-heading">
+            <section class="pm-setup-panel flz-box" aria-labelledby="pm-setup-heading">
                 <h2 id="pm-setup-heading">${esc(translate('flz_permission_matrix', 'Erststart: BR-Gruppen festlegen'))}</h2>
                 <p>${esc(translate('flz_permission_matrix', 'Legen Sie die kanonischen Gruppen für Betriebsratsmitglieder, Vorsitzende und Stellvertretende fest. Alle Apps der Suite nutzen dieselben Gruppen; vorhandene Gruppen werden erkannt und vorgeschlagen.'))}</p>
                 <form id="pm-setup-form" class="pm-setup-form">
@@ -587,7 +587,7 @@
                         return ['unknown', 'mixed'].includes(cell.className) || ['UNKNOWN', 'UNSUPPORTED'].includes(row.status);
                     });
                     return `
-                        <article class="pm-list-item">
+                        <article class="pm-list-item flz-box">
                             <h2>${esc(entry.label)}</h2>
                             <dl>
                                 <dt>${translate('flz_permission_matrix', 'Typ')}</dt><dd>${entry.type === 'family' ? translate('flz_permission_matrix', 'Gruppenfamilie') : translate('flz_permission_matrix', 'Einzelgruppe')}</dd>
@@ -596,7 +596,7 @@
                                 <dt>Relevante Rechte</dt><dd>${esc(active.length)}</dd>
                                 <dt>Unklare Bereiche</dt><dd>${esc(unknown.length)}</dd>
                             </dl>
-                            ${entry.type === 'family' ? `<details><summary>${translate('flz_permission_matrix', 'Rohgruppen anzeigen')}</summary><ul>${entry.groups.map((group) => `<li>${esc(group)}</li>`).join('')}</ul></details>` : ''}
+                            ${entry.type === 'family' ? `<details class="flz-details"><summary>${translate('flz_permission_matrix', 'Rohgruppen anzeigen')}</summary><ul>${entry.groups.map((group) => `<li>${esc(group)}</li>`).join('')}</ul></details>` : ''}
                         </article>
                     `;
                 }).join('')}
@@ -616,7 +616,7 @@
         return `
             <div class="pm-diff-list">
                 ${diffs.map((diff) => `
-                    <article class="pm-diff pm-diff-${esc(diff.severity || 'info')}">
+                    <article class="pm-diff pm-diff-${esc(diff.severity || 'info')} flz-box">
                         ${badge(diff.type || 'PERMISSION_CHANGED')}
                         <p>${esc(diff.message || '')}</p>
                         <small>${esc(diff.group || '')} ${esc(displayLabel(diff.old || ''))} ${esc(diff.new ? '→ ' + displayLabel(diff.new) : '')}</small>
@@ -631,8 +631,8 @@
             return empty(translate('flz_permission_matrix', 'Keine Snapshots vorhanden.'));
         }
         return `
-            <div class="pm-table-wrap" tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Snapshotliste, horizontal und vertikal scrollen'))}">
-                <table class="pm-table">
+            <div class="pm-table-wrap flz-table-wrap" tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Snapshotliste, horizontal und vertikal scrollen'))}">
+                <table class="pm-table flz-table">
                     <thead><tr><th scope="col">Snapshot</th><th scope="col">Stand</th><th scope="col">Status</th><th scope="col">Objekte</th><th scope="col">Warnungen</th><th scope="col">Aktion</th></tr></thead>
                     <tbody>
                         ${items.map((item) => `

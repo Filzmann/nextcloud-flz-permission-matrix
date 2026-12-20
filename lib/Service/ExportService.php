@@ -101,18 +101,31 @@ class ExportService {
         ];
     }
 
-    private function csv(Snapshot $snapshot): array {
+    private function csv(Snapshot $snapshot): array
+    {
         $handle = fopen('php://temp', 'w+');
         $organization = $this->organizationMetadata($snapshot);
         $header = [
-            'Objekttyp', 'App-ID', 'Objekt/Funktion', 'Berechtigungsart', 'Bedingung',
-            'Technische Quelle', 'Aussagesicherheit', 'Status', ...$snapshot->groups(),
-            'Organisationsstatus', 'Organisationsvertrag', 'Organisationsdefinition', 'Organisationsprüfsumme',
+            'Objekttyp',
+            'App-ID',
+            'Objekt/Funktion',
+            'Berechtigungsart',
+            'Bedingung',
+            'Technische Quelle',
+            'Aussagesicherheit',
+            'Status',
+            ...$snapshot->groups(),
+            'Organisationsstatus',
+            'Organisationsvertrag',
+            'Organisationsdefinition',
+            'Organisationsprüfsumme',
         ];
-        fputcsv($handle, array_map([$this, 'csvCell'], $header));
+        // Backslashes stay literal; CSV quotes are escaped by doubling them.
+        fputcsv($handle, array_map([$this, 'csvText'], $header), ',', '"', '');
 
-        foreach ($snapshot->matrix() as $row) {
-            fputcsv($handle, array_map([$this, 'csvCell'], [
+        foreach ($snapshot->matrix() as $row)
+        {
+            $cells = [
                 $row->objectType(),
                 $row->appId(),
                 $this->exportObjectName($snapshot, $row),
@@ -126,7 +139,8 @@ class ExportService {
                 $organization['contract_version'],
                 $organization['definition_version'],
                 $organization['checksum'],
-            ]));
+            ];
+            fputcsv($handle, array_map([$this, 'csvText'], $cells), ',', '"', '');
         }
 
         rewind($handle);
@@ -140,13 +154,12 @@ class ExportService {
         ];
     }
 
-    /** Neutralisiert CSV-Formel-Injection: führendes =, +, -, @, Tab oder CR wird als Text markiert. */
-    private function csvCell(mixed $value): string {
-        $value = (string)$value;
-        if ($value !== '' && strpbrk($value[0], "=+@-\t\r") !== false) {
-            return "'" . $value;
-        }
-        return $value;
+    /** CSV quoting alone does not prevent spreadsheet formula interpretation. */
+    private function csvText(string $value): string
+    {
+        return preg_match('/^[\x00-\x20]*[=+\-@]/', $value) === 1
+            ? "'" . $value
+            : $value;
     }
 
     private function markdown(Snapshot $snapshot): array {
@@ -168,7 +181,11 @@ class ExportService {
             '',
             '## Legende',
             '',
-            'X = Gruppenrecht vorhanden (Kreuz); - = kein Gruppenrecht (kein Kreuz); AND = markierte Gruppenbedingungen müssen gemeinsam erfüllt sein; allow = erlaubt, deny = verweigert (explizite Richtlinienwirkung); R = Lesen; W = Schreiben / Bearbeiten; C = Erstellen / Hochladen; D = Löschen; S = Teilen / Freigeben; A = Administrieren / Verwalten; n/a (k. A.) = Zeile fachlich nicht auf Gruppen anwendbar, z. B. Datenschutzgrenze Dateiinhalte; ? = technisch nicht eindeutig auslesbar; UNSUPPORTED = App oder Berechtigungsmodell noch nicht unterstützt; NOT_APPROVED = nicht in der Positivliste freigegeben.',
+            'X = App oder Funktion nutzbar / sichtbar; R = Lesen; W = Schreiben / Bearbeiten; C = Erstellen / Hochladen; D = Löschen; S = Teilen / Freigeben; A = Administrieren / Verwalten; ? = technisch nicht eindeutig auslesbar; UNSUPPORTED = App oder Berechtigungsmodell noch nicht unterstützt; NOT_APPROVED = nicht in der Positivliste freigegeben.',
+            '',
+            'AND = markierte Gruppenbedingungen müssen gemeinsam erfüllt sein',
+            '- = kein Gruppenrecht (kein Kreuz)',
+            'n/a (k. A.) = Zeile fachlich nicht auf Gruppen anwendbar',
             '',
             '## Zusammenfassung',
             '',
@@ -336,18 +353,14 @@ class ExportService {
      *
      * Vertrag:
      * - Mehrere Regeln einer Zeile bleiben einzeln erkennbar; Zeilen ohne AccessRule bleiben leer.
+     * - Die Bedingungs-Spalte zeigt das Residuum: durch Zellen gedeckte Gruppen- und
+     *   nextcloud-admin-Bedingungen werden nicht wiederholt (conditionTextResidual).
      */
     private function accessRuleText(MatrixRow $row): string {
-        // Residuum ohne die durch Zellen gedeckten Anteile (Gruppen, nextcloud-admin):
-        // X/UND stehen in den Gruppenspalten, das Admin-X in der admin-Spalte.
-        $texts = [];
-        foreach ($row->accessRules() as $rule) {
-            $residual = $rule->conditionTextResidual();
-            if ($residual !== '') {
-                $texts[] = $residual;
-            }
-        }
-        return implode('; ', $texts);
+        return implode('; ', array_map(
+            static fn($rule): string => $rule->conditionTextResidual(),
+            $row->accessRules()
+        ));
     }
 
     private function accessRuleSources(MatrixRow $row): string {
@@ -378,47 +391,42 @@ class ExportService {
         return false;
     }
 
+    /**
+     * Vertrag:
+     * - Team-Familien werden nicht zu einer aggregierten Spalte verdichtet; ihre
+     *   Mitglieder bleiben Einzelspalten (mit Mitglieds-Label, sonst Gruppenname).
+     * - Bereichsgruppen (semantic_type=area) erhalten keine eigene Spalte;
+     *   Rollen- und sonstige Gruppen bleiben Spalten.
+     */
     private function groupColumns(Snapshot $snapshot): array {
         if ($snapshot->groupCatalog() === []) {
             return $this->rawGroupColumns($snapshot);
         }
 
-        // Spiegelung zu JS groupColumns(): Kombinierte Familien mit gemischten
-        // Rollen haben bereichsgestaffelte Rechte (nur sich / eigener Bereich /
-        // fremder Bereich / alles). Diese Staffelung gilt pro Bereich, nicht pro
-        // Familie — solche Familien bekommen keine eigene aggregierte Spalte,
-        // sondern ihre Einzelgruppen bleiben als Spalten sichtbar.
         $columns = [];
         foreach ($snapshot->groupCatalog() as $entry) {
-            // Spiegelung zu JS groupColumns(): Bereichsgruppen (semantic_type area)
-            // haben keine eigenen Spalten; Rollengruppen (role) schon.
-            if ((string)($entry['semantic_type'] ?? '') === 'area') {
+            if (($entry['type'] ?? '') === 'family') {
+                $members = is_array($entry['members'] ?? null) ? $entry['members'] : [];
+                if ($members !== []) {
+                    foreach ($members as $member) {
+                        $group = (string)($member['group'] ?? '');
+                        if ($group === '') continue;
+                        $columns[] = ['label' => (string)($member['label'] ?? $group), 'groups' => [$group]];
+                    }
+                    continue;
+                }
+                foreach ((array)($entry['groups'] ?? []) as $group) {
+                    $group = (string)$group;
+                    if ($group === '') continue;
+                    $columns[] = ['label' => $group, 'groups' => [$group]];
+                }
+                continue;
+            }
+            if (($entry['semantic_type'] ?? '') === 'area') {
                 continue;
             }
             $groups = array_values(array_map('strval', is_array($entry['groups'] ?? null) ? $entry['groups'] : []));
-            $isFamily = ($entry['type'] ?? '') === 'family';
-            $members = is_array($entry['members'] ?? null) ? $entry['members'] : [];
-            // Team-Familien (Assistenznehmer-Teams) werden nicht aggregiert:
-            // Berechtigungen sind teambezogen (Kollegen des Teams sehen, Plaene
-            // des Teams bearbeiten/loeschen), daher bleiben die Einzelgruppen Spalten.
-            if ($isFamily) {
-                $memberLabels = [];
-                foreach ($members as $member) {
-                    $memberLabels[(string)($member['group'] ?? '')] = (string)($member['label'] ?? $member['group'] ?? '');
-                }
-                foreach ($groups as $group) {
-                    $columns[] = ['label' => $memberLabels[$group] ?? $group, 'groups' => [$group]];
-                }
-                continue;
-            }
-
-            $label = (string)($entry['label'] ?? $entry['key'] ?? 'Gruppe');
-            if ($isFamily) {
-                $count = count($groups);
-                $label .= ' (' . $count . ' ' . ($count === 1 ? 'Gruppe' : 'Gruppen') . ')';
-            }
-
-            $columns[] = ['label' => $label, 'groups' => $groups];
+            $columns[] = ['label' => (string)($entry['label'] ?? $entry['key'] ?? 'Gruppe'), 'groups' => $groups];
         }
 
         return $columns;

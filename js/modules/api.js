@@ -42,6 +42,7 @@
         scan: () => post('/api/scan', { opt_in: 'true' }),
         snapshots: () => request('/api/snapshots'),
         setBaseline: (snapshotId) => post('/api/baseline/' + encodeURIComponent(snapshotId), { opt_in: 'true' }),
+        clearBaseline: () => request('/api/baseline?opt_in=true', { method: 'DELETE' }),
         exportUrl: (format, snapshotId) => url('/api/export/' + encodeURIComponent(format) + (snapshotId ? '/' + encodeURIComponent(snapshotId) : '')),
         config: () => request('/api/config'),
         saveConfig: (payload) => post('/api/config', { ...(payload || {}), opt_in: 'true' }),
@@ -49,6 +50,8 @@
         saveBrSetup: (payload) => post('/api/br-setup', { member: payload.member || '', chair: payload.chair || '', deputy: payload.deputy || '', opt_in: 'true' }),
         adminFullAccess: () => request('/api/admin/full-access'),
         activateAdminFullAccess: (targetUid, durationMinutes) => request('/api/admin/full-access', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetUid, durationMinutes, opt_in: true }) }),
-        revokeAdminFullAccess: (targetUid) => request('/api/admin/full-access/' + encodeURIComponent(targetUid) + '?opt_in=true', { method: 'DELETE' })
+        revokeAdminFullAccess: (targetUid) => request('/api/admin/full-access/' + encodeURIComponent(targetUid) + '?opt_in=true', { method: 'DELETE' }),
+        demoInstall: () => request('/api/admin/demo-pack/install', { method: 'POST', body: JSON.stringify({ confirmed: true }) }),
+        demoCleanup: () => request('/api/admin/demo-pack/cleanup', { method: 'POST', body: JSON.stringify({ confirmed: true }) })
     };
 })();

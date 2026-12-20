@@ -1,18 +1,10 @@
+/* Shell-Basis (Breite, Hintergrund, Scrolling, [hidden], Fokus) kommt aus .flz-app-shell (js/shared/app-shell.js). */
 #permission-matrix-app {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    margin: 0;
     padding: 12px 16px 32px;
-    background: var(--color-main-background);
-    color: var(--color-main-text);
 }
 
-.pm-admin {
+/* Box-Basis (border, radius, padding, background) kommt aus .flz-box (js/shared/components.js); nur app-spezifische Abweichungen bleiben als Verbundselektoren. */
+.flz-box.pm-admin {
     box-sizing: border-box;
     width: 100%;
     max-width: none;
@@ -44,14 +36,19 @@
     color: var(--color-text-maxcontrast);
 }
 
-.pm-actions,
-.pm-tabs,
-.pm-filters,
-.pm-matrix-toolbar {
+/* Buttonset-Basis (inline-flex, wrap, gap, align) kommt aus .flz-buttonset (js/shared/components.js); nur app-spezifische Abweichungen bleiben als Verbundselektoren. */
+.flz-buttonset.pm-actions,
+.flz-buttonset.pm-matrix-toolbar {
+    display: flex;
+    gap: 6px;
+}
+
+.pm-filters {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
     align-items: center;
+    margin-bottom: 8px;
 }
 
 .pm-actions button,
@@ -62,29 +59,17 @@
     min-height: 32px;
 }
 
-.pm-tabs {
-    border-bottom: 1px solid var(--color-border);
+/* Tablist-Basis (flex, gap, border-bottom, Tab-Reset, aria-selected, Fokus) kommt aus .flz-tabs; nur app-spezifische Abweichungen bleiben. */
+#permission-matrix-app .pm-tabs {
+    flex-wrap: wrap;
+    gap: 6px;
     margin-bottom: 8px;
 }
 
-.pm-tabs button {
-    border: 0;
-    border-bottom: 3px solid transparent;
-    background: transparent;
-    border-radius: 0;
-}
-
-.pm-tabs button.active {
-    border-bottom-color: var(--color-primary-element);
+#permission-matrix-app .pm-tabs button.active {
     font-weight: 700;
 }
 
-#permission-matrix-app button:focus-visible,
-#permission-matrix-app input:focus-visible,
-#permission-matrix-app select:focus-visible,
-#permission-matrix-app summary:focus-visible,
-#permission-matrix-app .pm-matrix-scroll-track:focus-visible,
-#permission-matrix-app .pm-table-wrap:focus-visible,
 .pm-admin button:focus-visible,
 .pm-admin input:focus-visible,
 .pm-admin select:focus-visible,
@@ -93,13 +78,18 @@
     outline-offset: 2px;
 }
 
-.pm-access-notice,
-.pm-access-card {
+.pm-access-notice {
     margin-bottom: 8px;
     padding: 10px;
     border: 1px solid var(--color-border);
     border-radius: 6px;
     background: var(--color-main-background);
+}
+
+.flz-box.pm-access-card {
+    margin-bottom: 8px;
+    padding: 10px;
+    border-radius: 6px;
 }
 
 .pm-access-notice {
@@ -134,11 +124,6 @@
 
 .pm-view.active {
     display: block;
-}
-
-.pm-filters {
-    gap: 6px;
-    margin-bottom: 8px;
 }
 
 .pm-matrix-toolbar {
@@ -186,14 +171,12 @@
     margin: 8px 0 12px;
 }
 
-.pm-stat,
-.pm-list-item,
-.pm-diff {
+.flz-box.pm-stat,
+.flz-box.pm-list-item,
+.flz-box.pm-diff {
     min-width: 0;
-    border: 1px solid var(--color-border);
     border-radius: 6px;
     padding: 8px;
-    background: var(--color-main-background);
 }
 
 .pm-stat span {
@@ -209,8 +192,8 @@
     overflow-wrap: anywhere;
 }
 
+/* overflow-x:auto kommt aus .flz-table-wrap (js/shared/components.js). */
 .pm-table-wrap {
-    overflow-x: auto;
     overflow-y: visible;
     max-width: 100%;
     border: 1px solid var(--color-border);
@@ -237,29 +220,24 @@
     height: 1px;
 }
 
+/* width:100% und border-collapse:collapse kommen aus .flz-table (js/shared/components.js). */
 .pm-table {
-    width: 100%;
     min-width: 620px;
-    border-collapse: collapse;
     background: var(--color-main-background);
 }
 
-.pm-table th,
-.pm-table td {
+.flz-table.pm-table th,
+.flz-table.pm-table td {
     padding: 7px 8px;
     border-bottom: 1px solid var(--color-border);
-    text-align: left;
-    vertical-align: top;
     white-space: nowrap;
 }
 
-/* sticky top greift nur innerhalb des horizontal scrollenden Wraps; das vertikale
-   Festhalten am App-Root leistet bindStickyMatrixHeader() per Transform (js/modules/render.js) */
+/* sticky top und Hintergrund der Kopfzeile kommen aus .flz-table-wrap .flz-table thead th
+   (js/shared/components.js); das vertikale Festhalten am App-Root leistet bindStickyMatrixHeader()
+   per Transform (js/modules/render.js) */
 .pm-table thead th {
-    position: sticky;
-    top: 0;
     z-index: 1;
-    background: var(--color-main-background);
 }
 
 .pm-table thead th:first-child,
@@ -401,7 +379,7 @@
 }
 
 /* First-Start: kanonische BR-Gruppen festlegen */
-.pm-setup-panel {
+.flz-box.pm-setup-panel {
     max-width: 640px;
     padding: 16px;
 }

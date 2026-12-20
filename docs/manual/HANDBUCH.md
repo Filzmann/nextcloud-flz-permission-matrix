@@ -1,37 +1,65 @@
-# Berechtigungsmatrix
+# Filzmann Berechtigungsmatrix
 
-Read-only Berechtigungsmatrix und Positivlisten-Audit fuer Nextcloud-Gruppenrechte.
+Die Berechtigungsmatrix ist die zentrale Übersicht über alle BR- und FLZ-Berechtigungen:
+Wer darf was in welcher App? Sie ist eine eigenständige Kategorie-B-App im Portfolio
+IKT/Datenschutz und wird nicht in die Datenschutz-App verschmolzen.
 
 ## Für Anwenderinnen und Anwender
 
-Sie öffnen die App über das App-Menü oben in Nextcloud. Dokumentiert gruppenbezogene App-Verfuegbarkeit, bekannte Berechtigungsquellen, Snapshots, Baselines, Diffs und Exporte ohne Nextcloud-Berechtigungen zu veraendern.
+### Matrix (Hauptansicht)
 
-![Hauptansicht mit synthetischen Demo-Daten](screenshots/hauptansicht.png)
+Die Hauptansicht zeigt die Berechtigungsmatrix: Zeilen sind Rollen und Personen,
+Spalten sind Apps und Berechtigungen; farbige Zellen zeigen erteilte Rechte. Über
+die Tabs wechseln Sie zwischen Matrix und Übersicht; die Menütabs sind per Tastatur
+bedienbar.
 
-Die Matrix zeigt pro App eine Zeile mit der allgemeinen App-Nutzung (die Nextcloud-Berechtigung
-zum Öffnen der App). Apps, deren Rechte Nextcloud direkt vorgibt, tragen die Kennzeichnung
-„Nextcloud-Default“. Apps mit eigenen Rechten lassen sich aufklappen und zeigen darunter die
-Detailzeilen. Die Kopfzeile und die erste Spalte bleiben beim Scrollen stehen.
+![Hauptansicht (Matrix) mit synthetischen Demo-Daten](screenshots/hauptansicht.png)
 
-Die wichtigsten Bedienschritte im Überblick:
+### Übersicht und Bedienung
 
-![Bedienung mit synthetischen Demo-Daten](screenshots/bedienung.png)
+Die Übersicht tab listet Rollen mit ihren Regeln und Bedingungen; über die
+Menütabs blättern Sie durch die App-Bereiche. Änderungen an der Matrix erfolgen
+serverseitig geprüft und versioniert (Baseline, Diff, Export, Scan).
 
-Über „Legende der Zellzeichen“ oben in der Matrix erkläre sich jedes Zeichen: `X` bedeutet
-Gruppenrecht vorhanden (Kreuz), `-` bedeutet kein Gruppenrecht, `UND` markiert Bedingungen,
-die gemeinsam erfüllt sein müssen, `k. A.` bedeutet, dass die Zeile fachlich nicht auf Gruppen
-anwendbar ist. Über die Filter lassen sich Apps, Gruppen, Status und Detailabdeckung eingrenzen;
-oben kann die Matrix als JSON, CSV, Markdown oder HTML exportiert werden.
+![Bedienung (Übersicht) mit synthetischen Demo-Daten](screenshots/bedienung.png)
 
 ## Für Administratorinnen und Administratoren
 
-Die App wird in der App-Verwaltung von Nextcloud aktiviert und im eigenen
-Admin-Bereich der App eingerichtet und konfiguriert.
+### Einrichtung und Betrieb
+
+Aktivieren Sie die App. Über `occ permission-matrix:scan` / `:status` / `:diff` /
+`:export` / `permission-matrix:baseline:set|show` pflegen Sie die Matrix; die
+`AdminWriteContract`-Schnittstelle erlaubt kontrollierte Admin-Schreibzugriffe.
+Fach-Apps registrieren ihre Berechtigungen über `RegisterPermissionProvidersEvent`
+(V1) und liefern Rollen-Snapshots (`BrRoleSnapshot`).
 
 ![Admin-Bereich mit synthetischen Demo-Daten](screenshots/admin.png)
 
-Im Tab „Einstellungen“ stellen Administratorinnen und Administratoren das Scan-Intervall und
-weitere Optionen der Matrix ein. Über „Verwaltung“ lassen sich Scans auslösen, Baselines setzen
-und temporäre Admin-Freigaben steuern.
+### Demo-Content
+
+`occ permission-matrix:demo:seed` / `occ permission-matrix:demo:cleanup`; zentral
+(de-)aktivierbar über `flz_organization`.
+
+### Querverträge zu anderen Apps
+
+- **brtop** konsumiert `BrRoleSnapshot` (V1), um BR-Rollen in Sitzungen abzubilden;
+  **brsprechstundenbuch** und **brstunden** dokumentieren ihre Berechtigungen über die
+  eigenen PermissionProvider, die die Matrix einsammelt. Es ist ratsam, die Matrix
+  zusammen mit den BR-Apps zu betreiben, damit Rollen konsistent bleiben.
+- **flz_data_protection** bündelt die datenschutzseitige Sicht (Auskunft,
+  Retention).
+
+## Anhang für Entwicklerinnen und Entwickler: offene Verträge (V1)
+
+Öffentliche V1-Grenze (kanonisch: `lib/PublicApi/V1/`, Vertragsdoku
+`docs/br-role-snapshot-v1.md` in der App):
+
+- `BrRoleSnapshot` / `BrRoleSnapshotService`, `PermissionProvider`,
+  `RegisterPermissionProvidersEvent`, `AdminWriteContract` — mit `contractVersion`
+  in den Payloads.
+- `ProductFamilyCapability` (Version 1.0), Produktfamilie `flz`.
+- Demo-Content-Vertrag DC-01: `permission-matrix:demo:seed` / `:demo:cleanup`.
+- Fail-closed, additive Änderungen, deny by default — siehe
+  `docs/contracts/public-v1-registry.md` (Parent).
 
 Alle Screenshots in diesem Handbuch zeigen ausschließlich synthetische Demo-Daten.
