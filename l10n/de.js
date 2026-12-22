@@ -1,6 +1,15 @@
 OC.L10N.register(
     "flz_permission_matrix",
     {
+  "Scan": "Scan",
+  "Baseline entfernen": "Baseline entfernen",
+  "Verwaltung": "Verwaltung",
+  "Übersicht": "Übersicht",
+  "Matrix": "Matrix",
+  "Abweichungen": "Abweichungen",
+  "Snapshots": "Snapshots",
+  "Erststart": "Erststart",
+  "Einstellungen": "Einstellungen",
   "\n                Aufbewahrungsfrist für Auditprotokolle in Tagen\n                ": "\n                Aufbewahrungsfrist für Auditprotokolle in Tagen\n                ",
   "\n                Aufbewahrungsfrist für Exportmetadaten in Tagen\n                ": "\n                Aufbewahrungsfrist für Exportmetadaten in Tagen\n                ",
   "\n                Standard sind jeweils 180 Tage. Nach Fristablauf wird eine Überprüfung erforderlich. Keine automatische Löschung.\n            ": "\n                Standard sind jeweils 180 Tage. Nach Fristablauf wird eine Überprüfung erforderlich. Keine automatische Löschung.\n            ",

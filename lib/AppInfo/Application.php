@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\FlzPermissionMatrix\AppInfo;
 
+use OCA\FlzPermissionMatrix\Listener\SuiteViewListener;
+use OCA\OrgSuite\PublicApi\V1\RegisterSuiteViewProvidersEvent;
 use OCA\FlzPermissionMatrix\Listener\DemoContentStateChangedListener;
 use OCA\FlzPermissionMatrix\Listener\StandaloneNavigationListener;
 use OCA\FlzPermissionMatrix\Privacy\PermissionMatrixPersonalDataProviderListener;
@@ -54,6 +56,7 @@ class Application extends App implements IBootstrap
 
     public function register(IRegistrationContext $context): void
     {
+        $context->registerEventListener(RegisterSuiteViewProvidersEvent::class, SuiteViewListener::class);
         $context->registerCapability(\OCA\FlzPermissionMatrix\Capability\ProductFamilyCapability::class);
         $context->registerEventListener(RegisterPermissionProvidersEvent::class, OwnPermissionProviderListener::class);
         // Standalone-Navigation konsumiert das zentrale SuiteNavigation-Modul aus

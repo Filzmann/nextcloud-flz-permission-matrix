@@ -1,6 +1,15 @@
 OC.L10N.register(
     "flz_permission_matrix",
     {
+    "Scan": "Scan",
+    "Baseline entfernen": "Remove baseline",
+    "Verwaltung": "Management",
+    "Übersicht": "Overview",
+    "Matrix": "Matrix",
+    "Abweichungen": "Differences",
+    "Snapshots": "Snapshots",
+    "Erststart": "Initial setup",
+    "Einstellungen": "Settings",
     "\n                Aufbewahrungsfrist für Auditprotokolle in Tagen\n                " : "\n                Retention period for audit logs in days\n                ",
     "\n                Aufbewahrungsfrist für Exportmetadaten in Tagen\n                " : "\n                Retention period for export metadata in days\n                ",
     "\n                Standard sind jeweils 180 Tage. Nach Fristablauf wird eine Überprüfung erforderlich. Keine automatische Löschung.\n            " : "\n                The default is 180 days each. Once the period has expired, a review is required. No automatic deletion.\n            ",
