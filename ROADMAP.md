@@ -11,7 +11,7 @@ Architektur in `docs/architecture.md`.
 
 Erledigt 2026-12-08 (beauftragter Runtime-Lauf, Evidence
 `docs/compatibility-evidence-2026-12-08.md`, Rohdaten in
-`/home/filzmann/br-compat-gate/work/evidence-pm-lifecycle-nc34-20261208/`):
+`br-compat-gate/work/evidence-pm-lifecycle-nc34-20261208/`):
 auf NC 34.0.6 (sha256-verifiziert) in isolierter DDEV-Instanz — Fresh Install
 mit Provider (org VALID, BR-Snapshot valid), Deaktivierung und Entfernung von
 flz_organization (jeweils org MISSING, semantische Gruppen leer/UNKNOWN,
@@ -23,7 +23,7 @@ VALID). Runner: `tests/organization-lifecycle-nc34-ddev.sh`.
 Erledigt 2026-12-08 (beauftragt, RC=0): volle Matrix über alle 18 Apps —
 fresh 33/34/35/36 + upgrade 33→34, 34→35, 35→36, alle Stages grün (Evidence
 `docs/compatibility-evidence-2026-12-08.md`, Rohdaten
-`/home/filzmann/br-compat-gate/work/evidence-rc-20261208/`). Deklarierte
+`br-compat-gate/work/evidence-rc-20261208/`). Deklarierte
 Range 33–35 vollständig nachgewiesen; NC36-master grün als Zukunftsobergrenze
 (`max-version` bleibt 35 bis zur offiziellen NC-36-Freigabe). `min-version`
 bleibt 33. Der regelmäßige Entwicklungsruntime-Check ist davon getrennt und
@@ -135,4 +135,4 @@ bleiben sprachneutral. Eine Exportlocale muss reproduzierbar sein.
 
 - Aufgabe: DP-10 schreibende Matrix-Oberfläche (BPM-WRITE-UI) gemäß ADR-0003-Erweiterung weiterführen.
 - Begründung: Der freigegebene schreibende Verwaltungsvertrag differenziert das Compliance-Angebot gegenüber reinen Audit-Apps im Marktvergleich (Parent `docs/market-analysis/produkte/flz_permission_matrix.md`, `docs/market-analysis/review-2026-12-06.md`).
-- Status: umgesetzt und gebündelt 2026-12-08 — schreibende Aktionen (Scan, Baseline, BR-Gruppen/Erststart, Einstellungen, Admin-Freigaben) sind vollständig im zugänglichen Verwaltungs-Overlay (`pm-manage-overlay`) gebündelt; alle Schreibendpunkte erzwingen serverseitig `AdminWriteService::assertOptIn` (explizites Opt-in, keine truthy-Koercion) + app-lokales Audit mit Alt-/Neuwerten. JS-Smoke deckt alle fünf Overlay-Aktionen ab. Der ehemals hier als offen geführte Provider-Lifecycle auf NC 34 (BPM-ORGANIZATION-V1-LIFECYCLE) und die RC-Kompatibilitätsmatrix (BPM-NC-COMPAT) sind inzwischen erledigt — siehe Abschnitte oben und `docs/compatibility-evidence-2026-12-08.md` (Runtime-Läufe 2026-12-08, Evidence unter `/home/filzmann/br-compat-gate/work/`).
+- Status: umgesetzt und gebündelt 2026-12-08 — schreibende Aktionen (Scan, Baseline, BR-Gruppen/Erststart, Einstellungen, Admin-Freigaben) sind vollständig im zugänglichen Verwaltungs-Overlay (`pm-manage-overlay`) gebündelt; alle Schreibendpunkte erzwingen serverseitig `AdminWriteService::assertOptIn` (explizites Opt-in, keine truthy-Koercion) + app-lokales Audit mit Alt-/Neuwerten. JS-Smoke deckt alle fünf Overlay-Aktionen ab. Der ehemals hier als offen geführte Provider-Lifecycle auf NC 34 (BPM-ORGANIZATION-V1-LIFECYCLE) und die RC-Kompatibilitätsmatrix (BPM-NC-COMPAT) sind inzwischen erledigt — siehe Abschnitte oben und `docs/compatibility-evidence-2026-12-08.md` (Runtime-Läufe 2026-12-08, Evidence unter `br-compat-gate/work/`).
