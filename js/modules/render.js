@@ -544,11 +544,18 @@
             'name-match': translate('flz_permission_matrix', 'Namensabgleich'),
         };
         const groups = Array.isArray(setup.groups) ? setup.groups : [];
+        const adminUrl = (window.OC && typeof window.OC.generateUrl === 'function')
+            ? window.OC.generateUrl('/settings/admin/flz_permission_matrix')
+            : '/settings/admin/flz_permission_matrix';
         const roleSelect = (role, required) => {
             const resolved = setup.roles[role] || { group_id: null, source: 'none', candidates: [] };
             const candidates = Array.isArray(resolved.candidates) ? resolved.candidates : [];
             const selected = resolved.group_id || (candidates[0] && candidates[0].group_id) || '';
-            const options = groups.map((gid) => `<option value="${esc(gid)}"${gid === selected ? ' selected' : ''}>${esc(gid)}</option>`).join('');
+            // Fehlende Gruppen (z. B. Vertragsgruppe, die auf der Instanz noch nicht
+            // existiert) werden als Neuanlage-Vorschlag "new:<name>" angeboten; das
+            // Anlegen erfolgt erst beim expliziten Speichern.
+            const options = groups.map((gid) => `<option value="${esc(gid)}"${gid === selected ? ' selected' : ''}>${esc(gid)}</option>`).join('')
+                + candidates.filter((c) => !groups.includes(c.group_id)).map((c) => `<option value="new:${esc(c.group_id)}"${c.group_id === selected ? ' selected' : ''}>${esc(c.group_id)} (${esc(translate('flz_permission_matrix', 'neu anlegen'))})</option>`).join('');
             const sources = candidates.map((c) => detectedLabels[c.detected_via] || c.detected_via).join(', ');
             const hint = [
                 sourceLabels[resolved.source] || resolved.source,
@@ -560,10 +567,17 @@
             </label>`;
         };
 
+        const setupDone = Boolean(setup.app_configured ?? setup.configured ?? false);
+        const incompleteNotice = setupDone ? '' : `
+                <p class="pm-notice pm-notice-warning" role="status">${esc(translate('flz_permission_matrix', 'Die Ersteinrichtung ist noch nicht abgeschlossen.'))}
+                    <a href="${esc(adminUrl)}">${esc(translate('flz_permission_matrix', 'Zum Adminbereich'))}</a>
+                </p>`;
+
         return `
             <section class="pm-setup-panel flz-box" aria-labelledby="pm-setup-heading">
                 <h2 id="pm-setup-heading">${esc(translate('flz_permission_matrix', 'Erststart: BR-Gruppen festlegen'))}</h2>
-                <p>${esc(translate('flz_permission_matrix', 'Legen Sie die kanonischen Gruppen für Betriebsratsmitglieder, Vorsitzende und Stellvertretende fest. Alle Apps der Suite nutzen dieselben Gruppen; vorhandene Gruppen werden erkannt und vorgeschlagen.'))}</p>
+                ${incompleteNotice}
+                <p>${esc(translate('flz_permission_matrix', 'Legen Sie die kanonischen Gruppen für Betriebsratsmitglieder, Vorsitzende und Stellvertretende fest. Alle Apps der Suite nutzen dieselben Gruppen; vorhandene Gruppen werden erkannt und vorgeschlagen, fehlende Gruppen können hier neu angelegt werden.'))}</p>
                 <form id="pm-setup-form" class="pm-setup-form">
                     ${roleSelect('member', true)}${roleSelect('chair', false)}${roleSelect('deputy', false)}
                     <button type="submit" data-setup-save>${esc(translate('flz_permission_matrix', 'Grundeinstellungen speichern'))}</button>

@@ -473,6 +473,35 @@ assert.ok(!chairSelect[0].includes('required'), 'optional roles are not required
 
 assert.ok(render.renderSetup(null).includes('Kein Erststart-Stand'), 'missing setup state renders a German empty state');
 
+// Fehlende Gruppen werden als Neuanlage-Vorschlag angeboten; die Abschluss-Meldung
+// enthaelt einen Link zum Adminbereich.
+const missingSetup = render.renderSetup({
+    configured: false,
+    app_configured: false,
+    groups: ['BR-Mitglieder'],
+    roles: {
+        member: { group_id: null, source: 'none', candidates: [{ group_id: 'BR-Mitglieder', detected_via: 'organization' }] },
+        chair: { group_id: null, source: 'none', candidates: [{ group_id: 'BR-Vorsitzende', detected_via: 'organization' }] },
+        deputy: { group_id: null, source: 'none', candidates: [{ group_id: 'BR-Stellvertreter', detected_via: 'organization' }] }
+    }
+});
+const chairMissing = missingSetup.match(/<select name="chair"[^>]*>([\s\S]*?)<\/select>/);
+assert.ok(chairMissing[1].includes('<option value="new:BR-Vorsitzende" selected>'), 'missing candidate is offered as new:<name> and preselected');
+assert.ok(chairMissing[1].includes('neu anlegen'), 'new:<name> option is labelled as creation');
+assert.ok(missingSetup.includes('Die Ersteinrichtung ist noch nicht abgeschlossen.'), 'incomplete-setup notice is shown');
+assert.ok(missingSetup.includes('href="/settings/admin/flz_permission_matrix"'), 'incomplete-setup notice links to the admin area');
+const doneSetup = render.renderSetup({
+    configured: true,
+    app_configured: true,
+    groups: ['BR-Mitglieder'],
+    roles: {
+        member: { group_id: 'BR-Mitglieder', source: 'app-config', candidates: [] },
+        chair: { group_id: '', source: 'none', candidates: [] },
+        deputy: { group_id: '', source: 'none', candidates: [] }
+    }
+});
+assert.ok(!doneSetup.includes('Die Ersteinrichtung ist noch nicht abgeschlossen.'), 'no incomplete notice once setup is done');
+
 // Status-Badge NOT_APPROVED: Blocker (Warnings + Richtlinienbedingungen) und
 // Freigabeweg muessen im Tooltip (title) und per aria-label stehen.
 const blockedSnapshot = {
