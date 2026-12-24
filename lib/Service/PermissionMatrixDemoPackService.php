@@ -11,7 +11,7 @@ use OCP\IAppConfig;
 
 /**
  * Zweck: Stellt den synthetischen Demo-Content der Berechtigungsmatrix bereit — die
- * Demo-Gruppe flz-demo-matrix mit zwei Demokonten, die in der read-only Matrix als
+ * Demo-Rollengruppen BR-Vorsitzende und BR-Mitglieder mit zwei Demokonten, die in der read-only Matrix als
  * Gruppe samt Mitgliedern sichtbar werden.
  * Vertrag: Demo-Content-Vertrag V1 (DC-01). install()/cleanup() wirken ausschliesslich
  * auf die über die gemeinsame Suite-Demokonto-Registry registrierten Demokonten und
