@@ -110,6 +110,50 @@ class ConfigService {
         return $this->brGroups();
     }
 
+    /**
+     * Frei definierbare fachliche Rollen (z. B. Schichtdisponent, Pflegefachkraft)
+     * als Rolle => Gruppen-ID. member/chair/deputy bleiben separat gepinnt.
+     *
+     * @return array<string,string>
+     */
+    public function customRoles(): array {
+        $raw = $this->config->getValueArray(Application::APP_ID, 'br_roles', [], true);
+        $roles = [];
+        foreach ($raw as $role => $groupId) {
+            if (is_string($role) && trim($role) !== '' && is_string($groupId)) {
+                $roles[trim($role)] = trim($groupId);
+            }
+        }
+
+        return $roles;
+    }
+
+    /**
+     * @param array<string,string> $roles Rolle => Gruppen-ID (nur app-lokal gepinnte, bestehende Gruppen)
+     * @return array<string,string>
+     * @throws ConfigValidationException bei ungültigem Rollen-Schlüssel oder Gruppen-ID-Format
+     */
+    public function saveCustomRoles(array $roles): array {
+        $normalized = [];
+        foreach ($roles as $role => $groupId) {
+            $roleKey = trim((string)$role);
+            if ($roleKey === '' || in_array($roleKey, ['member', 'chair', 'deputy'], true)) {
+                throw new ConfigValidationException('Ungültiger Rollen-Schlüssel: ' . $roleKey);
+            }
+            $value = trim((string)$groupId);
+            if ($value !== '' && !self::isValidGroupIdFormat($value)) {
+                throw new ConfigValidationException('Gruppe für Rolle ' . $roleKey . ' ist kein gültiger Gruppenname.');
+            }
+            if ($value !== '') {
+                $normalized[$roleKey] = $value;
+            }
+        }
+        ksort($normalized);
+        $this->config->setValueArray(Application::APP_ID, 'br_roles', $normalized, true);
+
+        return $normalized;
+    }
+
     /** Gemeinsame Formatprüfung für Gruppen-IDs (AppConfig und Organisationsvertrag). */
     public static function isValidGroupIdFormat(string $groupId): bool {
         $characters = preg_match_all('/./us', $groupId, $matches);
