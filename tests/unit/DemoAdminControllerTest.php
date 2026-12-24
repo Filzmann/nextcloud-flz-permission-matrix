@@ -62,7 +62,7 @@ namespace OCA\FlzPermissionMatrix\Service {
             public function install(): array {
                 $this->installCalls++;
                 if ($this->throwOnInstall) throw new \RuntimeException('Demo-Registry beschädigt.');
-                return ['packId' => 'flz_permission_matrix-demo', 'groups' => ['flz-demo-matrix'], 'accounts' => ['createdUsers' => 2, 'reusedUsers' => 0, 'createdGroups' => 1]];
+                return ['packId' => 'flz_permission_matrix-demo', 'groups' => ['BR-Vorsitzende', 'BR-Mitglieder'], 'accounts' => ['createdUsers' => 2, 'reusedUsers' => 0, 'createdGroups' => 1]];
             }
             public function cleanup(): array {
                 $this->cleanupCalls++;

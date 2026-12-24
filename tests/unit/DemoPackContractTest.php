@@ -176,10 +176,10 @@ namespace {
             throw new RuntimeException("Demokonto {$uid} fehlt nach der Installation.");
         }
     }
-    if ($groups->get('flz-demo-matrix') !== null) {
+    if ($groups->get('BR-Vorsitzende') !== null) {
         throw new RuntimeException('install() darf die Demo-Gruppe flz-demo-matrix nicht automatisch anlegen.');
     }
-    if (!in_array('flz-demo-matrix', $installed['accounts']['proposedGroups'] ?? [], true)) {
+    if (!in_array('BR-Vorsitzende', $installed['accounts']['proposedGroups'] ?? [], true)) {
         throw new RuntimeException('install() muss die Demo-Gruppe flz-demo-matrix als Neuanlage-Vorschlag melden.');
     }
     if (!$pack->isActive()) {
@@ -201,7 +201,7 @@ namespace {
             throw new RuntimeException("Demokonto {$uid} wurde nicht entfernt.");
         }
     }
-    if ($groups->get('flz-demo-matrix') !== null) {
+    if ($groups->get('BR-Vorsitzende') !== null) {
         throw new RuntimeException('Die Demo-Gruppe flz-demo-matrix wurde nicht entfernt.');
     }
     if ($users->get('real-user') === null || $foreignUser->deleted) {

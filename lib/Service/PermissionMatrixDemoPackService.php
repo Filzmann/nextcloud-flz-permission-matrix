@@ -23,7 +23,9 @@ use OCP\IAppConfig;
  */
 final class PermissionMatrixDemoPackService implements DemoContentPackInterface {
     public const PACK_ID = 'flz_permission_matrix-demo';
-    public const DEMO_GROUP = 'flz-demo-matrix';
+    // Reale Rollengruppen statt Demo-Gruppe, damit sie produktiv weiterverwendet werden.
+    public const DEMO_GROUP_REVIEWER = 'BR-Vorsitzende';
+    public const DEMO_GROUP_VIEWER = 'BR-Mitglieder';
     private const ACTIVE_KEY = 'demo_content_active';
 
     public function __construct(
@@ -41,12 +43,12 @@ final class PermissionMatrixDemoPackService implements DemoContentPackInterface 
             [
                 'uid' => 'flz-demo-matrix-reviewer',
                 'displayName' => 'Demo-Prüfer Berechtigungsmatrix',
-                'groups' => [self::DEMO_GROUP],
+                'groups' => [self::DEMO_GROUP_REVIEWER],
             ],
             [
                 'uid' => 'flz-demo-matrix-viewer',
                 'displayName' => 'Demo-Betrachter Berechtigungsmatrix',
-                'groups' => [self::DEMO_GROUP],
+                'groups' => [self::DEMO_GROUP_VIEWER],
             ],
         ];
     }
@@ -55,7 +57,7 @@ final class PermissionMatrixDemoPackService implements DemoContentPackInterface 
     public function install(): array {
         $accounts = $this->accounts->provision(self::PACK_ID, self::fixtures());
         $this->setActive(true);
-        return ['packId' => self::PACK_ID, 'accounts' => $accounts, 'groups' => [self::DEMO_GROUP]];
+        return ['packId' => self::PACK_ID, 'accounts' => $accounts, 'groups' => [self::DEMO_GROUP_REVIEWER, self::DEMO_GROUP_VIEWER]];
     }
 
     /**
