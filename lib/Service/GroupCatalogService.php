@@ -19,7 +19,7 @@ class GroupCatalogService {
             'suffix' => '-Urlaub',
         ],
         'flzplaner_assistance_teams' => [
-            'label' => 'Filzmann Assistenzplanung · Assistenznehmer-Teams',
+            'label' => 'Assistenten',
             'source_app' => 'flzplaner',
             'suffix' => '',
         ],

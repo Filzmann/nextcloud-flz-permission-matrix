@@ -220,10 +220,16 @@
     height: 1px;
 }
 
-/* width:100% und border-collapse:collapse kommen aus .flz-table (js/shared/components.js). */
+/* width:100% und border-collapse:collapse kommen aus .flz-table (js/shared/components.js).
+   Die Matrix-Tabelle wird NICHT auf volle Breite gezogen, wenn der Inhalt schmaler ist. */
 .pm-table {
     min-width: 620px;
     background: var(--color-main-background);
+}
+
+#pm-matrix-table.pm-table {
+    width: auto;
+    max-width: 100%;
 }
 
 .flz-table.pm-table th,
@@ -263,12 +269,10 @@
     white-space: normal !important;
 }
 
-/* Erste vier Spalten (Berechtigung, Detail, Art, Status) bewusst schmal, damit
-   moeglichst viele Gruppen-Kreuze gleichzeitig sichtbar sind */
-.pm-table thead th:nth-child(3),
-.pm-table thead th:nth-child(4),
-.pm-table tbody td:nth-child(3),
-.pm-table tbody td:nth-child(4) {
+/* Statusspalte bewusst schmal, damit moeglichst viele Gruppen-Kreuze gleichzeitig
+   sichtbar sind */
+.pm-table thead th:nth-child(2),
+.pm-table tbody td:nth-child(2) {
     width: 1%;
     white-space: nowrap;
 }
@@ -305,6 +309,31 @@
     background: transparent;
     text-align: left;
     white-space: normal;
+}
+
+/* Gruppen-Spaltenköpfe sind 45° gegen den Uhrzeigersinn gedreht: Die Spalten
+   bleiben dadurch deutlich schmaler, die Beschriftung bleibt voll lesbar und der
+   Header ist (sticky) immer sichtbar. Die Drehung sitzt am Button, nicht am th —
+   die sticky-Verschiebung (translateY) liegt auf dem th (bindStickyMatrixHeader). */
+.pm-table thead th.pm-group-col {
+    height: 150px;
+    width: 48px;
+    min-width: 48px;
+    max-width: 48px;
+    padding: 0 0 6px 6px;
+    vertical-align: bottom;
+    overflow: visible;
+}
+
+.pm-table thead th.pm-group-col .pm-group-head {
+    display: block;
+    width: 180px;
+    min-width: 0;
+    padding: 4px;
+    transform: rotate(-45deg);
+    transform-origin: left bottom;
+    white-space: nowrap;
+    text-align: left;
 }
 
 .pm-group-head[aria-pressed="true"] {

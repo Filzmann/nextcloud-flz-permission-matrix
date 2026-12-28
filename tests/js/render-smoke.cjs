@@ -17,7 +17,7 @@ const snapshot = {
     nextcloud_version: '34.0.0',
     groups: ['Betriebsrat', 'IKT-Ausschuss', 'flz-ASN-Ada', 'flz-ASN-Berta', 'flz-EB-Ada'],
     group_catalog: [
-        { key: 'family:flzplaner_assistance_teams', label: 'Filzmann Assistenzplanung · Assistenznehmer-Teams', type: 'family', groups: ['flz-ASN-Ada', 'flz-ASN-Berta'], count: 2, members: [
+        { key: 'family:flzplaner_assistance_teams', label: 'Assistenten', type: 'family', groups: ['flz-ASN-Ada', 'flz-ASN-Berta'], count: 2, members: [
             { group: 'flz-ASN-Ada', label: 'Team Ada · Assistenz', team: 'Ada', role: 'assistant' },
             { group: 'flz-ASN-Berta', label: 'Team Berta · Assistenz', team: 'Berta', role: 'assistant' }
         ] },
@@ -214,6 +214,12 @@ assert(matrix.includes('pm-app-section-flat'));
 // Berechtigung/Detail/Art sind zu einer Spalte zusammengelegt
 assert(!matrix.includes('pm-detail-col'), 'Die Detail-Spalte darf nicht mehr separat existieren.');
 assert(matrix.includes('<th scope="col">Berechtigung</th><th scope="col">Status</th>'), 'Berechtigung und Status bleiben getrennte Spalten.');
+assert(matrix.includes('<th scope="col" class="pm-group-col">'), 'Gruppen-Spaltenköpfe tragen die Klasse für die gedrehte Darstellung (45° gegen den Uhrzeigersinn).');
+assert(matrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Familien-Spalte im Summary.');
+// groupLabel löst Schlüssel zu menschenlesbaren Labels auf (Dialog zeigt nie den Roh-Schlüssel)
+assert.strictEqual(render.groupLabel(snapshot, 'family:flzplaner_assistance_teams'), 'Assistenten');
+assert.strictEqual(render.groupLabel(snapshot, 'flz-ASN-Ada'), 'Team Ada · Assistenz');
+assert.strictEqual(render.groupLabel(snapshot, 'unbekannt'), 'unbekannt');
 assert(matrix.includes('App-Verfuegbarkeit</small>') || matrix.includes('App-Verfügbarkeit</small>'), 'Die Art steht jetzt in der Berechtigungs-Spalte.');
 assert(matrix.includes('<strong>Deck &lt;Test&gt;</strong>'));
 assert(matrix.includes('1 Berechtigung'));
@@ -242,7 +248,7 @@ assert(matrix.includes('permission-provider:v1 · Hoch'));
 assert(/<small>App-Berechtigung · [^<]*<\/small>/.test(matrix), 'Objekt-Typ und Art stehen gemeinsam in der Berechtigungs-Spalte.');
 // Familien-Aggregation im Summary: Teilbelegung bleibt als n/m sichtbar, Rohwerte im aria-label
 assert(matrix.includes('X (1/2)'), 'Teilbelegte Familienzellen tragen n/m im Summary.');
-assert(matrix.includes('aria-label="Filzmann Assistenzplanung · Assistenznehmer-Teams: X (1/2). Einzelwerte: flz-ASN-Ada: X; flz-ASN-Berta: -"'));
+assert(matrix.includes('aria-label="Assistenten: X (1/2). Einzelwerte: flz-ASN-Ada: X; flz-ASN-Berta: -"'));
 // Rohmatrix und Team-Ansicht behalten die Einzelgruppen als eigene Spalten
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Ada"'));
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Berta"'));
@@ -258,7 +264,7 @@ assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge
 assert(apps.includes('<dt>Quelle</dt><dd>App-Store</dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>Lokal installiert</dd>'));
 // Gruppenansicht zeigt Familien als aggregierte Eintraege mit aufklappbaren Rohgruppen
-assert(groups.includes('<h2>Filzmann Assistenzplanung · Assistenznehmer-Teams</h2>'));
+assert(groups.includes('<h2>Assistenten</h2>'));
 assert(groups.includes('<h2>Team Gemischt · Kombination</h2>'));
 assert(groups.includes('Rohgruppen anzeigen'));
 assert(groups.includes('<li>flz-ASN-Ada</li>'));

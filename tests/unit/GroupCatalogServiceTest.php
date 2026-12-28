@@ -33,6 +33,7 @@ assertSameValue(
     'Assistenzteam-Gruppen müssen verlustfrei zur Familie zusammengefasst werden; das Präfix kommt kanonisch aus dem Organisationsvertrag (teamGroupPrefix), nicht aus einem hartkodierten Muster.'
 );
 assertSameValue(1, $byKey['family:flzplaner_vacation_visibility']['count'], 'Urlaubssichtbarkeits-Gruppen brauchen eine eigene Familie.');
+assertSameValue('Assistenten', $byKey['family:flzplaner_assistance_teams']['label'], 'Die Assistenzteam-Familie heißt kurz „Assistenten“.');
 assertSameValue('Team A · Assistenz', $byKey['family:flzplaner_assistance_teams']['members'][0]['label'], 'Familienmitglieder müssen über das kanonische Präfix dekodiert werden.');
 assertSameValue('A', $byKey['family:flzplaner_assistance_teams']['members'][0]['team'], 'Teamcode muss aus dem Grupp Präfix dekodiert werden.');
 assertSameValue('Rolle · Einsatzbegleitung', $byKey['custom-eb']['label'], 'Role labels must follow the canonical organization snapshot.');

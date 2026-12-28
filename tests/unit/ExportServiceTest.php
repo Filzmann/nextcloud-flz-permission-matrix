@@ -119,7 +119,7 @@ $snapshot = new Snapshot(
     [],
     [[
         'key' => 'family:flzplaner_assistance_teams',
-        'label' => 'Filzmann Assistenzplanung · Assistenznehmer-Teams',
+        'label' => 'Assistenten',
         'type' => 'family',
         'source_app' => 'flzplaner',
         'family' => 'flzplaner_assistance_teams',
@@ -198,7 +198,7 @@ $mainStart = (int)strpos($md['content'], '## Hauptmatrix (Gruppenfamilien)');
 $rawStart = (int)strpos($md['content'], '## Rohmatrix');
 $mainMatrix = substr($md['content'], $mainStart, $rawStart - $mainStart);
 $rawMatrixMd = substr($md['content'], $rawStart);
-assertContainsText('| Filzmann Assistenzplanung · Assistenznehmer-Teams |', $mainMatrix, 'team family is one aggregated column in the main matrix.');
+assertContainsText('| Assistenten |', $mainMatrix, 'team family is one aggregated column in the main matrix.');
 assertContainsText('| Filzmann Assistenzplanung · Einsatzbegleitung |', $mainMatrix, 'eb-role family is one aggregated column in the main matrix.');
 assertContainsText('| Team Gemischt |', $mainMatrix, 'mixed-role family is one aggregated column in the main matrix.');
 assertSameValue(false, str_contains($mainMatrix, '| flz-ASN-Ada |'), 'team members are not individual columns in the main matrix.');

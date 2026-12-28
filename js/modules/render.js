@@ -484,7 +484,7 @@
                 <table id="pm-matrix-table" class="pm-table flz-table">
                     <thead><tr>
                         <th scope="col">Berechtigung</th><th scope="col">Status</th>
-                        ${groups.map((group) => `<th scope="col"><button type="button" class="pm-group-head" data-group-focus="${esc(group.key)}" aria-pressed="${groupFilter === group.key ? 'true' : 'false'}">${esc(group.label)}${group.type === 'family' ? `<small>${groupCountLabel(group.count)}</small>` : ''}</button></th>`).join('')}
+                        ${groups.map((group) => `<th scope="col" class="pm-group-col"><button type="button" class="pm-group-head" data-group-focus="${esc(group.key)}" aria-pressed="${groupFilter === group.key ? 'true' : 'false'}">${esc(group.label)}${group.type === 'family' ? `<small>${groupCountLabel(group.count)}</small>` : ''}</button></th>`).join('')}
                     </tr></thead>
                     ${sections.map((section) => {
                         const coverage = adapterCoverage(snapshot, section.appId);
@@ -754,6 +754,27 @@
      * loeschen) — nicht familienbezogen. Daher erscheinen die Einzelgruppen
      * (pro Team/Rolle) als Spalten.
      */
+    /**
+     * Liefert das menschenlesbare Label zu einem Gruppenschlüssel (Familie oder
+     * Einzelgruppe/Mitglied) aus dem Gruppenkatalog; unbekannte Schlüssel fallen
+     * auf den Schlüssel selbst zurück (sichtbar, nie leer).
+     */
+    function groupLabel(snapshot, key) {
+        const wanted = String(key ?? '');
+        const catalog = Array.isArray(snapshot?.group_catalog) ? snapshot.group_catalog : [];
+        for (const entry of catalog) {
+            if (String(entry.key) === wanted) {
+                return String(entry.label || entry.key);
+            }
+            const members = Array.isArray(entry.members) ? entry.members : [];
+            const hit = members.find((member) => String(member.group) === wanted);
+            if (hit) {
+                return String(hit.label || hit.group);
+            }
+        }
+        return wanted;
+    }
+
     function groupColumns(snapshot, mode = 'summary') {
         if (mode === 'summary' && Array.isArray(snapshot.group_catalog) && snapshot.group_catalog.length > 0) {
             const columns = [];
@@ -1065,6 +1086,7 @@
         renderCoverageClusters,
         matrixSections,
         groupColumns,
+        groupLabel,
         aggregateCell,
         bindMatrixScrollTrack,
         bindStickyMatrixHeader

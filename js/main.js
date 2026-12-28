@@ -464,7 +464,7 @@
         dialog.innerHTML = `
             <div class="pm-cell-note-panel">
                 <h3>${translate('flz_permission_matrix', 'Recht ändern')}</h3>
-                <p>${translate('flz_permission_matrix', 'Gruppe')}: <strong>${render.esc(group)}</strong></p>
+                <p>${translate('flz_permission_matrix', 'Gruppe')}: <strong>${render.esc(render.groupLabel(state.snapshot, group))}</strong></p>
                 <div class="pm-cell-note-actions">
                     <button type="button" data-right-action="grant">${translate('flz_permission_matrix', 'Recht gewähren')}</button>
                     <button type="button" data-right-action="revoke">${translate('flz_permission_matrix', 'Recht entziehen')}</button>
