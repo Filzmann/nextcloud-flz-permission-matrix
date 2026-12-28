@@ -396,7 +396,7 @@
             : availableColumns;
         const sections = matrixSections(snapshot, filters);
         const collapsedApps = new Set(filters.collapsedApps || []);
-        const columnCount = 4 + groups.length;
+        const columnCount = 2 + groups.length;
 
         if (!sections.length) {
             return empty(translate('flz_permission_matrix', 'Keine Matrixzeilen fuer diese Filter.'));
@@ -427,11 +427,15 @@
             return `<button type="button" class="pm-cell-note${hasNote ? ' pm-cell-note-set' : ''}" data-cell-note="${esc(row.row_key)}" title="${esc(label)}" aria-label="${esc(label)}">${esc(translate('flz_permission_matrix', 'Notiz'))}</button>`;
         };
 
+        // Eine Spalte beschreibt die Berechtigung vollstaendig (Objekt, Typ, Art,
+        // Detail/Regeln) — Berechtigung/Detail/Art sind zusammengelegt.
         const matrixRow = (row) => `
             <tr>
-                <th scope="row" class="pm-permission-cell">${esc(row.object)}<small>${esc(displayLabel(row.object_type))}</small></th>
-                <td class="pm-detail-cell">${renderAccessRules(row)}</td>
-                <td>${esc(row.permission_type)}</td>
+                <th scope="row" class="pm-permission-cell">
+                    ${esc(row.object)}
+                    <small>${esc(displayLabel(row.object_type))} · ${esc(displayLabel(row.permission_type))}</small>
+                    <small class="pm-row-subline">${renderAccessRules(row)}</small>
+                </th>
                 <td>${statusBadge(row)}${cellNoteButton(row)}</td>
                 ${groupCells(row)}
             </tr>`;
@@ -449,10 +453,9 @@
                         <span class="pm-coverage">${translate('flz_permission_matrix', 'Detailabdeckung')} ${coverageBadge(snapshot, section.appId)}</span>
                         <small>${esc(permissionCountLabel(section.rows.length))}</small>
                     </span>
-                    <small class="pm-row-subline">${esc(row.detail || displayLabel(row.permission_type) || '')}</small>
+                    <small class="pm-row-subline">${esc(displayLabel(row.permission_type))}</small>
+                    <small class="pm-row-subline">${esc(row.detail || '')}${renderRuleList(row)}</small>
                 </th>
-                <td class="pm-detail-cell">${renderRuleList(row)}</td>
-                <td>${esc(row.permission_type)}</td>
                 <td>${statusBadge(row)}${cellNoteButton(row)}</td>
                 ${groupCells(row)}
             </tr>`;
@@ -480,7 +483,7 @@
             <div class="pm-table-wrap flz-table-wrap" data-pm-matrix-scroll tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Berechtigungsmatrix, horizontal scrollen'))}">
                 <table id="pm-matrix-table" class="pm-table flz-table">
                     <thead><tr>
-                        <th scope="col">Berechtigung</th><th scope="col" class="pm-detail-col">Detail</th><th scope="col">Art</th><th scope="col">Status</th>
+                        <th scope="col">Berechtigung</th><th scope="col">Status</th>
                         ${groups.map((group) => `<th scope="col"><button type="button" class="pm-group-head" data-group-focus="${esc(group.key)}" aria-pressed="${groupFilter === group.key ? 'true' : 'false'}">${esc(group.label)}${group.type === 'family' ? `<small>${groupCountLabel(group.count)}</small>` : ''}</button></th>`).join('')}
                     </tr></thead>
                     ${sections.map((section) => {
@@ -764,16 +767,15 @@
                     return;
                 }
                 if (entry.type === 'family') {
-                    const members = new Map((Array.isArray(entry.members) ? entry.members : []).map((member) => [String(member.group), member]));
-                    (Array.isArray(entry.groups) ? entry.groups : []).forEach((group) => {
-                        const raw = String(group);
-                        columns.push({
-                            key: raw,
-                            label: String(members.get(raw)?.label || raw),
-                            type: 'group',
-                            groups: [raw],
-                            count: 1
-                        });
+                    // Familienansicht: eine aggregierte Spalte pro Familie — die
+                    // einzelnen Teams/Büros sind in dieser Ansicht NICHT als eigene
+                    // Spalten sichtbar (Einzelansicht ueber Modus "Einzelgruppen").
+                    columns.push({
+                        key: String(entry.key),
+                        label: String(entry.label || entry.key),
+                        type: 'family',
+                        groups: Array.isArray(entry.groups) ? entry.groups.map(String) : [],
+                        count: Number(entry.count || (entry.groups || []).length || 1)
                     });
                     return;
                 }

@@ -13,10 +13,12 @@ use OCA\FlzPermissionMatrix\Privacy\PermissionMatrixProcessingMetadataProviderLi
 use OCA\FlzPermissionMatrix\Privacy\PermissionMatrixRetentionProviderListener;
 use OCA\FlzPermissionMatrix\Permission\OwnPermissionProviderListener;
 use OCA\FlzPermissionMatrix\PublicApi\V1\RegisterPermissionProvidersEvent;
+use OCA\FlzPermissionMatrix\Service\AppGroupWriter;
 use OCA\FlzPermissionMatrix\Service\NativeSharingSourceInterface;
 use OCA\FlzPermissionMatrix\Service\NextcloudSharingSource;
 use OCA\FlzPermissionMatrix\Service\NextcloudPermissionProviderSource;
 use OCA\FlzPermissionMatrix\Service\PermissionProviderSourceInterface;
+use OCA\FlzPermissionMatrix\Service\RightWriterRegistry;
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\DbTemporaryAdminAccessRepository;
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\GroupTemporaryAdminAccessManagerPolicy;
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessChecker;
@@ -34,6 +36,7 @@ use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\App\IAppManager;
 use OC\CapabilitiesManager;
+use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IL10N;
 use OCP\INavigationManager;
@@ -94,6 +97,11 @@ class Application extends App implements IBootstrap
         $context->registerServiceAlias(TemporaryAdminAccessManager::class, TemporaryAdminAccessService::class);
         // Gemeinsamer Demo-Content-Vertrag V1 (DC-01): zentraler Aktiv-/Deaktivierungs-Status wird app-eigen abgebildet.
         $context->registerEventListener(DemoContentStateChangedEvent::class, DemoContentStateChangedListener::class);
+        // Writer-Registry (BPM-RIGHT-CHANGE): Auto-Wire kann das Writer-Array nicht
+        // aufloesen, daher explizite Registrierung mit dem AppGroupWriter.
+        $context->registerService(RightWriterRegistry::class, static fn($c): RightWriterRegistry => new RightWriterRegistry([
+            new AppGroupWriter($c->get(IAppConfig::class), $c->get(IGroupManager::class)),
+        ]));
     }
 
     public function boot(IBootContext $context): void

@@ -194,16 +194,16 @@ assert(matrix.includes('data-pm-matrix-scroll'));
 // App ohne Detailabdeckung: kein Aufklapp-Schalter, X direkt in der Zeile
 assert(!matrix.includes('data-app-toggle="deck"'));
 assert(matrix.includes('data-app-toggle="flztest"'));
-// Kombinierte Familien (gemischte Rollen, bereichsgestaffelte Rechte) bekommen
-// keine eigene Spalte; ihre Einzelgruppen bleiben als Spalten sichtbar.
-assert(!matrix.includes('data-group-focus="family:flzplaner_mixed"'), 'Gemischte Familien duerfen nicht als eigene Spalte aggregiert werden.');
-assert(matrix.includes('data-group-focus="flz-MIX-A"'), 'Einzelgruppen der gemischten Familie bleiben sichtbar.');
-assert(matrix.includes('data-group-focus="flz-MIX-B"'));
-// Team-Familien (Assistenznehmer-Teams) werden nicht aggregiert: Berechtigungen
-// sind teambezogen (Kollegen des Teams sehen, Plaene des Teams bearbeiten)
-assert(!matrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Team-Familien duerfen keine eigene Spalte sein.');
-assert(matrix.includes('data-group-focus="flz-ASN-Ada"'), 'Einzelgruppen der Team-Familie bleiben als Spalten sichtbar.');
-assert(matrix.includes('data-group-focus="flz-ASN-Berta"'));
+// Familienansicht (Summary): jede Gruppenfamilie ist GENAU EINE aggregierte Spalte —
+// die Einzelgruppen (Teams/Büros) erscheinen im Summary nicht als eigene Spalten.
+assert(matrix.includes('data-group-focus="family:flzplaner_mixed"'), 'Gemischte Familien werden als eigene Spalte aggregiert.');
+assert(!matrix.includes('data-group-focus="flz-MIX-A"'), 'Einzelgruppen der gemischten Familie sind im Summary nicht als Spalten sichtbar.');
+assert(!matrix.includes('data-group-focus="flz-MIX-B"'));
+assert(matrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Team-Familien werden als eigene Spalte aggregiert.');
+assert(matrix.includes('data-group-focus="family:flzplaner_eb_roles"'), 'EB-Rollen-Familien werden als eigene Spalte aggregiert.');
+assert(!matrix.includes('data-group-focus="flz-ASN-Ada"'), 'Einzelgruppen der Team-Familie sind im Summary nicht als Spalten sichtbar.');
+assert(!matrix.includes('data-group-focus="flz-ASN-Berta"'));
+assert(!matrix.includes('data-group-focus="flz-EB-Ada"'));
 // Bereichsgruppen haben keine eigenen Spalten, Rollengruppen schon
 assert(!matrix.includes('data-group-focus="Bereich Nordost"'), 'Bereichsgruppen duerfen keine eigenen Spalten sein.');
 assert(!matrix.includes('data-group-focus="Bereich West"'));
@@ -211,8 +211,10 @@ assert(matrix.includes('data-group-focus="Büroorganisation"'), 'Rollengruppen (
 assert(matrix.includes('data-group-focus="Büroleitung"'));
 assert(matrix.includes('data-group-focus="Einsatzbegleitung"'));
 assert(matrix.includes('pm-app-section-flat'));
-assert(matrix.includes('<th scope="col" class="pm-detail-col">Detail</th>'));
-assert(matrix.includes('<td class="pm-detail-cell">'));
+// Berechtigung/Detail/Art sind zu einer Spalte zusammengelegt
+assert(!matrix.includes('pm-detail-col'), 'Die Detail-Spalte darf nicht mehr separat existieren.');
+assert(matrix.includes('<th scope="col">Berechtigung</th><th scope="col">Status</th>'), 'Berechtigung und Status bleiben getrennte Spalten.');
+assert(matrix.includes('App-Verfuegbarkeit</small>') || matrix.includes('App-Verfügbarkeit</small>'), 'Die Art steht jetzt in der Berechtigungs-Spalte.');
 assert(matrix.includes('<strong>Deck &lt;Test&gt;</strong>'));
 assert(matrix.includes('1 Berechtigung'));
 assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-unsupported">Kein Detailadapter</span>'));
@@ -237,25 +239,31 @@ assert(!matrix.includes('Gruppe Betriebsrat UND Eigene Person'), 'der Gruppenant
 assert(matrix.includes('flztest:AccessService · Hoch'), 'Quellzeile bleibt auch ohne Bedingungstext sichtbar');
 assert(matrix.includes('core-app-config · Hoch'));
 assert(matrix.includes('permission-provider:v1 · Hoch'));
-assert(matrix.includes('<small>App-Berechtigung</small>'));
-// Team-Familien werden im Summary nicht aggregiert: Einzelgruppen mit eigenen Zellen
-assert(!matrix.includes('X (1/2)'), 'Keine Familien-Aggregation (n/m) mehr im Summary.');
-assert(matrix.includes('aria-label="Team Ada · Assistenz: X"'));
-assert(matrix.includes('aria-label="Team Berta · Assistenz: -"'));
+assert(/<small>App-Berechtigung · [^<]*<\/small>/.test(matrix), 'Objekt-Typ und Art stehen gemeinsam in der Berechtigungs-Spalte.');
+// Familien-Aggregation im Summary: Teilbelegung bleibt als n/m sichtbar, Rohwerte im aria-label
+assert(matrix.includes('X (1/2)'), 'Teilbelegte Familienzellen tragen n/m im Summary.');
+assert(matrix.includes('aria-label="Filzmann Assistenzplanung · Assistenznehmer-Teams: X (1/2). Einzelwerte: flz-ASN-Ada: X; flz-ASN-Berta: -"'));
+// Rohmatrix und Team-Ansicht behalten die Einzelgruppen als eigene Spalten
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Ada"'));
+assert(rawMatrix.includes('data-group-focus="flz-ASN-Berta"'));
+assert(!rawMatrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Rohmatrix aggregiert keine Familien.');
 assert(teamMatrix.includes('Team Ada · Assistenz'));
 assert(teamMatrix.includes('Rolle EB · Ada'));
 assert(teamMatrix.indexOf('Team Ada · Assistenz') < teamMatrix.indexOf('Rolle EB · Ada'));
 // Aufklappen wirkt nur noch auf Apps mit Detailabdeckung; flache Apps bleiben sichtbar
-assert(!collapsedMatrix.includes('<td>Test-Recht</td>'));
-assert(collapsedMatrix.includes('<td>App-Verfuegbarkeit</td>'));
+assert(!collapsedMatrix.includes('Test-Recht</td>'));
+assert(/<small[^>]*>[^<]*App-Verfuegbarkeit[^<]*<\/small>|<small[^>]*>[^<]*App-Verfügbarkeit[^<]*<\/small>/.test(collapsedMatrix), 'flache App-Zeile bleibt sichtbar und traegt die Art in der Berechtigungs-Spalte.');
 assert(apps.includes('Deck &lt;Test&gt;'));
 assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge-unsupported">Kein Detailadapter</span></dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>App-Store</dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>Lokal installiert</dd>'));
-// Team-Familien erscheinen in der Gruppenansicht als Einzelgruppen (teambezogene Berechtigungen)
-assert(groups.includes('<h2>Team Ada · Assistenz</h2>'));
-assert(groups.includes('<h2>Team Berta · Assistenz</h2>'));
+// Gruppenansicht zeigt Familien als aggregierte Eintraege mit aufklappbaren Rohgruppen
+assert(groups.includes('<h2>Filzmann Assistenzplanung · Assistenznehmer-Teams</h2>'));
+assert(groups.includes('<h2>Team Gemischt · Kombination</h2>'));
+assert(groups.includes('Rohgruppen anzeigen'));
+assert(groups.includes('<li>flz-ASN-Ada</li>'));
+assert(groups.includes('<li>flz-ASN-Berta</li>'));
+assert(!groups.includes('<h2>Team Ada · Assistenz</h2>'), 'Einzelne Teams sind in der Familienansicht keine eigenen Eintraege.');
 assert(groups.includes('<dt>Bedeutung</dt><dd><span class="pm-badge pm-badge-unknown">Unklar</span></dd>'));
 assert(diffs.includes('App-Gruppe erweitert'));
 
