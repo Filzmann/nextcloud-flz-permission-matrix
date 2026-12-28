@@ -130,7 +130,7 @@ namespace {
     // Beweist nicht: CSRF (Routen-Attribut), HTTP-Routing, echte DB.
 
     // Test 1: Vertragskonstanten – Domänen und Version sind stabil.
-    assertSameValue(['config', 'baseline', 'scan', 'admin_grant'], AdminWriteService::DOMAINS, 'Der Verwaltungsvertrag V1 muss genau die vier Domänen führen.');
+    assertSameValue(['config', 'baseline', 'scan', 'admin_grant', 'cell_note', 'right_change'], AdminWriteService::DOMAINS, 'Der Verwaltungsvertrag V1 muss genau die sechs Domänen führen (BPM-CELL-EDIT 2026-12-28: cell_note; BPM-RIGHT-CHANGE 2026-12-29: right_change additiv ergänzt).');
     assertSameValue('1.0', AdminWriteService::CONTRACT_VERSION, 'Der Verwaltungsvertrag muss versioniert sein.');
 
     // Test 2 (positiv): explizites Opt-in wird akzeptiert.
@@ -139,6 +139,8 @@ namespace {
     $service->assertOptIn('baseline', 'true');
     $service->assertOptIn('scan', true);
     $service->assertOptIn('admin_grant', 'true');
+    $service->assertOptIn('cell_note', true);
+    $service->assertOptIn('right_change', 'true');
 
     // Test 3 (negativ/Manipulation): fehlendes, falsches oder truthy-koeriertes Opt-in wird abgelehnt.
     foreach ([null, false, '0', '1', 1, 'yes', ''] as $badValue) {

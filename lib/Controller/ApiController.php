@@ -17,8 +17,11 @@ use OCA\FlzPermissionMatrix\Service\AdminWriteService;
 use OCA\FlzPermissionMatrix\Service\AuditLogService;
 use OCA\FlzPermissionMatrix\Service\BaselineService;
 use OCA\FlzPermissionMatrix\Service\BrGroupConfigService;
+use OCA\FlzPermissionMatrix\Service\CellNoteService;
 use OCA\FlzPermissionMatrix\Service\DiffService;
+use OCA\FlzPermissionMatrix\Service\DpoSetupService;
 use OCA\FlzPermissionMatrix\Service\ExportService;
+use OCA\FlzPermissionMatrix\Service\RightChangeService;
 use OCA\FlzPermissionMatrix\Service\ScannerService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -56,6 +59,9 @@ class ApiController extends Controller {
         private ?IL10N $l10n = null,
         private ?AdminWriteService $adminWrite = null,
         private ?BrGroupConfigService $brGroups = null,
+        private ?DpoSetupService $dpoSetup = null,
+        private ?CellNoteService $cellNotes = null,
+        private ?RightChangeService $rightChanges = null,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -81,6 +87,9 @@ class ApiController extends Controller {
                 'can_manage' => $this->access->canManageCurrentUser(),
                 'export_formats' => $this->exports->allowedFormats(),
                 'br_setup' => $this->access->canManageCurrentUser() ? $this->brGroups?->state() : null,
+                'dpo_setup' => $this->access->canManageCurrentUser() ? $this->dpoSetup?->state() : null,
+                'cell_notes' => $this->access->canManageCurrentUser() ? $this->cellNotes?->all() : null,
+                'writable_rows' => $this->access->canManageCurrentUser() ? $this->rightChanges?->writableRowKeys() : null,
             ];
         });
     }

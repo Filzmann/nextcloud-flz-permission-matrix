@@ -385,7 +385,7 @@
         return sections;
     }
 
-    function renderMatrix(snapshot, filters) {
+    function renderMatrix(snapshot, filters, options = {}) {
         if (!snapshot) {
             return empty(translate('flz_permission_matrix', 'Keine Matrixdaten vorhanden.'));
         }
@@ -407,15 +407,32 @@
             const accessibleValue = group.type === 'family'
                 ? `${group.label}: ${cell.value}. ${translate('flz_permission_matrix', 'Einzelwerte')}: ${cell.title}`
                 : `${group.label}: ${cell.value}`;
-            return `<td class="pm-cell pm-cell-${cell.className}" title="${esc(cell.title)}" aria-label="${esc(accessibleValue)}">${esc(cell.value)}</td>`;
+            const writable = options.canManage && (options.writableRows || []).includes(row.row_key);
+            const rightAttrs = writable
+                ? ` data-cell-right="${esc(row.row_key)}" data-cell-group="${esc(group.key)}" role="button" tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Recht für diese Gruppe ändern'))}"`
+                : '';
+            return `<td class="pm-cell pm-cell-${cell.className}${writable ? ' pm-cell-writable' : ''}"${rightAttrs} title="${esc(cell.title)}" aria-label="${esc(accessibleValue)}">${esc(cell.value)}</td>`;
         }).join('');
+
+        // Bewertungs-Notiz pro Zeile (BPM-CELL-EDIT): nur für Verwalter sichtbar;
+        // Ist-Rechte der Zellen bleiben read-only, die Notiz ist ein eigener Button.
+        const cellNoteButton = (row) => {
+            if (!options.canManage || !row.row_key) {
+                return '';
+            }
+            const note = (options.cellNotes || {})[row.row_key];
+            const hasNote = Boolean(note && note.note);
+            const label = translate('flz_permission_matrix', hasNote ? 'Notiz bearbeiten' : 'Notiz hinzufügen');
+
+            return `<button type="button" class="pm-cell-note${hasNote ? ' pm-cell-note-set' : ''}" data-cell-note="${esc(row.row_key)}" title="${esc(label)}" aria-label="${esc(label)}">${esc(translate('flz_permission_matrix', 'Notiz'))}</button>`;
+        };
 
         const matrixRow = (row) => `
             <tr>
                 <th scope="row" class="pm-permission-cell">${esc(row.object)}<small>${esc(displayLabel(row.object_type))}</small></th>
                 <td class="pm-detail-cell">${renderAccessRules(row)}</td>
                 <td>${esc(row.permission_type)}</td>
-                <td>${statusBadge(row)}</td>
+                <td>${statusBadge(row)}${cellNoteButton(row)}</td>
                 ${groupCells(row)}
             </tr>`;
 
@@ -436,7 +453,7 @@
                 </th>
                 <td class="pm-detail-cell">${renderRuleList(row)}</td>
                 <td>${esc(row.permission_type)}</td>
-                <td>${statusBadge(row)}</td>
+                <td>${statusBadge(row)}${cellNoteButton(row)}</td>
                 ${groupCells(row)}
             </tr>`;
         };
@@ -525,6 +542,30 @@
      * auswählen. Vorhandene Gruppen werden als Optionen angeboten, erkannte Kandidaten
      * (Organisationsvertrag bzw. Namensabgleich) sind vorausgewählt.
      */
+    function renderDpoSetup(dpo) {
+        if (!dpo) {
+            return empty(translate('flz_permission_matrix', 'Kein Erststart-Stand verfügbar.'));
+        }
+        const t = (text, params) => translate('flz_permission_matrix', text, params);
+        const done = Boolean(dpo.first_start_done);
+        const effective = dpo.effective_group || '—';
+        const groups = Array.isArray(dpo.groups) ? dpo.groups : [];
+        const options = groups.map((gid) => `<option value="${esc(gid)}"${gid === dpo.pinned_group ? ' selected' : ''}>${esc(gid)}</option>`).join('');
+        return `<section class="pm-dpo-setup" aria-labelledby="pm-dpo-heading">
+            <h3 id="pm-dpo-heading">${esc(t('DPO-Rolle (Datenschutzbeauftragte)'))}</h3>
+            <p>${esc(t('Beim Erststart wird die Rolle des Datenschutzbeauftragten eingerichtet, sofern keine vergleichbare Rolle gewählt wurde.'))}</p>
+            <p role="status">${esc(t('Status:'))} ${done ? esc(t('Erststart abgeschlossen')) : esc(t('Erststart offen'))} · ${esc(t('Effektive DPO-Gruppe:'))} <strong>${esc(effective)}</strong></p>
+            <label class="pm-setup-field">${esc(t('Vorhandene Gruppe als DPO-Rolle verwenden'))}
+                <select name="dpo_group" data-dpo-group>${options ? `<option value="">—</option>${options}` : ''}</select>
+            </label>
+            <div class="pm-dpo-actions">
+                <button type="button" data-dpo-action="select">${esc(t('Ausgewählte Gruppe verwenden'))}</button>
+                <button type="button" data-dpo-action="spawn">${esc(t('Datenschutzbeauftragte neu anlegen'))}</button>
+                <button type="button" data-dpo-action="defer">${esc(t('Später einrichten'))}</button>
+            </div>
+        </section>`;
+    }
+
     function renderSetup(setup) {
         if (!setup || !setup.roles) {
             return empty(translate('flz_permission_matrix', 'Kein Erststart-Stand verfügbar.'));
@@ -957,6 +998,48 @@
         return cleanup;
     }
 
+    // Änderungen-Tab (BPM-RIGHT-CHANGE): revisionssichere Liste aller
+    // Rechteänderungen im Zeitraum; Grant/Revoke-Wechsel je Zeile+Gruppe
+    // werden als Sequenz markiert, damit der BR sie prüfen kann.
+    function renderChanges(changes) {
+        if (!Array.isArray(changes) || !changes.length) {
+            return empty(translate('flz_permission_matrix', 'Keine Rechteänderungen im Zeitraum.'));
+        }
+        const seen = new Set();
+        const rows = changes.map((change) => {
+            const seqKey = change.row_key + '|' + change.group_key;
+            const sequence = seen.has(seqKey);
+            seen.add(seqKey);
+            const actionLabel = change.action === 'grant'
+                ? translate('flz_permission_matrix', 'gewährt')
+                : translate('flz_permission_matrix', 'entzogen');
+            const badgeClass = change.action === 'grant' ? 'pm-badge-green' : 'pm-badge-red';
+            const seqNote = sequence
+                ? `<small>${esc(translate('flz_permission_matrix', ' Teil einer Sequenz (gewährt/entzogen innerhalb des Zeitraums)'))}</small>`
+                : '';
+            return `<tr class="pm-change-row${sequence ? ' pm-change-sequence' : ''}">
+                <td>${esc(change.created_at)}</td>
+                <td>${esc(change.actor)}</td>
+                <td>${esc(change.object)} <small>(${esc(change.object_type)}${change.app_id ? ' · ' + esc(change.app_id) : ''})</small></td>
+                <td>${esc(change.group_key)}</td>
+                <td><span class="pm-badge ${badgeClass}">${esc(actionLabel)}</span>${seqNote}</td>
+                <td><code>${esc(change.before_value)}</code> → <code>${esc(change.after_value)}</code></td>
+            </tr>`;
+        }).join('');
+
+        return `<div class="pm-table-wrap flz-table-wrap"><table class="pm-table flz-table">
+            <thead><tr>
+                <th scope="col">${translate('flz_permission_matrix', 'Zeitpunkt')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Actor')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Objekt')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Gruppe')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Aktion')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Vorher/Nachher')}</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table></div>`;
+    }
+
     window.PermissionMatrix = window.PermissionMatrix || {};
     window.PermissionMatrix.render = {
         byId,
@@ -966,11 +1049,13 @@
         displayLabel,
         renderOverview,
         renderMatrix,
+        renderChanges,
         renderApps,
         renderGroups,
         renderDiffs,
         renderSnapshots,
         renderSetup,
+        renderDpoSetup,
         fillFilters,
         formatTimestamp,
         adapterCoverage,

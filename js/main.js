@@ -39,6 +39,10 @@
         canScan: false,
         canManage: false,
         brSetup: null,
+        dpoSetup: null,
+        cellNotes: {},
+        writableRows: [],
+        changes: [],
         exportFormats: ['md', 'csv', 'json', 'html'],
         filters: emptyFilters()
     };
@@ -95,6 +99,8 @@
         });
         render.byId('pm-reset-filters').addEventListener('click', resetFilters);
         render.byId('pm-matrix').addEventListener('click', handleMatrixClick);
+        render.byId('pm-matrix').addEventListener('keydown', handleMatrixKeydown);
+        render.byId('pm-changes-load').addEventListener('click', loadChanges);
         render.byId('pm-snapshots').addEventListener('click', async (event) => {
             const button = event.target.closest('[data-baseline-id]');
             if (!button) {
@@ -136,10 +142,14 @@
             state.canManage = Boolean(data.can_manage);
             state.exportFormats = Array.isArray(data.export_formats) ? data.export_formats : state.exportFormats;
             state.brSetup = data.br_setup || null;
+            state.dpoSetup = data.dpo_setup || null;
+            state.cellNotes = data.cell_notes || {};
+            state.writableRows = data.writable_rows || [];
             const snapshots = await api.snapshots();
             state.snapshots = snapshots.snapshots || [];
             render.fillFilters(state.snapshot, state.filters.groupMode);
             draw();
+            loadChanges();
             notice('');
         } catch (error) {
             notice(error.message || translate('flz_permission_matrix', 'Daten konnten nicht geladen werden.'), 'error');
@@ -236,6 +246,18 @@
             return;
         }
 
+        const noteButton = event.target.closest('[data-cell-note]');
+        if (noteButton) {
+            openCellNote(noteButton.dataset.cellNote);
+            return;
+        }
+
+        const rightCell = event.target.closest('[data-cell-right]');
+        if (rightCell) {
+            openRightChange(rightCell.dataset.cellRight, rightCell.dataset.cellGroup);
+            return;
+        }
+
         const action = event.target.closest('[data-matrix-action]');
         if (!action) {
             return;
@@ -261,6 +283,11 @@
         if (setupBox) {
             setupBox.innerHTML = render.renderSetup(state.brSetup);
             bindSetupForm();
+        }
+        const dpoBox = render.byId('pm-dpo-setup');
+        if (dpoBox) {
+            dpoBox.innerHTML = render.renderDpoSetup(state.dpoSetup);
+            bindDpoSetup();
         }
         document.querySelectorAll('[data-export]').forEach((button) => {
             button.hidden = !state.exportFormats.includes(button.dataset.export);
@@ -290,9 +317,205 @@
         });
     }
 
+    function bindDpoSetup() {
+        const box = render.byId('pm-dpo-setup');
+        if (!box) {
+            return;
+        }
+        box.querySelectorAll('[data-dpo-action]').forEach((button) => {
+            button.addEventListener('click', async () => {
+                const action = button.dataset.dpoAction;
+                const payload = { mode: action };
+                if (action === 'select') {
+                    payload.group_id = box.querySelector('[name="dpo_group"]')?.value || '';
+                }
+                try {
+                    const data = await api.saveDpoSetup(payload);
+                    state.dpoSetup = data.setup;
+                    draw();
+                    notice(translate('flz_permission_matrix', 'DPO-Rolle gespeichert.'), 'success');
+                } catch (error) {
+                    notice(error.message || translate('flz_permission_matrix', 'DPO-Rolle konnte nicht gespeichert werden.'), 'error');
+                }
+            });
+        });
+    }
+
+    // Bewertungs-Notiz-Editor (BPM-CELL-EDIT): eigener Dialog pro Matrixzeile.
+    // Nur app-eigene Bewertungsmetadaten; Ist-Rechte bleiben read-only.
+    let cellNoteDialog = null;
+    let cellNoteReturnFocus = null;
+
+    function openCellNote(rowKey) {
+        if (!rowKey || !state.canManage) {
+            return;
+        }
+        closeCellNote();
+        cellNoteReturnFocus = document.activeElement;
+        const existing = state.cellNotes[rowKey] || null;
+        const dialog = document.createElement('div');
+        dialog.className = 'pm-cell-note-dialog';
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-label', translate('flz_permission_matrix', 'Bewertungsnotiz'));
+        dialog.innerHTML = `
+            <div class="pm-cell-note-panel">
+                <h3>${translate('flz_permission_matrix', 'Bewertungsnotiz')}</h3>
+                <label for="pm-cell-note-text">${translate('flz_permission_matrix', 'Notiz zur Matrixzeile (max. 2000 Zeichen)')}</label>
+                <textarea id="pm-cell-note-text" rows="6" maxlength="2000">${render.esc(existing ? existing.note : '')}</textarea>
+                <p class="pm-cell-note-meta">${existing ? render.esc(`${translate('flz_permission_matrix', 'Zuletzt bearbeitet von')} ${existing.updated_by} (${existing.updated_at})`) : ''}</p>
+                <div class="pm-cell-note-actions">
+                    <button type="button" data-note-action="save">${translate('flz_permission_matrix', 'Notiz speichern')}</button>
+                    <button type="button" data-note-action="delete" ${existing ? '' : 'hidden'}>${translate('flz_permission_matrix', 'Notiz löschen')}</button>
+                    <button type="button" data-note-action="close">${translate('flz_permission_matrix', 'Schließen')}</button>
+                </div>
+            </div>`;
+        document.body.appendChild(dialog);
+        cellNoteDialog = dialog;
+        const textarea = dialog.querySelector('#pm-cell-note-text');
+        textarea.focus();
+        dialog.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeCellNote();
+            }
+        });
+        dialog.addEventListener('click', async (event) => {
+            const button = event.target.closest('[data-note-action]');
+            if (!button) {
+                return;
+            }
+            const action = button.dataset.noteAction;
+            if (action === 'close') {
+                closeCellNote();
+                return;
+            }
+            try {
+                if (action === 'save') {
+                    const data = await api.saveCellNote(rowKey, textarea.value);
+                    state.cellNotes = data.notes || {};
+                    drawMatrix();
+                    notice(translate('flz_permission_matrix', 'Notiz gespeichert.'), 'success');
+                } else if (action === 'delete') {
+                    const data = await api.deleteCellNote(rowKey);
+                    state.cellNotes = data.notes || {};
+                    drawMatrix();
+                    notice(translate('flz_permission_matrix', 'Notiz gelöscht.'), 'success');
+                }
+                closeCellNote();
+            } catch (error) {
+                notice(error.message || translate('flz_permission_matrix', 'Notiz konnte nicht gespeichert werden.'), 'error');
+            }
+        });
+    }
+
+    function closeCellNote() {
+        if (!cellNoteDialog) {
+            return;
+        }
+        cellNoteDialog.remove();
+        cellNoteDialog = null;
+        if (cellNoteReturnFocus && typeof cellNoteReturnFocus.focus === 'function') {
+            cellNoteReturnFocus.focus();
+        }
+        cellNoteReturnFocus = null;
+    }
+
+    function handleMatrixKeydown(event) {
+        if (event.key !== 'Enter' && event.key !== ' ') {
+            return;
+        }
+        const rightCell = event.target.closest('[data-cell-right]');
+        if (rightCell) {
+            event.preventDefault();
+            openRightChange(rightCell.dataset.cellRight, rightCell.dataset.cellGroup);
+        }
+    }
+
+    async function loadChanges() {
+        const from = render.byId('pm-changes-from').value || '';
+        const to = render.byId('pm-changes-to').value || '';
+        try {
+            const data = await api.rightChanges(from, to);
+            state.changes = data.changes || [];
+            render.byId('pm-changes').innerHTML = render.renderChanges(state.changes);
+            notice('');
+        } catch (error) {
+            notice(error.message || translate('flz_permission_matrix', 'Änderungen konnten nicht geladen werden.'), 'error');
+        }
+    }
+
+    // Grant/Revoke-Dialog (BPM-RIGHT-CHANGE): DPO kann Rechte je Zeile+Gruppe
+    // gewähren/entfernen; jede Änderung wird serverseitig revisionssicher festgehalten.
+    let rightDialog = null;
+    let rightDialogReturnFocus = null;
+
+    function openRightChange(rowKey, group) {
+        if (!rowKey || !group || !state.canManage) {
+            return;
+        }
+        closeRightChange();
+        rightDialogReturnFocus = document.activeElement;
+        const dialog = document.createElement('div');
+        dialog.className = 'pm-cell-note-dialog';
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-label', translate('flz_permission_matrix', 'Recht ändern'));
+        dialog.innerHTML = `
+            <div class="pm-cell-note-panel">
+                <h3>${translate('flz_permission_matrix', 'Recht ändern')}</h3>
+                <p>${translate('flz_permission_matrix', 'Gruppe')}: <strong>${render.esc(group)}</strong></p>
+                <div class="pm-cell-note-actions">
+                    <button type="button" data-right-action="grant">${translate('flz_permission_matrix', 'Recht gewähren')}</button>
+                    <button type="button" data-right-action="revoke">${translate('flz_permission_matrix', 'Recht entziehen')}</button>
+                    <button type="button" data-right-action="close">${translate('flz_permission_matrix', 'Schließen')}</button>
+                </div>
+            </div>`;
+        document.body.appendChild(dialog);
+        rightDialog = dialog;
+        dialog.querySelector('[data-right-action="grant"]').focus();
+        dialog.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeRightChange();
+            }
+        });
+        dialog.addEventListener('click', async (event) => {
+            const button = event.target.closest('[data-right-action]');
+            if (!button) {
+                return;
+            }
+            const action = button.dataset.rightAction;
+            if (action === 'close') {
+                closeRightChange();
+                return;
+            }
+            try {
+                await api.applyRightChange(rowKey, group, action);
+                closeRightChange();
+                notice(translate('flz_permission_matrix', 'Rechteänderung gespeichert.'), 'success');
+                await loadChanges();
+            } catch (error) {
+                notice(error.message || translate('flz_permission_matrix', 'Rechteänderung konnte nicht gespeichert werden.'), 'error');
+            }
+        });
+    }
+
+    function closeRightChange() {
+        if (!rightDialog) {
+            return;
+        }
+        rightDialog.remove();
+        rightDialog = null;
+        if (rightDialogReturnFocus && typeof rightDialogReturnFocus.focus === 'function') {
+            rightDialogReturnFocus.focus();
+        }
+        rightDialogReturnFocus = null;
+    }
+
     function drawMatrix() {
         const matrix = render.byId('pm-matrix');
-        matrix.innerHTML = render.renderMatrix(state.snapshot, state.filters);
+        matrix.innerHTML = render.renderMatrix(state.snapshot, state.filters, { canManage: state.canManage, cellNotes: state.cellNotes, writableRows: state.writableRows });
         render.bindMatrixScrollTrack(matrix);
         render.bindStickyMatrixHeader(matrix);
     }

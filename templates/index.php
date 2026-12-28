@@ -30,6 +30,7 @@ style('flz_permission_matrix', 'style');
 <?php require __DIR__ . '/partials/frontend/view-groups.php'; ?>
 <?php require __DIR__ . '/partials/frontend/view-diffs.php'; ?>
 <?php require __DIR__ . '/partials/frontend/view-snapshots.php'; ?>
+<?php require __DIR__ . '/partials/frontend/view-changes.php'; ?>
 <?php require __DIR__ . '/partials/frontend/view-settings.php'; ?>
     <?php endif; ?>
 

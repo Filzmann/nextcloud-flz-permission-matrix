@@ -19,7 +19,7 @@ use OCA\FlzPermissionMatrix\Exception\OptInMissingException;
  */
 final class AdminWriteService {
     public const CONTRACT_VERSION = '1.0';
-    public const DOMAINS = ['config', 'baseline', 'scan', 'admin_grant'];
+    public const DOMAINS = ['config', 'baseline', 'scan', 'admin_grant', 'cell_note', 'right_change'];
 
     /**
      * @throws OptInMissingException bei unbekannter Domäne oder fehlendem/nicht explizitem Opt-in

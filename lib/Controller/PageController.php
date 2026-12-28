@@ -9,6 +9,7 @@ use OCA\FlzPermissionMatrix\Service\AccessService;
 use OCA\FlzPermissionMatrix\Service\AuditLogService;
 use OCA\FlzPermissionMatrix\Service\BrGroupConfigService;
 use OCA\FlzPermissionMatrix\Service\ConfigService;
+use OCA\FlzPermissionMatrix\Service\DpoSetupService;
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\TemporaryAdminAccessManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -25,6 +26,7 @@ class PageController extends Controller {
         private TemporaryAdminAccessManager $temporaryAdminAccess,
         private ConfigService $config,
         private ?BrGroupConfigService $brGroups = null,
+        private ?DpoSetupService $dpoSetup = null,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -64,6 +66,7 @@ class PageController extends Controller {
             'showMissingAdminGrant' => $showMissingAdminGrant,
             'showAdminAccessLink' => $canManageAdminAccess && $showMissingAdminGrant,
             'br_setup' => $canManage ? $this->brGroups?->state() : null,
+            'dpo_setup' => $canManage ? $this->dpoSetup?->state() : null,
         ]);
     }
 }

@@ -154,6 +154,32 @@ class ConfigService {
         return $normalized;
     }
 
+    /**
+     * App-lokal gepinnte DPO-Gruppe (Erststart); leer = nicht gepinnt, dann gilt
+     * die kanonische Gruppe, sofern sie existiert.
+     */
+    public function dpoGroup(): string {
+        return $this->config->getValueString(Application::APP_ID, 'dpo_group', '', true);
+    }
+
+    /** @throws ConfigValidationException bei ungültigem Gruppen-ID-Format */
+    public function setDpoGroup(string $groupId): void {
+        $value = trim($groupId);
+        if ($value !== '' && !self::isValidGroupIdFormat($value)) {
+            throw new ConfigValidationException('Die DPO-Gruppe ist kein gültiger Gruppenname.');
+        }
+        $this->config->setValueString(Application::APP_ID, 'dpo_group', $value, true);
+    }
+
+    /** Erststart abgeschlossen, sobald einmal gespeichert oder ausdrücklich verschoben wurde. */
+    public function firstStartDone(): bool {
+        return $this->config->getValueBool(Application::APP_ID, 'first_start_done', false, true);
+    }
+
+    public function markFirstStartDone(): void {
+        $this->config->setValueBool(Application::APP_ID, 'first_start_done', true, true);
+    }
+
     /** Gemeinsame Formatprüfung für Gruppen-IDs (AppConfig und Organisationsvertrag). */
     public static function isValidGroupIdFormat(string $groupId): bool {
         $characters = preg_match_all('/./us', $groupId, $matches);
