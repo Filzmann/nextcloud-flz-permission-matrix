@@ -291,6 +291,12 @@ OC.L10N.register(
     "Recht entziehen": "Revoke permission",
     "Rechteänderung gespeichert.": "Permission change saved.",
     "Rechteänderung konnte nicht gespeichert werden.": "Permission change could not be saved.",
+    "Ungültiges gruppenbezogenes Berechtigungsmodell.": "Invalid group permission model.",
+    "Inkompatible Modell-Vertragsversion.": "Incompatible model contract version.",
+    "Ungültige Modell-Zeile.": "Invalid model line.",
+    "Unbekannter Geltungsbereich in der Modell-Zeile.": "Unknown scope in model line.",
+    "Unbekannte Operation in der Modell-Zeile.": "Unknown operation in model line.",
+    "Modell-Zeile ohne Operation.": "Model line without operation.",
 
 
 

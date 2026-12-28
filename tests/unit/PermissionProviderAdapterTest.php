@@ -113,4 +113,86 @@ assertSameValue(['?', '?', '?'], array_values($rows[4]->cells()), 'A failing pro
 assertSameValue(false, str_contains(implode(' ', $rows[4]->warnings()), 'private failure detail'), 'Provider exceptions must not leak internal details.');
 assertSameValue(false, str_contains(implode(' ', $result->warnings()), 'empty_inventory'), 'An explicitly complete empty permission inventory must not be mislabeled incomplete.');
 
+// Gruppen-Berechtigungsmodell (flz_shared/group-permission-model V1): own/group/foreign-Zeilen
+// werden als eigene Matrixzeilen gerendert — Operationen als Berechtigungsart, Scope in der Regel.
+final class PermissionProviderModelInventory extends InventoryService {
+    public function __construct() {}
+    public function groups(): array { return ['BR-Mitglieder', 'Team Ada']; }
+    public function enabledAppIds(): array { return ['brsprechstundenbuch']; }
+}
+$modelProvider = new class implements PermissionProvider {
+    public function descriptor(): PermissionProviderDescriptor {
+        return new PermissionProviderDescriptor('brsprechstundenbuch', 'BR-Sprechstundenbuch', '1.0', ['permissions']);
+    }
+    public function collect(): PermissionProviderResult {
+        return new PermissionProviderResult([], true, [], [
+            'contract' => 'flz_shared/group-permission-model',
+            'contract_version' => '1.0',
+            'app_id' => 'brsprechstundenbuch',
+            'app_label' => 'BR-Sprechstundenbuch',
+            'lines' => [
+                [
+                    'object_type' => 'Sprechstundeneintrag', 'object_label' => 'Sprechstundeneintrag',
+                    'detail' => 'Eigene Einträge lesen, bearbeiten, löschen', 'scope' => 'own',
+                    'operations' => ['read', 'write', 'delete'], 'condition' => ['operator' => 'self'],
+                    'source' => 'brsprechstundenbuch:AccessService', 'confidence' => 'high',
+                ],
+                [
+                    'object_type' => 'Sprechstundeneintrag', 'object_label' => 'Sprechstundeneintrag',
+                    'detail' => 'Einträge der eigenen Gruppe bearbeiten', 'scope' => 'group',
+                    'operations' => ['read', 'write'], 'condition' => ['operator' => 'group', 'group_id' => 'BR-Mitglieder'],
+                    'source' => 'brsprechstundenbuch:AccessService', 'confidence' => 'high',
+                ],
+                [
+                    'object_type' => 'Sprechstundeneintrag', 'object_label' => 'Sprechstundeneintrag',
+                    'detail' => 'Fremde Einträge nur lesen', 'scope' => 'foreign',
+                    'operations' => ['read'], 'condition' => ['operator' => 'group', 'group_id' => 'Team Ada'],
+                    'source' => 'brsprechstundenbuch:AccessService', 'confidence' => 'high',
+                ],
+            ],
+        ]);
+    }
+};
+$modelSource = new class($modelProvider) implements PermissionProviderSourceInterface {
+    public function __construct(private PermissionProvider $provider) {}
+    public function providers(): array { return ['brsprechstundenbuch' => $this->provider]; }
+    public function registrationFailures(): array { return []; }
+    public function hasProvider(string $appId): bool { return $appId === 'brsprechstundenbuch'; }
+};
+$modelRows = (new PermissionProviderAdapter(new PermissionProviderModelInventory(), $modelSource))->collect()->rows();
+assertSameValue(3, count($modelRows), 'Jede Modell-Zeile (own/group/foreign) wird eine Matrixzeile.');
+assertSameValue('lesen/schreiben/löschen', $modelRows[0]->permissionType(), 'Operationen stehen als Berechtigungsart in der Zeile.');
+assertSameValue('own', $modelRows[0]->accessRules()[0]->toArray()['scope'], 'Scope own bleibt maschinenlesbar.');
+assertSameValue(['-', '-'], array_values($modelRows[0]->cells()), 'own (self) ist kein Gruppenrecht und bleibt leer (-).');
+assertSameValue(['X', '-'], array_values($modelRows[1]->cells()), 'group-Zeile projiziert X auf die Gruppe.');
+assertSameValue('group', $modelRows[1]->accessRules()[0]->toArray()['scope'], 'Scope group in der Regel.');
+assertSameValue(['-', 'X'], array_values($modelRows[2]->cells()), 'foreign-Zeile projiziert X auf die fremde Gruppe.');
+
+// Fail-closed: unbekannter Scope/Operation oder falsche Vertragsversion landet als UNKNOWN-Zeile, nie als Fantasie-Recht
+$badModelProvider = new class implements PermissionProvider {
+    public function descriptor(): PermissionProviderDescriptor {
+        return new PermissionProviderDescriptor('brsprechstundenbuch', 'BR-Sprechstundenbuch', '1.0', ['permissions']);
+    }
+    public function collect(): PermissionProviderResult {
+        return new PermissionProviderResult([], true, [], [
+            'contract' => 'flz_shared/group-permission-model', 'contract_version' => '1.0',
+            'app_id' => 'brsprechstundenbuch', 'app_label' => 'BR-Sprechstundenbuch',
+            'lines' => [[
+                'object_type' => 'X', 'object_label' => 'X', 'detail' => 'd', 'scope' => 'admin',
+                'operations' => ['read'], 'condition' => ['operator' => 'self'], 'source' => 's', 'confidence' => 'high',
+            ]],
+        ]);
+    }
+};
+$badSource = new class($badModelProvider) implements PermissionProviderSourceInterface {
+    public function __construct(private PermissionProvider $provider) {}
+    public function providers(): array { return ['brsprechstundenbuch' => $this->provider]; }
+    public function registrationFailures(): array { return []; }
+    public function hasProvider(string $appId): bool { return true; }
+};
+$badRows = (new PermissionProviderAdapter(new PermissionProviderModelInventory(), $badSource))->collect()->rows();
+assertSameValue(1, count($badRows), 'Ein ungültiges Modell erzeugt genau eine UNKNOWN-Zeile.');
+assertSameValue('UNKNOWN', $badRows[0]->status(), 'Ungültiges Modell ist fail-closed UNKNOWN.');
+assertSameValue(['?', '?'], array_values($badRows[0]->cells()), 'Ungültiges Modell synthetisiert keine Rechte.');
+
 echo 'Permission provider adapter tests passed' . PHP_EOL;

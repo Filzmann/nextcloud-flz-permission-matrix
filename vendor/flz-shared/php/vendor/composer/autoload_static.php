@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitFlzPermissionMatrixFlzShared9579fe6b0329568f
+class ComposerStaticInitFlzPermissionMatrixFlzShared7eb9dd55f5a02433
 {
     public static $prefixLengthsPsr4 = array (
         'O' => 
@@ -36,6 +36,13 @@ class ComposerStaticInitFlzPermissionMatrixFlzShared9579fe6b0329568f
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Event\\DemoContentStateChangedEvent' => __DIR__ . '/../..' . '/src/Event/DemoContentStateChangedEvent.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Html\\AllowlistHtmlSanitizer' => __DIR__ . '/../..' . '/src/Html/AllowlistHtmlSanitizer.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Model\\ModelApiTrait' => __DIR__ . '/../..' . '/src/Model/ModelApiTrait.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Permission\\V1\\Contract' => __DIR__ . '/../..' . '/src/Permission/V1/Contract.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Permission\\V1\\GroupPermissionLine' => __DIR__ . '/../..' . '/src/Permission/V1/GroupPermissionLine.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Permission\\V1\\GroupPermissionModel' => __DIR__ . '/../..' . '/src/Permission/V1/GroupPermissionModel.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Permission\\V1\\GroupPermissionModelProvider' => __DIR__ . '/../..' . '/src/Permission/V1/GroupPermissionModelProvider.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Permission\\V1\\PermissionOperation' => __DIR__ . '/../..' . '/src/Permission/V1/PermissionOperation.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Permission\\V1\\PermissionScope' => __DIR__ . '/../..' . '/src/Permission/V1/PermissionScope.php',
+        'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Permission\\V1\\RegisterGroupPermissionModelsEvent' => __DIR__ . '/../..' . '/src/Permission/V1/RegisterGroupPermissionModelsEvent.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\AppLogger' => __DIR__ . '/../..' . '/src/Service/AppLogger.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\BrRoleGroupDetector' => __DIR__ . '/../..' . '/src/Service/BrRoleGroupDetector.php',
         'OCA\\FlzPermissionMatrix\\Vendor\\Filzmann\\Shared\\Service\\DemoAccountProvisioningService' => __DIR__ . '/../..' . '/src/Service/DemoAccountProvisioningService.php',
@@ -48,9 +55,9 @@ class ComposerStaticInitFlzPermissionMatrixFlzShared9579fe6b0329568f
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzShared9579fe6b0329568f::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzShared9579fe6b0329568f::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitFlzPermissionMatrixFlzShared9579fe6b0329568f::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzShared7eb9dd55f5a02433::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitFlzPermissionMatrixFlzShared7eb9dd55f5a02433::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitFlzPermissionMatrixFlzShared7eb9dd55f5a02433::$classMap;
 
         }, null, ClassLoader::class);
     }

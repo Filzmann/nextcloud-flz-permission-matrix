@@ -287,7 +287,13 @@
     "Recht gewähren": "Grant permission",
     "Recht entziehen": "Revoke permission",
     "Rechteänderung gespeichert.": "Permission change saved.",
-    "Rechteänderung konnte nicht gespeichert werden.": "Permission change could not be saved."
+    "Rechteänderung konnte nicht gespeichert werden.": "Permission change could not be saved.",
+    "Ungültiges gruppenbezogenes Berechtigungsmodell.": "Ungültiges gruppenbezogenes Berechtigungsmodell.",
+    "Inkompatible Modell-Vertragsversion.": "Inkompatible Modell-Vertragsversion.",
+    "Ungültige Modell-Zeile.": "Ungültige Modell-Zeile.",
+    "Unbekannter Geltungsbereich in der Modell-Zeile.": "Unbekannter Geltungsbereich in der Modell-Zeile.",
+    "Unbekannte Operation in der Modell-Zeile.": "Unbekannte Operation in der Modell-Zeile.",
+    "Modell-Zeile ohne Operation.": "Modell-Zeile ohne Operation."
   },
   "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -54,4 +54,36 @@ final class PermissionCondition {
         }
         return ['operator' => $this->operator];
     }
+
+    /**
+     * Additiv (V1-kompatibel): Baut eine Bedingung aus ihrer serialisierten Form
+     * (toArray()) wieder auf; unbekannte Operatoren oder ungueltige Kinder werden
+     * fail-closed abgelehnt.
+     *
+     * @param array<string, mixed> $data
+     */
+    public static function fromArray(array $data): self {
+        $operator = (string)($data['operator'] ?? '');
+        if ($operator === 'group') {
+            return self::group((string)($data['group_id'] ?? ''));
+        }
+        if ($operator === 'all' || $operator === 'any') {
+            $children = [];
+            foreach ((array)($data['children'] ?? []) as $child) {
+                if (!is_array($child)) {
+                    throw new InvalidArgumentException('Ungültige untergeordnete Berechtigungsbedingung.');
+                }
+                $children[] = self::fromArray($child);
+            }
+            return $operator === 'all' ? self::all($children) : self::any($children);
+        }
+        return match ($operator) {
+            'self' => self::self(),
+            'authenticated' => self::authenticated(),
+            'nextcloud-admin' => self::nextcloudAdmin(),
+            'app-admin-grant' => self::temporaryAppAdminGrant(),
+            'object-invite' => self::objectInvite(),
+            default => throw new InvalidArgumentException('Ungültiger Berechtigungsbedingungs-Operator.'),
+        };
+    }
 }
