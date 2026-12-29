@@ -17,7 +17,7 @@ const snapshot = {
     nextcloud_version: '34.0.0',
     groups: ['Betriebsrat', 'IKT-Ausschuss', 'flz-ASN-Ada', 'flz-ASN-Berta', 'flz-EB-Ada'],
     group_catalog: [
-        { key: 'family:flzplaner_assistance_teams', label: 'Assistenten', type: 'family', groups: ['flz-ASN-Ada', 'flz-ASN-Berta'], count: 2, members: [
+        { key: 'family:flzplaner_assistance_teams', label: 'Assistent*innen', full_label: 'Filzmann Assistenzplanung · Assistenznehmer-Teams', type: 'family', groups: ['flz-ASN-Ada', 'flz-ASN-Berta'], count: 2, members: [
             { group: 'flz-ASN-Ada', label: 'Team Ada · Assistenz', team: 'Ada', role: 'assistant' },
             { group: 'flz-ASN-Berta', label: 'Team Berta · Assistenz', team: 'Berta', role: 'assistant' }
         ] },
@@ -133,12 +133,12 @@ const snapshot = {
         status: 'NEW',
         source: 'permission-provider:v1',
         confidence: 'high',
-        cells: { Betriebsrat: 'AND', 'IKT-Ausschuss': '-', 'flz-ASN-Ada': '-', 'flz-ASN-Berta': '-', 'flz-EB-Ada': '-' },
+        cells: { Betriebsrat: 'X', 'IKT-Ausschuss': 'AND', 'flz-ASN-Ada': '-', 'flz-ASN-Berta': '-', 'flz-EB-Ada': '-' },
         access_rules: [{
             permission: 'flztest.invite', effect: 'allow', scope: 'app:flztest',
             condition: { operator: 'all', children: [{ operator: 'group', group_id: 'Betriebsrat' }, { operator: 'self' }] },
             condition_text: '(Gruppe Betriebsrat UND Eigene Person oder eigenes Objekt)',
-            condition_text_residual: 'Eigene Person oder eigenes Objekt',
+            condition_text_residual: '',
             source: 'flztest:AccessService', confidence: 'high'
         }]
     },
@@ -213,11 +213,11 @@ assert(matrix.includes('data-group-focus="Einsatzbegleitung"'));
 assert(matrix.includes('pm-app-section-flat'));
 // Berechtigung/Detail/Art sind zu einer Spalte zusammengelegt
 assert(!matrix.includes('pm-detail-col'), 'Die Detail-Spalte darf nicht mehr separat existieren.');
-assert(matrix.includes('<th scope="col">Berechtigung</th><th scope="col">Status</th>'), 'Berechtigung und Status bleiben getrennte Spalten.');
+assert(matrix.includes('<th scope="col">Berechtigung</th><th scope="col">BR-Freigabe</th>'), 'Spalten heißen Berechtigung und BR-Freigabe.');
 assert(matrix.includes('<th scope="col" class="pm-group-col">'), 'Gruppen-Spaltenköpfe tragen die Klasse für die gedrehte Darstellung (45° gegen den Uhrzeigersinn).');
 assert(matrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Familien-Spalte im Summary.');
 // groupLabel löst Schlüssel zu menschenlesbaren Labels auf (Dialog zeigt nie den Roh-Schlüssel)
-assert.strictEqual(render.groupLabel(snapshot, 'family:flzplaner_assistance_teams'), 'Assistenten');
+assert.strictEqual(render.groupLabel(snapshot, 'family:flzplaner_assistance_teams'), 'Filzmann Assistenzplanung · Assistenznehmer-Teams', 'groupLabel liefert die Langform (full_label) für Dialoge, nicht die Spalten-Kurzform');
 assert.strictEqual(render.groupLabel(snapshot, 'flz-ASN-Ada'), 'Team Ada · Assistenz');
 assert.strictEqual(render.groupLabel(snapshot, 'unbekannt'), 'unbekannt');
 assert(matrix.includes('App-Verfuegbarkeit</small>') || matrix.includes('App-Verfügbarkeit</small>'), 'Die Art steht jetzt in der Berechtigungs-Spalte.');
@@ -235,12 +235,21 @@ assert(flatDeck.includes('pm-cell-x'), 'X-Zelle direkt in der grauen Zeile');
 assert(flatDeck.includes('<strong>Deck &lt;Test&gt;</strong>'), 'App-Titel in derselben Zeile');
 assert(flatDeck.includes('App-Nutzung'), 'App-Nutzung als Unterzeile im Berechtigungsfeld');
 assert(!flatDeck.includes('<tr>'), 'keine separate weiße Datenzeile unter der grauen Kopfzeile');
+// Nextcloud-Default (Kern-App): „1 Berechtigung / App-Verfügbarkeit / App-Nutzung" entfaellt —
+// das ergibt sich aus der Abdeckung; nur App-Name, ID und Badge bleiben.
+const flatCore = matrix.match(/<tbody class="pm-app-section pm-app-section-flat" data-app-section="coreapp">[\s\S]*?<\/tbody>/)[0];
+assert(flatCore.includes('pm-badge-nextcloud-default">Nextcloud-Default</span>'), 'Nextcloud-Default-Badge bleibt in der flachen Zeile.');
+assert(!flatCore.includes('1 Berechtigung'), 'bei Nextcloud-Default wird die Berechtigungs-Anzahl nicht aufgefuehrt.');
+assert(!flatCore.includes('App-Verfuegbarkeit') && !flatCore.includes('App-Verfügbarkeit'), 'bei Nextcloud-Default wird die Art nicht aufgefuehrt.');
+assert(!flatCore.includes('App-Nutzung'), 'bei Nextcloud-Default wird das Detail nicht aufgefuehrt.');
+assert(flatCore.includes('<strong>Kern-App</strong>') && flatCore.includes('<code>coreapp</code>'), 'App-Name und ID bleiben sichtbar.');
+assert(flatCore.includes('pm-cell-x') || flatDeck.includes('pm-cell-x'), 'Zellen bleiben sichtbar.');
 // App-Nutzung steht innerhalb jeder App an erster Stelle (vor Administration/AppPermission)
 const flzSection = matrix.match(/<tbody class="pm-app-section" data-app-section="flztest">[\s\S]*?<\/tbody>/)[0];
 assert(flzSection.indexOf('App-Nutzung') < flzSection.indexOf('Einstellungen'), 'App-Nutzung-Zeile vor Administration-Zeile');
 assert(!matrix.includes('<strong>Bedingung:</strong> Gruppe IKT-Ausschuss'), 'reine Gruppenbedingung ist durch die X-Zelle gedeckt und entfaellt als Text');
 assert(!matrix.includes('<strong>Bedingung:</strong> Nextcloud-Administration'), 'reines nextcloud-admin wird nicht als Bedingungstext wiederholt; die admin-Spalte traegt das X');
-assert(matrix.includes('<strong>Bedingung:</strong> Eigene Person oder eigenes Objekt'), 'bei UND bleibt nur das Residuum stehen, das nicht durch Zellen gedeckt ist');
+assert(!matrix.includes('<strong>Bedingung:</strong> Eigene Person oder eigenes Objekt'), 'UND aus Gruppe+self projiziert als X — kein doppelter Bedingungstext im Residuum');
 assert(!matrix.includes('Gruppe Betriebsrat UND Eigene Person'), 'der Gruppenanteil der UND-Bedingung darf nicht doppelt als Text erscheinen');
 assert(matrix.includes('flztest:AccessService · Hoch'), 'Quellzeile bleibt auch ohne Bedingungstext sichtbar');
 assert(matrix.includes('core-app-config · Hoch'));
@@ -248,7 +257,11 @@ assert(matrix.includes('permission-provider:v1 · Hoch'));
 assert(/<small>App-Berechtigung · [^<]*<\/small>/.test(matrix), 'Objekt-Typ und Art stehen gemeinsam in der Berechtigungs-Spalte.');
 // Familien-Aggregation im Summary: Teilbelegung bleibt als n/m sichtbar, Rohwerte im aria-label
 assert(matrix.includes('X (1/2)'), 'Teilbelegte Familienzellen tragen n/m im Summary.');
-assert(matrix.includes('aria-label="Assistenten: X (1/2). Einzelwerte: flz-ASN-Ada: X; flz-ASN-Berta: -"'));
+assert(matrix.includes('aria-label="Assistent*innen: X (1/2). Einzelwerte: flz-ASN-Ada: X; flz-ASN-Berta: -"'));
+// UND-Zellen nutzen das schmale & (statt UND), damit aufgeklappte Spalten nicht breiter werden
+assert(matrix.includes('>&amp;</td>'), 'UND-Zelle rendert als schmales &');
+assert(!matrix.includes('>UND</td>'), 'kein breites UND als Zellinhalt');
+assert(matrix.includes('<strong>&</strong>'), 'Legende erklaert & statt UND');
 // Rohmatrix und Team-Ansicht behalten die Einzelgruppen als eigene Spalten
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Ada"'));
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Berta"'));
@@ -264,7 +277,7 @@ assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge
 assert(apps.includes('<dt>Quelle</dt><dd>App-Store</dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>Lokal installiert</dd>'));
 // Gruppenansicht zeigt Familien als aggregierte Eintraege mit aufklappbaren Rohgruppen
-assert(groups.includes('<h2>Assistenten</h2>'));
+assert(groups.includes('<h2>Assistent*innen</h2>'));
 assert(groups.includes('<h2>Team Gemischt · Kombination</h2>'));
 assert(groups.includes('Rohgruppen anzeigen'));
 assert(groups.includes('<li>flz-ASN-Ada</li>'));
@@ -421,6 +434,20 @@ function stickyRoot(appRect, wrapRect, headerHeight) {
     assert.strictEqual(cells[0].style.transform, 'translateY(490px)', 'header bottom clamps to the table bottom');
 }
 
+// Gepinnte Kopfzeile umfasst die volle gedrehte Überschrift (padding-top des Wraps
+// zählt zur effektiven Header-Höhe), sonst scrollt Content unter den Headern durch
+{
+    const { root, wrap, cells } = stickyRoot(
+        { top: 0, bottom: 800 },
+        { top: -500, bottom: 30, left: 0, width: 600 },
+        48
+    );
+    wrap.style.paddingTop = '94px';
+    render.bindStickyMatrixHeader(root);
+    // effektive Höhe = 48 + 94 = 142; desiredTop = min(max(0, -500), 30 - 142) = -112; dy = -112 + 500 = 388
+    assert.strictEqual(cells[0].style.transform, 'translateY(388px)', 'Klemmung nutzt die effektive Header-Höhe inkl. gedrehter Überschriften');
+}
+
 // Rebind verdoppelt keine Listener; Cleanup entfernt Listener und Transform
 {
     const { root, appRoot, cells, table } = stickyRoot(
@@ -550,5 +577,47 @@ assert.ok(blockedMatrix.includes('aria-label="Nicht freigegeben: Nicht in der Ba
 assert.ok(blockedMatrix.includes('tabindex="0"'), 'Badge muss per Tastatur erreichbar sein.');
 // App-Titelzeile (aufklappbar) ueber alle Spalten: CSS macht sie sticky left (Appname sichtbar)
 assert.ok(blockedMatrix.includes('pm-app-heading'), 'App-Titelzeile muss vorhanden sein.');
+
+// BR-Freigabe: mit canApprove wird die Status-Spalte zum Switch (role="switch",
+// aria-checked), die Zelle wird rot (aus) bzw. grün (an); ohne canApprove bleibt es ein Badge.
+const approvableMatrix = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' }, { canApprove: true });
+assert.ok(approvableMatrix.includes('role="switch"'), 'Mit canApprove rendert die Status-Spalte einen Switch.');
+assert.ok(approvableMatrix.includes('data-row-approval="'), 'Mit canApprove trägt der Switch data-row-approval.');
+assert.ok(approvableMatrix.includes('aria-checked="false"'), 'Nicht freigegebene Zeile rendert aria-checked="false".');
+assert.ok(approvableMatrix.includes('pm-switch pm-switch-off'), 'Aus-Switch trägt pm-switch-off.');
+assert.ok(approvableMatrix.includes('class="pm-status-cell pm-freigabe-off"'), 'Zelle ist bei nicht freigegeben rot (pm-freigabe-off).');
+const plainMatrix = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' }, { canApprove: false });
+assert.ok(!plainMatrix.includes('data-row-approval='), 'Ohne canApprove darf kein Freigabe-Schalter gerendert werden.');
+assert.ok(!plainMatrix.includes('pm-freigabe-off') && !plainMatrix.includes('pm-freigabe-on'), 'Ohne canApprove keine rot/grün-Zelle.');
+
+// BR-Freigabe an: Switch an + Zelle grün
+const approvedSnapshot = JSON.parse(JSON.stringify(blockedSnapshot));
+approvedSnapshot.matrix[0].status = 'APPROVED';
+const approvedMatrix = render.renderMatrix(approvedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' }, { canApprove: true });
+assert.ok(approvedMatrix.includes('aria-checked="true"') && approvedMatrix.includes('pm-switch-on'), 'Freigegebene Zeile rendert Switch an.');
+assert.ok(approvedMatrix.includes('class="pm-status-cell pm-freigabe-on"'), 'Zelle ist bei freigegeben grün (pm-freigabe-on).');
+
+// Getrennte Notizen: BR sieht DPO-Notiz per Info-Icon, DPO sieht BR-Notiz per Info-Icon;
+// eigener Editor-Button je Seite.
+blockedSnapshot.matrix[0].row_key = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const noteRowKey = blockedSnapshot.matrix[0].row_key;
+const brView = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' }, { canApprove: true, cellNotes: { [noteRowKey]: { note: 'DPO-Hinweis', updated_by: 'dpo', updated_at: '2026-12-29 10:00:00' } }, brNotes: {} });
+assert.ok(brView.includes('data-note-info="dpo"'), 'BR sieht bei vorhandener DPO-Notiz ein Info-Icon.');
+assert.ok(brView.includes('data-br-note="'), 'BR hat einen Editor-Button für den eigenen Klärungsvermerk.');
+assert.ok(!brView.includes('data-cell-note="'), 'BR sieht nicht den DPO-Notiz-Editor.');
+const dpoView = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' }, { canManage: true, cellNotes: {}, brNotes: { [noteRowKey]: { note: 'Klärungsbedarf', updated_by: 'br', updated_at: '2026-12-29 10:00:00' } } });
+assert.ok(dpoView.includes('data-note-info="br"'), 'DPO sieht bei vorhandener BR-Notiz ein Info-Icon.');
+assert.ok(dpoView.includes('data-cell-note="'), 'DPO hat den eigenen Notiz-Editor.');
+assert.ok(!dpoView.includes('data-br-note="'), 'DPO sieht nicht den BR-Notiz-Editor.');
+const noNoteView = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' }, { canApprove: true, cellNotes: {}, brNotes: {} });
+assert.ok(!noNoteView.includes('data-note-info='), 'Ohne Notiz der Gegenseite kein Info-Icon.');
+
+// Änderungs-Icon pro Zelle nur wenn Änderungen seit letzter Freigabe vorliegen
+const changeRowKey = blockedSnapshot.matrix[0].row_key || '';
+const withChanges = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' }, { rowChanges: { [changeRowKey]: [{ row_key: changeRowKey, group_key: 'Betriebsrat', action: 'grant', before_value: '-', after_value: 'X', actor: 'dpo', created_at: '2026-12-29 12:00:00' }] } });
+assert.ok(withChanges.includes('data-cell-change="' + changeRowKey + '"'), 'Zelle mit Änderung seit Freigabe trägt das Änderungs-Icon.');
+assert.ok(withChanges.includes('data-cell-change-group="Betriebsrat"'), 'Änderungs-Icon ist der Gruppe zugeordnet.');
+const withoutChanges = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' }, { rowChanges: {} });
+assert.ok(!withoutChanges.includes('data-cell-change='), 'Ohne Änderungen kein Änderungs-Icon.');
 
 console.log('Permission Matrix render smoke test passed.');

@@ -35,6 +35,83 @@ class ConfigService {
         return $this->config->getValueString(Application::APP_ID, 'baseline_snapshot', '', true);
     }
 
+    /**
+     * Per BR-Freigabe markierte Matrixzeilen (row_keys), als JSON-Liste in AppConfig.
+     * @return list<string>
+     */
+    public function approvedRowKeys(): array {
+        $raw = $this->config->getValueString(Application::APP_ID, 'approved_row_keys', '', true);
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        return array_values(array_filter($decoded, 'is_string'));
+    }
+
+    /**
+     * Setzt oder entfernt die BR-Freigabe einer Matrixzeile (idempotent).
+     * Beim Setzen wird der Freigabezeitpunkt mitgespeichert (approved_row_times),
+     * damit Änderungen seit der letzten Freigabe bestimmbar sind.
+     * @return list<string> die neue Liste freigegebener row_keys
+     */
+    public function setRowApproval(string $rowKey, bool $approved): array {
+        $key = trim($rowKey);
+        if ($key === '' || strlen($key) > 190) {
+            throw new ConfigValidationException('Die Matrixzeile ist kein gültiger row_key.');
+        }
+        $keys = $this->approvedRowKeys();
+        $keys = array_values(array_filter($keys, static fn(string $k): bool => $k !== $key));
+        $times = $this->approvedRowTimes();
+        unset($times[$key]);
+        if ($approved) {
+            $keys[] = $key;
+            $times[$key] = (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM);
+        }
+        sort($keys, SORT_STRING);
+        $this->config->setValueString(Application::APP_ID, 'approved_row_keys', (string)json_encode($keys), true);
+        $this->config->setValueString(Application::APP_ID, 'approved_row_times', (string)json_encode($times), true);
+
+        return $keys;
+    }
+
+    /** @return array<string,array{note:string,updated_by:string,updated_at:string}> BR-Notizen je row_key */
+    public function brRowNotes(): array {
+        $raw = $this->config->getValueString(Application::APP_ID, 'br_row_notes', '', true);
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+        $notes = [];
+        foreach ($decoded as $key => $note) {
+            if (is_string($key) && is_array($note) && isset($note['note']) && is_string($note['note'])) {
+                $notes[$key] = [
+                    'note' => $note['note'],
+                    'updated_by' => (string)($note['updated_by'] ?? ''),
+                    'updated_at' => (string)($note['updated_at'] ?? ''),
+                ];
+            }
+        }
+
+        return $notes;
+    }
+
+    /** @param array<string,array{note:string,updated_by:string,updated_at:string}> $notes */
+    public function setBrRowNotes(array $notes): void {
+        $this->config->setValueString(Application::APP_ID, 'br_row_notes', (string)json_encode($notes), true);
+    }
+
+    /** @return array<string,string> row_key => ISO-Zeitstempel der letzten Freigabe */
+    public function approvedRowTimes(): array {
+        $raw = $this->config->getValueString(Application::APP_ID, 'approved_row_times', '', true);
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        return array_filter($decoded, 'is_string');
+    }
+
     public function setBaselineSnapshot(string $snapshotId): void {
         $this->config->setValueString(Application::APP_ID, 'baseline_snapshot', $snapshotId, true);
     }

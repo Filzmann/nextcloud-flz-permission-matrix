@@ -89,4 +89,27 @@ class AccessService {
             throw new AccessDeniedException('Zugriff verweigert.');
         }
     }
+
+    /**
+     * BR-Mitglieder dürfen die Freigabe einzelner Matrixzeilen direkt am Label
+     * schalten (RowApprovalService). Reine DPO-/Admin-Nutzer nicht — deren
+     * Rechteänderungen setzen die Freigabe nur zurück.
+     */
+    public function canApproveCurrentUser(): bool {
+        $uid = $this->currentUserId();
+
+        return $uid !== null && $this->canApproveUserId($uid);
+    }
+
+    public function canApproveUserId(string $uid): bool {
+        $brGroupId = $this->brMembership->memberGroupId();
+
+        return $brGroupId !== null && $this->groups->isInGroup($uid, $brGroupId);
+    }
+
+    public function assertCanApprove(): void {
+        if (!$this->canApproveCurrentUser()) {
+            throw new AccessDeniedException('Zugriff verweigert.');
+        }
+    }
 }

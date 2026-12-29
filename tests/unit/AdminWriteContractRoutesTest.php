@@ -26,9 +26,9 @@ foreach ($routes['routes'] as $route) {
     $writeRoutes[$route['name']] = ['verb' => $verb, 'url' => $route['url']];
 }
 assertSameValue(
-    ['api#scan', 'api#setBaseline', 'api#clearBaseline', 'config#save', 'br_setup#save', 'dpo_setup#save', 'cell_note#save', 'cell_note#delete', 'right_change#apply', 'temporary_admin_access#activate', 'temporary_admin_access#revoke', 'demo_admin#install', 'demo_admin#cleanup'],
+    ['api#scan', 'api#setBaseline', 'api#clearBaseline', 'config#save', 'br_setup#save', 'dpo_setup#save', 'cell_note#save', 'cell_note#delete', 'right_change#apply', 'api#setRowApproval', 'br_note#save', 'br_note#delete', 'temporary_admin_access#activate', 'temporary_admin_access#revoke', 'demo_admin#install', 'demo_admin#cleanup'],
     array_keys($writeRoutes),
-    'Genau die dreizehn bekannten Schreibendpunkte dürfen existieren (DP-10 Lifecycle 2026-12-19: api#clearBaseline ergänzt; BPM-DPO-FIRSTSTART 2026-12-28: dpo_setup#save ergänzt; BPM-CELL-EDIT 2026-12-28: cell_note#save und cell_note#delete ergänzt; BPM-RIGHT-CHANGE 2026-12-29: right_change#apply ergänzt).'
+    'Genau die sechzehn bekannten Schreibendpunkte dürfen existieren (DP-10 Lifecycle 2026-12-19: api#clearBaseline ergänzt; BPM-DPO-FIRSTSTART 2026-12-28: dpo_setup#save ergänzt; BPM-CELL-EDIT 2026-12-28: cell_note#save und cell_note#delete ergänzt; BPM-RIGHT-CHANGE 2026-12-29: right_change#apply ergänzt; BPM-ROW-APPROVAL 2026-12-29: api#setRowApproval ergänzt; BPM-BR-NOTE 2026-12-29: br_note#save und br_note#delete ergänzt).'
 );
 
 // Die Demo-Pack-Schreibendpunkte gehören nicht zum öffentlichen AdminWriteContract V1
@@ -49,6 +49,9 @@ $expectedDomains = [
     'cell_note#save' => 'cell_note',
     'cell_note#delete' => 'cell_note',
     'right_change#apply' => 'right_change',
+    'api#setRowApproval' => 'right_change',
+    'br_note#save' => 'cell_note',
+    'br_note#delete' => 'cell_note',
     'temporary_admin_access#activate' => 'admin_grant',
     'temporary_admin_access#revoke' => 'admin_grant',
 ];

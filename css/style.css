@@ -1,6 +1,20 @@
 /* Shell-Basis (Breite, Hintergrund, Scrolling, [hidden], Fokus) kommt aus .flz-app-shell (js/shared/app-shell.js). */
 #permission-matrix-app {
     padding: 12px 16px 32px;
+    /* Sanftes vertikales Snap (proximity): keine halb angeschnittenen Matrixzeilen
+       am unteren Rand, aber freies Scrollen bleibt weich. Snap-Ziele sind nur die
+       Matrix-Zeilen (siehe unten) — andere Tabs haben keine Snap-Ziele. */
+    scroll-snap-type: y proximity;
+}
+
+/* Jede Matrix-Zeile (inkl. App-Überschriftenzeilen) ist Snap-Ziel: Beim Scrollen
+   rastet die nächste Zeile vollständig ein bzw. die angeschnittene Zeile weiter
+   heraus — nie eine halbe Zeile ohne ihre Überschrift. Der Abstand oben räumt
+   die gepinnte Tabellenkopfzeile ein (Höhe setzt bindStickyMatrixHeader als
+   --pm-header-height am App-Root). */
+#permission-matrix-app .pm-table tbody tr {
+    scroll-snap-align: start;
+    scroll-margin-top: var(--pm-header-height, 0px);
 }
 
 /* Box-Basis (border, radius, padding, background) kommt aus .flz-box (js/shared/components.js); nur app-spezifische Abweichungen bleiben als Verbundselektoren. */
@@ -197,7 +211,12 @@
     overflow-y: visible;
     max-width: 100%;
     border: 1px solid var(--color-border);
-    border-radius: 6px;
+    border-radius: 0;
+    /* eigener Stacking-Context: gepinnte Kopfzellen und deren gedrehte Label
+       bleiben innerhalb des Wraps und laufen nicht über Shell-Inhalte darüber */
+    position: relative;
+    z-index: 0;
+    background: var(--color-main-background);
 }
 
 .pm-matrix-scroll-track {
@@ -227,9 +246,16 @@
     background: var(--color-main-background);
 }
 
+/* Fixed-Layout mit width:0: Die effektive Tabellenbreite ist die Summe der
+   Spaltenbreiten (1. Spalte 230px, Status 120px, jede Gruppen-Spalte 28px — nur
+   etwas breiter als das X). Im Auto-Layout würde sich die Tabelle sonst auf die
+   volle Wrap-Breite dehnen und den Überschuss auf alle Spalten verteilen; so
+   bleibt die Tabelle schmal und es muss deutlich weniger horizontal gescrollt
+   werden. */
 #pm-matrix-table.pm-table {
-    width: auto;
-    max-width: 100%;
+    width: 0;
+    min-width: 0;
+    table-layout: fixed;
 }
 
 .flz-table.pm-table th,
@@ -241,9 +267,37 @@
 
 /* sticky top und Hintergrund der Kopfzeile kommen aus .flz-table-wrap .flz-table thead th
    (js/shared/components.js); das vertikale Festhalten am App-Root leistet bindStickyMatrixHeader()
-   per Transform (js/modules/render.js) */
+   per Transform (js/modules/render.js). */
 .pm-table thead th {
     z-index: 1;
+}
+
+/* Gruppen-Kopfzellen bleiben transparent: Jedes 45° gedrehte Label läuft am
+   unteren Ende durch die eigene Kopfzelle und überlappt die Nachbar-th — mit
+   weißem th-Hintergrund würde die später im DOM liegende Nachbarzelle das Label
+   mit einem weißen Dreieck überdecken (z. B. das zweite „l“ in „Rolle“).
+   Die Deckung der Kopfzeile übernimmt der Backdrop-Streifen (.pm-table-wrap::before,
+   z-index 3) bzw. im ungepinnten Zustand der Wrap-Hintergrund. Die linke
+   Sticky-Spalte (th:first-child) behält ihren deckenden Hintergrund. */
+.pm-table-wrap .flz-table.pm-table thead th.pm-group-col {
+    background: transparent;
+}
+
+/* Deckender Streifen hinter die gepinnte Kopfzeile: bindStickyMatrixHeader() setzt
+   --pm-header-dy/-strip-height/-strip-width am Wrap, sobald der Kopf gepinnt ist. Der
+   Streifen deckt auch den Überstand der 45° gedrehten Label ab (dort ist der Wrap-
+   Hintergrund allein nicht sichtbar, weil die Label über die th-Zelle hinausragen). */
+.pm-table-wrap::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--pm-header-strip-width, 0px);
+    height: var(--pm-header-strip-height, 0px);
+    background: var(--color-main-background);
+    transform: translateY(var(--pm-header-dy, 0px));
+    z-index: 3;
+    pointer-events: none;
 }
 
 .pm-table thead th:first-child,
@@ -258,10 +312,13 @@
 
 .pm-table thead th:first-child {
     z-index: 3;
+    width: 230px;
 }
 
-/* Kopfzeile ist per JS am App-Root fixiert (vertikaler Scrollcontainer); dezenter Schatten im fixierten Zustand */
+/* Kopfzeile ist per JS am App-Root fixiert (vertikaler Scrollcontainer); dezenter Schatten im fixierten Zustand.
+   Gepinnte Kopfzellen liegen über allen Körperzellen (auch über der sticky linken Spalte) */
 .pm-table-head-pinned thead th {
+    z-index: 5;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
 }
 
@@ -269,11 +326,11 @@
     white-space: normal !important;
 }
 
-/* Statusspalte bewusst schmal, damit moeglichst viele Gruppen-Kreuze gleichzeitig
-   sichtbar sind */
+/* Statusspalte bewusst schmal (Feste Breite wegen table-layout:fixed), damit
+   moeglichst viele Gruppen-Kreuze gleichzeitig sichtbar sind */
 .pm-table thead th:nth-child(2),
 .pm-table tbody td:nth-child(2) {
-    width: 1%;
+    width: 120px;
     white-space: nowrap;
 }
 
@@ -311,29 +368,60 @@
     white-space: normal;
 }
 
-/* Gruppen-Spaltenköpfe sind 45° gegen den Uhrzeigersinn gedreht: Die Spalten
-   bleiben dadurch deutlich schmaler, die Beschriftung bleibt voll lesbar und der
-   Header ist (sticky) immer sichtbar. Die Drehung sitzt am Button, nicht am th —
-   die sticky-Verschiebung (translateY) liegt auf dem th (bindStickyMatrixHeader). */
+/* Gruppen-Spaltenköpfe sind quadratisch (Höhe = Breite = 28px, nur etwas breiter
+   als das X in den Zellen) und 45° gegen den Uhrzeigersinn gedreht, verankert
+   etwas rechts der horizontalen Mitte ihrer Spalte (left: calc(50% + 5px)),
+   damit das Label nicht an der linken oberen Ecke der Spalte anschneidet und
+   gut zur Spalte passt: Die Spalten bleiben dadurch deutlich schmaler und die
+   Beschriftung läuft in voller Länge (nowrap, overflow: visible) diagonal in die
+   Nachbarzellen hinein, sodass die Überschriften aneinanderliegen.
+   fitRotatedGroupHeaders() setzt am Scroll-Wrapper das nötige padding-top,
+   damit die gedrehten Label oben nicht abgeschnitten werden. Keine runden
+   Ecken. Die Drehung sitzt am Button, nicht am th — die sticky-Verschiebung
+   (translateY) liegt auf dem th (bindStickyMatrixHeader). */
 .pm-table thead th.pm-group-col {
-    height: 150px;
-    width: 48px;
-    min-width: 48px;
-    max-width: 48px;
-    padding: 0 0 6px 6px;
+    position: relative;
+    width: 28px;
+    min-width: 28px;
+    max-width: 28px;
+    height: 28px;
+    padding: 0;
     vertical-align: bottom;
     overflow: visible;
+    border-radius: 0;
+}
+
+/* Zelleninhalte sind einzelne Zeichen (X, -, &): kompakt halten, damit die
+   Gruppenspalten nur etwas breiter als das Zeichen bleiben und weniger
+   horizontal gescrollt werden muss */
+.pm-table td.pm-cell {
+    padding: 7px 2px;
+    text-align: center;
 }
 
 .pm-table thead th.pm-group-col .pm-group-head {
+    position: absolute;
+    left: calc(50% + 5px);
+    bottom: 0;
     display: block;
-    width: 180px;
+    width: max-content;
     min-width: 0;
-    padding: 4px;
+    max-width: none;
+    padding: 2px 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     transform: rotate(-45deg);
     transform-origin: left bottom;
     white-space: nowrap;
     text-align: left;
+}
+
+/* Familien-Zusatz ("7 Gruppen") steht inline in derselben Zeile — bei zwei
+   Zeilen würde die Nachbar-Überschrift das kleine Label überdecken */
+.pm-table thead th.pm-group-col .pm-group-head small {
+    display: inline;
+    margin-left: 4px;
 }
 
 .pm-group-head[aria-pressed="true"] {
@@ -349,6 +437,14 @@
     z-index: 2;
     padding: 0;
     background: var(--color-background-hover);
+}
+
+/* Gepinnte App-Überschrift (bindStickyMatrixHeader klemmt sie per translateY
+   direkt unterhalb des Tabellenkopfs, solange die Berechtigungszeilen des Apps
+   durchlaufen): über den Körperzellen, unter dem gepinnten Tabellenkopf (z 5) */
+.pm-app-heading th.pm-app-heading-pinned {
+    z-index: 4;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
 }
 
 .pm-app-heading button {
@@ -607,6 +703,119 @@
     font-size: 12px;
     font-weight: 700;
     line-height: 1.2;
+}
+
+button.pm-approval-toggle {
+    font: inherit;
+    cursor: pointer;
+}
+
+button.pm-approval-toggle:focus-visible {
+    outline: 2px solid var(--color-primary-element);
+    outline-offset: 2px;
+}
+
+/* BR-Freigabe: Status-Zelle rot (aus) bzw. grün (an), Switch nur für BR bedienbar */
+.pm-status-cell {
+    white-space: nowrap;
+}
+
+.pm-status-cell.pm-freigabe-off {
+    background: var(--color-error-background, #f9e1e0);
+}
+
+.pm-status-cell.pm-freigabe-on {
+    background: var(--color-success-background, #e3f2e5);
+}
+
+.pm-switch {
+    display: inline-flex;
+    align-items: center;
+    width: 40px;
+    height: 22px;
+    padding: 2px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    cursor: pointer;
+    background: var(--color-background-dark);
+}
+
+.pm-switch .pm-switch-knob {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: currentColor;
+    transition: transform 0.15s ease;
+}
+
+.pm-switch-off {
+    color: var(--color-error, #b00020);
+}
+
+.pm-switch-on {
+    color: var(--color-success, #1e7d32);
+}
+
+.pm-switch-on .pm-switch-knob {
+    transform: translateX(18px);
+}
+
+.pm-switch:focus-visible {
+    outline: 2px solid var(--color-primary-element);
+    outline-offset: 2px;
+}
+
+/* Info-Icon („i“) für die Notiz der Gegenseite (BR ↔ DPO) */
+.pm-note-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 4px;
+    padding: 0;
+    border: 1px solid var(--color-primary-element);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-primary-element);
+    font-size: 12px;
+    font-weight: 700;
+    font-style: italic;
+    cursor: pointer;
+}
+
+.pm-note-info:focus-visible {
+    outline: 2px solid var(--color-primary-element);
+    outline-offset: 2px;
+}
+
+/* Änderungs-Icon in der Zelle (nur sichtbar, wenn Änderungen seit letzter Freigabe vorliegen) */
+.pm-cell-change {
+    margin-left: 2px;
+    padding: 0 4px;
+    border: 1px solid var(--color-warning, #b26a00);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-warning, #b26a00);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pm-cell-change:focus-visible {
+    outline: 2px solid var(--color-primary-element);
+    outline-offset: 2px;
+}
+
+.pm-note-view {
+    white-space: pre-wrap;
+    margin: 0 0 8px;
+}
+
+.pm-change-list {
+    margin: 0;
+    padding-left: 18px;
 }
 
 .pm-compliance {

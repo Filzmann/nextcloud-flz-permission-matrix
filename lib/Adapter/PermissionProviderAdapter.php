@@ -186,14 +186,21 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
             return null;
         }
         $groups = [];
+        $hasNonProjectable = false;
+        $onlySelfResidual = true;
         foreach ($condition->children() as $child) {
             $projection = $this->groupProjection($child);
             if ($projection === null) {
-                // UND: nicht projizierbare Kinder (self, object-invite, app-admin-grant)
-                // landen als Residuum im Bedingungstext; projizierbare Gruppen projektieren
-                // trotzdem als AND, sobald mindestens ein Kind projizierbar ist.
+                // UND: nicht projizierbare Kinder (object-invite, app-admin-grant, ...)
+                // landen als Residuum im Bedingungstext und halten das UND.
+                // Steht neben Gruppen nur self, ist das X der Gruppe ausreichend
+                // (Own-Only-Semantik traegt das Zeilenlabel) — kein UND, kein Residuum.
                 if ($condition->operator() === 'any') {
                     return null;
+                }
+                $hasNonProjectable = true;
+                if ($child->operator() !== 'self') {
+                    $onlySelfResidual = false;
                 }
                 continue;
             }
@@ -202,7 +209,8 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
         if ($groups === []) {
             return null;
         }
-        return ['groups' => array_values(array_unique($groups)), 'value' => $condition->operator() === 'all' ? 'AND' : 'X'];
+        $value = $condition->operator() === 'all' ? (($hasNonProjectable && $onlySelfResidual) ? 'X' : 'AND') : 'X';
+        return ['groups' => array_values(array_unique($groups)), 'value' => $value];
     }
 
     public function getConfidence(): string { return 'high'; }

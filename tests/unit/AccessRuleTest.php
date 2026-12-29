@@ -38,7 +38,10 @@ $mixed = new AccessRule('p', 'allow', 's', AccessCondition::all([
     AccessCondition::group('BR-Mitglieder'),
     AccessCondition::self(),
 ]), 'src', 'high');
-assertSameValue('Eigene Person oder eigenes Objekt', $mixed->conditionTextResidual(), 'Bei UND bleibt nur das Residuum uebrig, das nicht durch Zellen gedeckt ist.');
+assertSameValue('', $mixed->conditionTextResidual(), 'Bei UND aus Gruppe + self ist self durch die X-Zelle gedeckt — kein doppelter Bedingungstext.');
+
+$selfOnly = new AccessRule('p', 'allow', 's', AccessCondition::self(), 'src', 'high');
+assertSameValue('Eigene Person oder eigenes Objekt', $selfOnly->conditionTextResidual(), 'Reines self ohne Gruppe behaelt seinen Bedingungstext (keine Zelle deckt es).');
 
 $admin = new AccessRule('p', 'allow', 's', AccessCondition::nextcloudAdmin(), 'src', 'high');
 assertSameValue('', $admin->conditionTextResidual(), 'Reines nextcloud-admin ist durch die admin-Spalte gedeckt.');

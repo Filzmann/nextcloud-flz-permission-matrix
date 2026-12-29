@@ -55,7 +55,7 @@ $snapshot = new Snapshot(
             'flz-EB-Ada' => 'S',
         ]),
         new MatrixRow('Sprechstundenbuch', 'brsprechstundenbuch', 'Bearbeiter einladen', 'Weitere BR-Mitglieder einladen', 'Bearbeiter einladen', 'NEW', 'permission-provider:v1', 'high', [
-            'Betriebsrat' => 'AND',
+            'Betriebsrat' => 'X',
             'IKT-Ausschuss' => '-',
             'flz-ASN-Ada' => '-',
             'flz-ASN-Berta' => '-',
@@ -178,7 +178,7 @@ assertSameValue(false, str_contains($csv['content'], 'Gruppe flz-ASN-Ada UND Gru
 assertContainsText('"Bereiche konfigurieren",,brsprechstundenbuch:SprechstundenAccessService', $csv['content'], 'reines nextcloud-admin bleibt in der Bedingungs-Spalte leer; die admin-Spalte traegt das X');
 assertSameValue(false, str_contains($csv['content'], 'Nextcloud-Administration'), 'csv must not repeat the hardcoded admin condition as text.');
 assertSameValue(false, str_contains($html['content'], '<td>Nextcloud-Administration</td>'), 'html must not repeat the hardcoded admin condition as text.');
-assertContainsText('Eigene Person oder eigenes Objekt', $csv['content'], 'csv should keep the residual (non-group) part of a mixed AND condition.');
+assertSameValue(false, str_contains($csv['content'], 'Eigene Person oder eigenes Objekt'), 'csv: UND aus Gruppe+self projiziert als X — kein Residuum, keine Doppelformulierung.');
 assertSameValue(false, str_contains($csv['content'], 'Gruppe Betriebsrat UND Eigene Person'), 'csv must not repeat the group part of a mixed AND condition as text.');
 assertContainsText('# Berechtigungsmatrix Nextcloud', $md['content'], 'markdown export should contain title');
 assertContainsText('Organisationsvertrag: VALID · Vertrag 1 · Definition 4 · Prüfsumme ' . str_repeat('a', 64), $md['content'], 'markdown should identify its canonical organization source.');
@@ -189,7 +189,7 @@ assertContainsText('- = kein Gruppenrecht (kein Kreuz)', $md['content'], 'legend
 assertContainsText('n/a (k. A.) = Zeile fachlich nicht auf Gruppen anwendbar', $md['content'], 'legend must distinguish k. A. from a missing right.');
 assertContainsText('Technische Quelle', $md['content'], 'markdown should expose the evidence source.');
 assertSameValue(false, str_contains($md['content'], '(Gruppe flz-ASN-Ada UND Gruppe flz-EB-Ada)'), 'markdown must not repeat group conditions that the cells already express.');
-assertContainsText('Eigene Person oder eigenes Objekt', $md['content'], 'markdown should keep the residual (non-group) part of a mixed AND condition.');
+assertSameValue(false, str_contains($md['content'], 'Eigene Person oder eigenes Objekt'), 'markdown: UND aus Gruppe+self projiziert als X — kein Residuum, keine Doppelformulierung.');
 assertContainsText('## Hauptmatrix (Gruppenfamilien)', $md['content'], 'markdown should lead with the summarized group-family matrix.');
 // Familienansicht: jede Gruppenfamilie (Teams wie EB-Rollen wie gemischte Kombinationen)
 // ist GENAU EINE aggregierte Spalte in der Hauptmatrix; die Einzelgruppen sind dort

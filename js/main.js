@@ -38,9 +38,12 @@
         baseline: '',
         canScan: false,
         canManage: false,
+        canApprove: false,
         brSetup: null,
         dpoSetup: null,
         cellNotes: {},
+        brNotes: {},
+        rowChanges: {},
         writableRows: [],
         changes: [],
         exportFormats: ['md', 'csv', 'json', 'html'],
@@ -59,6 +62,7 @@
         const root = render.byId('permission-matrix-app');
         state.canScan = root.dataset.canScan === '1';
         state.canManage = root.dataset.canManage === '1';
+        state.canApprove = root.dataset.canApprove === '1';
         bindEvents();
         await loadState();
     }
@@ -140,10 +144,13 @@
             state.baseline = data.baseline_snapshot || '';
             state.canScan = Boolean(data.can_scan);
             state.canManage = Boolean(data.can_manage);
+            state.canApprove = Boolean(data.can_approve);
             state.exportFormats = Array.isArray(data.export_formats) ? data.export_formats : state.exportFormats;
             state.brSetup = data.br_setup || null;
             state.dpoSetup = data.dpo_setup || null;
             state.cellNotes = data.cell_notes || {};
+            state.brNotes = data.br_notes || {};
+            state.rowChanges = data.row_changes || {};
             state.writableRows = data.writable_rows || [];
             const snapshots = await api.snapshots();
             state.snapshots = snapshots.snapshots || [];
@@ -249,6 +256,30 @@
         const noteButton = event.target.closest('[data-cell-note]');
         if (noteButton) {
             openCellNote(noteButton.dataset.cellNote);
+            return;
+        }
+
+        const brNoteButton = event.target.closest('[data-br-note]');
+        if (brNoteButton) {
+            openBrNote(brNoteButton.dataset.brNote);
+            return;
+        }
+
+        const noteInfo = event.target.closest('[data-note-info]');
+        if (noteInfo) {
+            showNoteInfo(noteInfo.dataset.noteInfo, noteInfo.dataset.noteRow);
+            return;
+        }
+
+        const changeIcon = event.target.closest('[data-cell-change]');
+        if (changeIcon) {
+            openChangeOverlay(changeIcon.dataset.cellChange, changeIcon.dataset.cellChangeGroup);
+            return;
+        }
+
+        const approvalToggle = event.target.closest('[data-row-approval]');
+        if (approvalToggle) {
+            toggleRowApproval(approvalToggle);
             return;
         }
 
@@ -409,6 +440,27 @@
         });
     }
 
+    async function toggleRowApproval(button) {
+        if (!state.canApprove || !button.dataset.rowApproval) {
+            return;
+        }
+        const rowKey = button.dataset.rowApproval;
+        const approved = button.getAttribute('aria-checked') === 'true';
+        button.disabled = true;
+        try {
+            const result = await api.setRowApproval(rowKey, !approved);
+            if (result && result.ok) {
+                await loadState();
+            } else {
+                notice((result && result.message) || translate('flz_permission_matrix', 'Freigabe konnte nicht geändert werden.'), 'error');
+            }
+        } catch (error) {
+            notice(translate('flz_permission_matrix', 'Freigabe konnte nicht geändert werden.'), 'error');
+        } finally {
+            button.disabled = false;
+        }
+    }
+
     function closeCellNote() {
         if (!cellNoteDialog) {
             return;
@@ -421,8 +473,140 @@
         cellNoteReturnFocus = null;
     }
 
+    // Generisches Overlay (read-only Info / Änderungsliste), Fokus + Escape wie beim Notiz-Dialog.
+    let overlayDialog = null;
+    let overlayReturnFocus = null;
+
+    function closeOverlay() {
+        if (!overlayDialog) {
+            return;
+        }
+        overlayDialog.remove();
+        overlayDialog = null;
+        if (overlayReturnFocus && typeof overlayReturnFocus.focus === 'function') {
+            overlayReturnFocus.focus();
+        }
+        overlayReturnFocus = null;
+    }
+
+    function openOverlay(label, bodyHtml) {
+        closeOverlay();
+        overlayReturnFocus = document.activeElement;
+        const dialog = document.createElement('div');
+        dialog.className = 'pm-cell-note-dialog';
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-label', label);
+        dialog.innerHTML = `
+            <div class="pm-cell-note-panel">
+                <h3>${render.esc(label)}</h3>
+                ${bodyHtml}
+                <div class="pm-cell-note-actions">
+                    <button type="button" data-overlay-action="close">${translate('flz_permission_matrix', 'Schließen')}</button>
+                </div>
+            </div>`;
+        document.body.appendChild(dialog);
+        overlayDialog = dialog;
+        dialog.querySelector('[data-overlay-action="close"]').focus();
+        dialog.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeOverlay();
+            }
+        });
+        dialog.addEventListener('click', (event) => {
+            if (event.target.closest('[data-overlay-action="close"]')) {
+                closeOverlay();
+            }
+        });
+    }
+
+    // BR-Klärungsvermerk zur Matrixzeile — getrennt von der DPO-Notiz; der DPO sieht
+    // ihn read-only über das Info-Icon (state.brNotes), der BR die DPO-Notiz umgekehrt.
+    function openBrNote(rowKey) {
+        if (!rowKey || !state.canApprove) {
+            return;
+        }
+        const existing = state.brNotes[rowKey] || null;
+        const label = translate('flz_permission_matrix', 'Klärungsvermerk');
+        openOverlay(label, `
+            <label for="pm-br-note-text">${translate('flz_permission_matrix', 'Klärungsvermerk zur Matrixzeile (max. 2000 Zeichen)')}</label>
+            <textarea id="pm-br-note-text" rows="6" maxlength="2000">${render.esc(existing ? existing.note : '')}</textarea>
+            <p class="pm-cell-note-meta">${existing ? render.esc(`${translate('flz_permission_matrix', 'Zuletzt bearbeitet von')} ${existing.updated_by} (${existing.updated_at})`) : ''}</p>
+            <div class="pm-cell-note-actions">
+                <button type="button" data-br-note-action="save">${translate('flz_permission_matrix', 'Notiz speichern')}</button>
+                <button type="button" data-br-note-action="delete" ${existing ? '' : 'hidden'}>${translate('flz_permission_matrix', 'Notiz löschen')}</button>
+            </div>`);
+        const textarea = overlayDialog.querySelector('#pm-br-note-text');
+        textarea.focus();
+        overlayDialog.addEventListener('click', async (event) => {
+            const button = event.target.closest('[data-br-note-action]');
+            if (!button) {
+                return;
+            }
+            const action = button.dataset.brNoteAction;
+            try {
+                if (action === 'save') {
+                    const data = await api.saveBrNote(rowKey, textarea.value);
+                    state.brNotes = data.notes || {};
+                    drawMatrix();
+                    notice(translate('flz_permission_matrix', 'Notiz gespeichert.'), 'success');
+                } else if (action === 'delete') {
+                    const data = await api.deleteBrNote(rowKey);
+                    state.brNotes = data.notes || {};
+                    drawMatrix();
+                    notice(translate('flz_permission_matrix', 'Notiz gelöscht.'), 'success');
+                }
+                closeOverlay();
+            } catch (error) {
+                notice(error.message || translate('flz_permission_matrix', 'Notiz konnte nicht gespeichert werden.'), 'error');
+            }
+        });
+    }
+
+    // Read-only-Ansicht der Notiz der Gegenseite (BR sieht DPO-Notiz, DPO sieht BR-Notiz).
+    function showNoteInfo(side, rowKey) {
+        const notes = side === 'br' ? state.brNotes : state.cellNotes;
+        const note = (notes || {})[rowKey];
+        if (!note || !note.note) {
+            return;
+        }
+        const label = side === 'br'
+            ? translate('flz_permission_matrix', 'BR-Notiz')
+            : translate('flz_permission_matrix', 'DPO-Notiz');
+        const meta = `${translate('flz_permission_matrix', 'Zuletzt bearbeitet von')} ${note.updated_by || '-'} (${note.updated_at || '-'})`;
+        openOverlay(label, `<p class="pm-note-view">${render.esc(note.note)}</p><p class="pm-cell-note-meta">${render.esc(meta)}</p>`);
+    }
+
+    // Änderungs-Overlay pro Zelle: alle Rechteänderungen seit der letzten BR-Freigabe
+    // dieser Zeile für die betroffene Gruppe — immer mit Datum und Änderung.
+    function openChangeOverlay(rowKey, groupKey) {
+        const changes = ((state.rowChanges || {})[rowKey] || []).filter((change) => {
+            const group = (state.snapshot && state.snapshot.group_catalog || []).find((g) => g.key === groupKey);
+            return change.group_key === groupKey || (group && Array.isArray(group.groups) && group.groups.includes(change.group_key));
+        });
+        const label = translate('flz_permission_matrix', 'Änderungen seit der letzten Freigabe');
+        if (!changes.length) {
+            openOverlay(label, `<p class="pm-empty">${translate('flz_permission_matrix', 'Keine Änderungen vorhanden.')}</p>`);
+            return;
+        }
+        const items = changes.map((change) => {
+            const action = change.action === 'grant'
+                ? translate('flz_permission_matrix', 'gewährt')
+                : translate('flz_permission_matrix', 'entzogen');
+            const text = `${render.esc(change.created_at || '')} — ${render.esc(change.group_key || '')}: ${render.esc(change.before_value || '-')} → ${render.esc(change.after_value || '-')} (${action}, ${render.esc(change.actor || '-')})`;
+            return `<li>${text}</li>`;
+        }).join('');
+        openOverlay(label, `<ul class="pm-change-list">${items}</ul>`);
+    }
+
     function handleMatrixKeydown(event) {
         if (event.key !== 'Enter' && event.key !== ' ') {
+            return;
+        }
+        // Native <button>-Steuerungen (Switch, Notiz, Info, Änderung) feuern Enter/Space
+        // selbst einen Click — hier nicht zusätzlich behandeln, sonst doppelt getoggelt.
+        if (event.target.closest('button')) {
             return;
         }
         const rightCell = event.target.closest('[data-cell-right]');
@@ -515,8 +699,9 @@
 
     function drawMatrix() {
         const matrix = render.byId('pm-matrix');
-        matrix.innerHTML = render.renderMatrix(state.snapshot, state.filters, { canManage: state.canManage, cellNotes: state.cellNotes, writableRows: state.writableRows });
+        matrix.innerHTML = render.renderMatrix(state.snapshot, state.filters, { canManage: state.canManage, canApprove: state.canApprove, cellNotes: state.cellNotes, brNotes: state.brNotes, rowChanges: state.rowChanges, writableRows: state.writableRows });
         render.bindMatrixScrollTrack(matrix);
+        render.fitRotatedGroupHeaders(matrix);
         render.bindStickyMatrixHeader(matrix);
     }
 

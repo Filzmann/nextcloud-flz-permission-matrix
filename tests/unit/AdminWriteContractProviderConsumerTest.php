@@ -54,13 +54,16 @@ namespace {
             'cell_note#save',
             'cell_note#delete',
             'right_change#apply',
+            'api#setRowApproval',
+            'br_note#save',
+            'br_note#delete',
             'temporary_admin_access#activate',
             'temporary_admin_access#revoke',
             'demo_admin#install',
             'demo_admin#cleanup',
         ],
         array_keys($writeRoutes),
-        'Genau die dreizehn bekannten Schreibendpunkte duerfen existieren (DP-10 Lifecycle: api#clearBaseline ergaenzt; BPM-DPO-FIRSTSTART 2026-12-28: dpo_setup#save ergaenzt; BPM-CELL-EDIT 2026-12-28: cell_note#save und cell_note#delete ergaenzt; BPM-RIGHT-CHANGE 2026-12-29: right_change#apply ergaenzt).'
+        'Genau die sechzehn bekannten Schreibendpunkte duerfen existieren (DP-10 Lifecycle: api#clearBaseline ergaenzt; BPM-DPO-FIRSTSTART 2026-12-28: dpo_setup#save ergaenzt; BPM-CELL-EDIT 2026-12-28: cell_note#save und cell_note#delete ergaenzt; BPM-RIGHT-CHANGE 2026-12-29: right_change#apply ergaenzt; BPM-ROW-APPROVAL 2026-12-29: api#setRowApproval ergaenzt; BPM-BR-NOTE 2026-12-29: br_note#save und br_note#delete ergaenzt).'
     );
     // Die Demo-Pack-Schreibendpunkte (DC-01) bleiben bewusst ausserhalb des Vertrags.
     $contractRoutes = implode("\n", AdminWriteContract::WRITE_ROUTES);

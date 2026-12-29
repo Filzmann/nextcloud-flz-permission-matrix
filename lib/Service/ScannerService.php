@@ -28,7 +28,8 @@ class ScannerService {
         private BaselineService $baseline,
         private DiffService $diffs,
         private SnapshotMapper $snapshots,
-        private LoggerInterface $logger
+        private LoggerInterface $logger,
+        private ?RowApprovalService $approvals = null,
     ) {
     }
 
@@ -67,6 +68,8 @@ class ScannerService {
         );
 
         [$matrix, $diffs] = $this->diffs->applyBaseline($snapshot, $baseline, $this->config->strictMode());
+        // BR-Freigaben einzelner Zeilen überschreiben den abgeleiteten Status
+        $matrix = $this->approvals?->applyApprovals($matrix) ?? $matrix;
         $summary = $this->summary($snapshot, $matrix, $diffs, $baseline);
         $snapshot = $snapshot->withMatrixAndDiff($matrix, $diffs, $summary);
 

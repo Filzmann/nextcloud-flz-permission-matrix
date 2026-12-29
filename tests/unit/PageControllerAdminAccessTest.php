@@ -39,10 +39,11 @@ namespace OCP\AppFramework\Http\Attribute {
 namespace OCA\FlzPermissionMatrix\AppInfo { final class Application { public const APP_ID = 'flz_permission_matrix'; } }
 namespace OCA\FlzPermissionMatrix\Service {
     class AccessService {
-        public function __construct(public bool $view = false, public bool $manage = false, public bool $scan = false) {}
+        public function __construct(public bool $view = false, public bool $manage = false, public bool $scan = false, public bool $approve = false) {}
         public function canViewCurrentUser(): bool { return $this->view; }
         public function canManageCurrentUser(): bool { return $this->manage; }
         public function canScanCurrentUser(): bool { return $this->scan; }
+        public function canApproveCurrentUser(): bool { return $this->approve; }
     }
     class AuditLogService {
         public array $actions = [];

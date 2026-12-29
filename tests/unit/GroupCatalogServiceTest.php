@@ -6,17 +6,22 @@ use OCA\FlzPermissionMatrix\Service\GroupCatalogService;
 
 $groups = [
     'Betriebsrat',
+    'Datenschutzbeauftragte',
     'ASN-A',
     'ASN-B',
     'ASN-A-Urlaub',
     'custom-eb',
+    'custom-pfk',
     'custom-area-north',
     'ASN-Team-mit-Bindestrich',
     'flz-ASN-ThoJa',
 ];
 $organization = [
     'status' => 'VALID',
-    'roles' => ['eb' => ['groupId' => 'custom-eb', 'label' => 'Einsatzbegleitung']],
+    'roles' => [
+        'eb' => ['groupId' => 'custom-eb', 'label' => 'Einsatzbegleitung'],
+        'pfk' => ['groupId' => 'custom-pfk', 'label' => 'Pflegefachkraft'],
+    ],
     'areas' => ['north' => ['groupId' => 'custom-area-north', 'label' => 'Büro Nord']],
     'definition' => ['teamGroupPrefix' => 'ASN-', 'teamLabelPrefix' => 'Assistenzteam'],
 ];
@@ -33,13 +38,20 @@ assertSameValue(
     'Assistenzteam-Gruppen müssen verlustfrei zur Familie zusammengefasst werden; das Präfix kommt kanonisch aus dem Organisationsvertrag (teamGroupPrefix), nicht aus einem hartkodierten Muster.'
 );
 assertSameValue(1, $byKey['family:flzplaner_vacation_visibility']['count'], 'Urlaubssichtbarkeits-Gruppen brauchen eine eigene Familie.');
-assertSameValue('Assistenten', $byKey['family:flzplaner_assistance_teams']['label'], 'Die Assistenzteam-Familie heißt kurz „Assistenten“.');
+assertSameValue('Assistent*innen', $byKey['family:flzplaner_assistance_teams']['label'], 'Die Assistenzteam-Familie heißt kurz „Assistent*innen“ (2026-12-29, Simon).');
+assertSameValue('Filzmann Assistenzplanung · Assistenznehmer-Teams', $byKey['family:flzplaner_assistance_teams']['full_label'], 'Die volle Familienbezeichnung bleibt als full_label für Dialoge erhalten.');
 assertSameValue('Team A · Assistenz', $byKey['family:flzplaner_assistance_teams']['members'][0]['label'], 'Familienmitglieder müssen über das kanonische Präfix dekodiert werden.');
 assertSameValue('A', $byKey['family:flzplaner_assistance_teams']['members'][0]['team'], 'Teamcode muss aus dem Grupp Präfix dekodiert werden.');
-assertSameValue('Rolle · Einsatzbegleitung', $byKey['custom-eb']['label'], 'Role labels must follow the canonical organization snapshot.');
+assertSameValue('EB', $byKey['custom-eb']['label'], 'Rollen-Spalten zeigen die Kurzform (2026-12-29, Simon).');
+assertSameValue('Einsatzbegleitung', $byKey['custom-eb']['full_label'], 'Die vollständige Rollenbezeichnung bleibt als full_label erhalten.');
+assertSameValue('PFK', $byKey['custom-pfk']['label'], 'Pflegefachkraft wird als PFK abgekürzt.');
+assertSameValue('Pflegefachkraft', $byKey['custom-pfk']['full_label'], 'full_label der Rolle bleibt lesbar.');
+assertSameValue('DSB', $byKey['Datenschutzbeauftragte']['label'], 'Identitätsgruppen wie Datenschutzbeauftragte bekommen eine Kurzform.');
+assertSameValue('Datenschutzbeauftragte', $byKey['Datenschutzbeauftragte']['full_label'], 'full_label der Identitätsgruppe bleibt lesbar.');
 assertSameValue('role', $byKey['custom-eb']['semantic_type'], 'Canonical role meaning must be explicit.');
 assertSameValue('eb', $byKey['custom-eb']['semantic_key'], 'Technical group IDs must not replace semantic role keys.');
 assertSameValue('Bereich · Büro Nord', $byKey['custom-area-north']['label'], 'Area labels must follow the canonical organization snapshot.');
+assertSameValue('Bereich · Büro Nord', $byKey['custom-area-north']['full_label'], 'Areas ohne Kurzform liefern full_label = label.');
 assertSameValue('KNOWN', $byKey['custom-area-north']['meaning_status'], 'Provider-backed group meaning must be marked as known.');
 assertSameValue('flz_organization', $byKey['custom-eb']['source_app'], 'Known semantic groups must name the standalone organization provider.');
 assertSameValue(

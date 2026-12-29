@@ -15,14 +15,45 @@ class GroupCatalogService {
     private const FAMILIES = [
         'flzplaner_vacation_visibility' => [
             'label' => 'Filzmann Assistenzplanung · Urlaubssichtbarkeit',
+            'full_label' => 'Filzmann Assistenzplanung · Urlaubssichtbarkeit',
             'source_app' => 'flzplaner',
             'suffix' => '-Urlaub',
         ],
         'flzplaner_assistance_teams' => [
-            'label' => 'Assistenten',
+            'label' => 'Assistent*innen',
+            'full_label' => 'Filzmann Assistenzplanung · Assistenznehmer-Teams',
             'source_app' => 'flzplaner',
             'suffix' => '',
         ],
+    ];
+
+    /**
+     * Kurzformen fachlicher Rollen für die schmalen Matrix-Spaltenköpfe (2026-12-29, Simon),
+     * schlüssel rm semantischen Rollenschlüssel aus dem flz_organization-Snapshot.
+     * Die Langform bleibt als full_label erhalten.
+     */
+    private const SHORT_ROLE_LABELS = [
+        'bl' => 'BL',
+        'deputy_bl' => 'stv. BL',
+        'office' => 'BM',
+        'care_office' => 'BO',
+        'eb' => 'EB',
+        'pdl' => 'PDL',
+        'deputy_pdl' => 'stv. PDL',
+        'pfk' => 'PFK',
+        'gf_as' => 'GF-AS',
+        'gf_digi' => 'GF-Digi',
+        'assistant_gf_digi' => 'GF-Assistenz Digi',
+        'staff_hr' => 'Stab-HR',
+        'staff_qmb' => 'Stab-QMB',
+    ];
+
+    /**
+     * Kurzformen für Identitätsgruppen, die nicht als fachliche Rolle im
+     * Organisationssnapshot stehen (z. B. Datenschutzbeauftragte = DSB).
+     */
+    private const SHORT_GROUP_LABELS = [
+        'Datenschutzbeauftragte' => 'DSB',
     ];
 
     public function catalog(array $groups, array $organizationSnapshot = []): array {
@@ -57,9 +88,17 @@ class GroupCatalogService {
         foreach ($groups as $group) {
             if (isset($semanticGroups[$group])) {
                 $semantic = $semanticGroups[$group];
+                // Rollen tragen kein „Rolle · “-Präfix mehr (2026-12-29, Simon);
+                // Bereiche behalten „Bereich · “ zur Unterscheidung.
+                $fullLabel = $semantic['prefix'] === ''
+                    ? $semantic['label']
+                    : $semantic['prefix'] . ' · ' . $semantic['label'];
+                $label = $semantic['type'] === 'role' && isset(self::SHORT_ROLE_LABELS[$semantic['key']])
+                    ? self::SHORT_ROLE_LABELS[$semantic['key']]
+                    : $fullLabel;
                 $individual[] = $this->entry(
                     $group,
-                    $semantic['prefix'] . ' · ' . $semantic['label'],
+                    $label,
                     'group',
                     'flz_organization',
                     null,
@@ -69,24 +108,30 @@ class GroupCatalogService {
                     $semantic['key'],
                     [[
                         'group' => $group,
-                        'label' => $semantic['prefix'] . ' · ' . $semantic['label'],
+                        'label' => $label,
                         'team' => null,
                         'role' => $semantic['type'] === 'role' ? $semantic['key'] : null,
-                    ]]
+                    ]],
+                    $fullLabel
                 );
                 continue;
             }
 
             $familyKey = $this->familyKey($group, $teamPrefix);
             if ($familyKey === null) {
+                $label = self::SHORT_GROUP_LABELS[$group] ?? $group;
                 $individual[] = $this->entry(
                     $group,
-                    $group,
+                    $label,
                     'group',
                     null,
                     null,
                     [$group],
-                    'UNKNOWN'
+                    'UNKNOWN',
+                    null,
+                    null,
+                    null,
+                    $group
                 );
                 continue;
             }
@@ -111,7 +156,8 @@ class GroupCatalogService {
                 'KNOWN',
                 'family',
                 $key,
-                array_map(fn(string $group): array => $this->member($group, $teamPrefix), $members)
+                array_map(fn(string $group): array => $this->member($group, $teamPrefix), $members),
+                (string)($definition['full_label'] ?? $definition['label'])
             );
         }
 
@@ -123,7 +169,7 @@ class GroupCatalogService {
     private function semanticGroups(array $snapshot): array {
         $semantic = [];
         foreach ([
-            'roles' => ['type' => 'role', 'prefix' => 'Rolle'],
+            'roles' => ['type' => 'role', 'prefix' => ''],
             'areas' => ['type' => 'area', 'prefix' => 'Bereich'],
         ] as $collection => $definition) {
             foreach (is_array($snapshot[$collection] ?? null) ? $snapshot[$collection] : [] as $key => $mapping) {
@@ -171,11 +217,13 @@ class GroupCatalogService {
         string $meaningStatus,
         ?string $semanticType = null,
         ?string $semanticKey = null,
-        ?array $members = null
+        ?array $members = null,
+        ?string $fullLabel = null
     ): array {
         return [
             'key' => $key,
             'label' => $label,
+            'full_label' => $fullLabel ?? $label,
             'type' => $type,
             'source_app' => $sourceApp,
             'family' => $family,

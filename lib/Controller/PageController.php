@@ -60,6 +60,7 @@ class PageController extends Controller {
         return new TemplateResponse(Application::APP_ID, 'index', [
             'can_scan' => $hasMatrixAccess && $this->access->canScanCurrentUser(),
             'can_manage' => $canManage,
+            'can_approve' => $hasMatrixAccess && $this->access->canApproveCurrentUser(),
             'config' => $canManage ? $this->config->toArray() : [],
             'hasMatrixAccess' => $hasMatrixAccess,
             'canManageAdminAccess' => $canManageAdminAccess,

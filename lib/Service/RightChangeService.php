@@ -27,6 +27,7 @@ final class RightChangeService {
         private SnapshotMapper $snapshots,
         private RightWriterRegistry $writers,
         private RightChangeMapper $changes,
+        private ?RowApprovalService $approvals = null,
     ) {
     }
 
@@ -65,6 +66,8 @@ final class RightChangeService {
             'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
         ];
         $this->changes->insert($change);
+        // DPO-Änderung setzt die BR-Freigabe der betroffenen Zeile zurück
+        $this->approvals?->reset($key);
 
         return $change;
     }
