@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\FlzPermissionMatrix\Service;
 
+use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\Organization\V1\TeamGroupCodec;
+
 /**
  * Erzeugt eine historische, verlustfreie Präsentationssicht auf rohe Nextcloud-Gruppen.
  *
@@ -178,13 +180,8 @@ class GroupCatalogService {
     }
 
     private function familyKey(string $group, string $teamPrefix): ?string {
-        if ($teamPrefix === '') {
-            return null;
-        }
-        $prefix = preg_quote($teamPrefix, '/');
         foreach (self::FAMILIES as $key => $definition) {
-            $suffix = preg_quote((string)$definition['suffix'], '/');
-            if (preg_match('/^' . $prefix . '([\p{L}\p{N}]{1,16})' . $suffix . '$/u', $group) === 1) {
+            if (TeamGroupCodec::teamCodeFromGroupId($group, $teamPrefix, 16, (string)$definition['suffix']) !== null) {
                 return $key;
             }
         }
@@ -226,9 +223,12 @@ class GroupCatalogService {
         $role = null;
         $roleLabel = null;
 
-        if ($teamPrefix !== '' && preg_match('/^' . preg_quote($teamPrefix, '/') . '([\p{L}\p{N}]{1,16})(-Urlaub)?$/u', $group, $matches) === 1) {
-            $team = $matches[1];
-            $role = ($matches[2] ?? '') === '-Urlaub' ? 'vacation' : 'assistant';
+        $team = TeamGroupCodec::teamCodeFromGroupId($group, $teamPrefix, 16, '-Urlaub');
+        if ($team === null) {
+            $team = TeamGroupCodec::teamCodeFromGroupId($group, $teamPrefix, 16);
+        }
+        if ($team !== null) {
+            $role = TeamGroupCodec::teamCodeFromGroupId($group, $teamPrefix, 16, '-Urlaub') !== null ? 'vacation' : 'assistant';
             $roleLabel = $role === 'vacation' ? 'Urlaub' : 'Assistenz';
         }
 
