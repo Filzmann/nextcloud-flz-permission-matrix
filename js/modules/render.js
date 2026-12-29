@@ -546,7 +546,7 @@
                 <table id="pm-matrix-table" class="pm-table flz-table">
                     <thead><tr>
                         <th scope="col">Berechtigung</th><th scope="col">${translate('flz_permission_matrix', 'BR-Freigabe')}</th>
-                        ${groups.map((group) => `<th scope="col" class="pm-group-col"><button type="button" class="pm-group-head" data-group-focus="${esc(group.key)}" aria-pressed="${groupFilter === group.key ? 'true' : 'false'}">${esc(group.label)}${group.type === 'family' ? `<small>${groupCountLabel(group.count)}</small>` : ''}</button></th>`).join('')}
+                        ${groups.map((group) => `<th scope="col" class="pm-group-col"><button type="button" class="pm-group-head" data-group-focus="${esc(group.key)}" aria-pressed="${groupFilter === group.key ? 'true' : 'false'}"${groupTitleAttr(group)}>${esc(group.label)}${group.type === 'family' ? `<small>${groupCountLabel(group.count)}</small>` : ''}</button></th>`).join('')}
                     </tr></thead>
                     ${sections.map((section) => {
                         const coverage = adapterCoverage(snapshot, section.appId);
@@ -708,7 +708,7 @@
                     });
                     return `
                         <article class="pm-list-item flz-box">
-                            <h2>${esc(entry.label)}</h2>
+                            <h2${groupTitleAttr(entry)}>${esc(entry.label)}</h2>
                             <dl>
                                 <dt>${translate('flz_permission_matrix', 'Typ')}</dt><dd>${entry.type === 'family' ? translate('flz_permission_matrix', 'Gruppenfamilie') : translate('flz_permission_matrix', 'Einzelgruppe')}</dd>
                                 <dt>${translate('flz_permission_matrix', 'Bedeutung')}</dt><dd>${badge(entry.meaning_status || 'UNKNOWN')}</dd>
@@ -839,6 +839,16 @@
         return wanted;
     }
 
+    /**
+     * Tooltip-Attribut für abgekürzte Gruppennamen: Sobald full_label von der
+     * Kurzform abweicht, wird die Langform als title ausgegeben (2026-12-29, Simon).
+     */
+    function groupTitleAttr(entry) {
+        const full = String(entry?.full_label ?? '');
+        const label = String(entry?.label ?? '');
+        return full !== '' && full !== label ? ` title="${esc(full)}"` : '';
+    }
+
     function groupColumns(snapshot, mode = 'summary') {
         if (mode === 'summary' && Array.isArray(snapshot.group_catalog) && snapshot.group_catalog.length > 0) {
             const columns = [];
@@ -858,6 +868,7 @@
                     columns.push({
                         key: String(entry.key),
                         label: String(entry.label || entry.key),
+                        full_label: String(entry.full_label || entry.label || entry.key),
                         type: 'family',
                         groups: Array.isArray(entry.groups) ? entry.groups.map(String) : [],
                         count: Number(entry.count || (entry.groups || []).length || 1)
@@ -867,6 +878,7 @@
                 columns.push({
                     key: String(entry.key),
                     label: String(entry.label || entry.key),
+                    full_label: String(entry.full_label || entry.label || entry.key),
                     type: entry.type === 'family' ? 'family' : 'group',
                     groups: Array.isArray(entry.groups) ? entry.groups.map(String) : [],
                     count: Number(entry.count || (entry.groups || []).length || 1)

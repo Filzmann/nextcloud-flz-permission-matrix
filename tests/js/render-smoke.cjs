@@ -200,6 +200,9 @@ assert(matrix.includes('data-group-focus="family:flzplaner_mixed"'), 'Gemischte 
 assert(!matrix.includes('data-group-focus="flz-MIX-A"'), 'Einzelgruppen der gemischten Familie sind im Summary nicht als Spalten sichtbar.');
 assert(!matrix.includes('data-group-focus="flz-MIX-B"'));
 assert(matrix.includes('data-group-focus="family:flzplaner_assistance_teams"'), 'Team-Familien werden als eigene Spalte aggregiert.');
+// Abgekuerzte Gruppenköpfe tragen die Langform als Tooltip (title), nicht-abgekuerzte nicht
+assert(matrix.includes('title="Filzmann Assistenzplanung · Assistenznehmer-Teams"'), 'Familien-Spaltenkopf traegt full_label als title-Tooltip.');
+assert(!/data-group-focus="Betriebsrat"[^>]*title=/.test(matrix), 'Nicht abgekuerzte Gruppenköpfe bekommen keinen title.');
 assert(matrix.includes('data-group-focus="family:flzplaner_eb_roles"'), 'EB-Rollen-Familien werden als eigene Spalte aggregiert.');
 assert(!matrix.includes('data-group-focus="flz-ASN-Ada"'), 'Einzelgruppen der Team-Familie sind im Summary nicht als Spalten sichtbar.');
 assert(!matrix.includes('data-group-focus="flz-ASN-Berta"'));
@@ -277,7 +280,8 @@ assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge
 assert(apps.includes('<dt>Quelle</dt><dd>App-Store</dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>Lokal installiert</dd>'));
 // Gruppenansicht zeigt Familien als aggregierte Eintraege mit aufklappbaren Rohgruppen
-assert(groups.includes('<h2>Assistent*innen</h2>'));
+assert(groups.includes('<h2 title="Filzmann Assistenzplanung · Assistenznehmer-Teams">Assistent*innen</h2>'), 'Gruppenansicht: abgekuerzter Name mit Langform als title.');
+assert(groups.includes('<h2>Betriebsrat</h2>'), 'Gruppenansicht: nicht abgekuerzte Namen ohne title.');
 assert(groups.includes('<h2>Team Gemischt · Kombination</h2>'));
 assert(groups.includes('Rohgruppen anzeigen'));
 assert(groups.includes('<li>flz-ASN-Ada</li>'));

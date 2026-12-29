@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.3 (unreleased)
+
+- Kürzel kommen aus flz_organization (2026-12-29, Simon): `GroupCatalogService` liest `shortLabel` aus dem Organisationssnapshot (Rollen + Identitätsgruppen via `identity_groups`) statt aus einer hartkodierten Map; die Map entfällt. `label` = Kürzel, `full_label` = Langform (unverändert). End-to-end per `occ permission-matrix:scan` verifiziert (Snapshot pm-20261229090418-2f3c73fd: BL, PDL, PFK, EB, DSB, BO, BO-Pflege, GF-AS …). Tests: GroupCatalogServiceTest (shortLabel aus Snapshot, DSB via identity_groups); `php tests/run.php`, `node tests/run-js.mjs` grün.
+
+- Versions-Bump 0.7.2 → 0.7.3: Tooltip-Änderung nach dem 0.7.2-Deploy — ohne Bump käme das JS weiter aus dem Browser-Cache.
+
+- Tooltip mit Langform für abgekürzte Gruppen (2026-12-29, Simon): Abgekürzte Gruppenköpfe (BL, PFK, DSB, Assistent*innen …) tragen die vollständige Bezeichnung als `title`-Tooltip — in der Matrix-Kopfzeile und in der Gruppenansicht; nicht abgekürzte Namen bekommen keinen Tooltip. `groupColumns()` reicht `full_label` jetzt an die normalisierten Spalten durch (vorher fiel es dort ab, deshalb erschien kein title). Test: render-smoke (title vorhanden bei Abkürzung, fehlt ohne); `node tests/run-js.mjs`, `php tests/run.php` grün.
+
 ## 0.7.2 (unreleased)
 
 - Versions-Bump 0.7.1 → 0.7.2: Kurzlabels in den Spaltenköpfen kamen nach dem 0.7.1-Deploy hinzu — ohne Bump würden die JS-Assets weiter unter der alten Versions-URL gecacht.

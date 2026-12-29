@@ -27,34 +27,9 @@ class GroupCatalogService {
         ],
     ];
 
-    /**
-     * Kurzformen fachlicher Rollen für die schmalen Matrix-Spaltenköpfe (2026-12-29, Simon),
-     * schlüssel rm semantischen Rollenschlüssel aus dem flz_organization-Snapshot.
-     * Die Langform bleibt als full_label erhalten.
-     */
-    private const SHORT_ROLE_LABELS = [
-        'bl' => 'BL',
-        'deputy_bl' => 'stv. BL',
-        'office' => 'BM',
-        'care_office' => 'BO',
-        'eb' => 'EB',
-        'pdl' => 'PDL',
-        'deputy_pdl' => 'stv. PDL',
-        'pfk' => 'PFK',
-        'gf_as' => 'GF-AS',
-        'gf_digi' => 'GF-Digi',
-        'assistant_gf_digi' => 'GF-Assistenz Digi',
-        'staff_hr' => 'Stab-HR',
-        'staff_qmb' => 'Stab-QMB',
-    ];
-
-    /**
-     * Kurzformen für Identitätsgruppen, die nicht als fachliche Rolle im
-     * Organisationssnapshot stehen (z. B. Datenschutzbeauftragte = DSB).
-     */
-    private const SHORT_GROUP_LABELS = [
-        'Datenschutzbeauftragte' => 'DSB',
-    ];
+    // Kurzformen kommen ausschließlich aus dem flz_organization-Snapshot
+    // (shortLabel pro Rolle/Bereich/Identitätsgruppe, 2026-12-29, Simon) —
+    // hier wird nichts mehr hartkodiert.
 
     public function catalog(array $groups, array $organizationSnapshot = []): array {
         $groups = array_values(array_unique(array_map('strval', $groups)));
@@ -83,6 +58,12 @@ class GroupCatalogService {
         }
 
         $semanticGroups = $this->semanticGroups($organizationSnapshot);
+        $identityShortLabels = [];
+        foreach (is_array($organizationSnapshot['identity_groups'] ?? null) ? $organizationSnapshot['identity_groups'] : [] as $identity) {
+            if (is_array($identity) && ($identity['groupId'] ?? '') !== '') {
+                $identityShortLabels[(string)$identity['groupId']] = (string)($identity['shortLabel'] ?? $identity['label'] ?? $identity['groupId']);
+            }
+        }
         $families = [];
         $individual = [];
         foreach ($groups as $group) {
@@ -93,8 +74,9 @@ class GroupCatalogService {
                 $fullLabel = $semantic['prefix'] === ''
                     ? $semantic['label']
                     : $semantic['prefix'] . ' · ' . $semantic['label'];
-                $label = $semantic['type'] === 'role' && isset(self::SHORT_ROLE_LABELS[$semantic['key']])
-                    ? self::SHORT_ROLE_LABELS[$semantic['key']]
+                // Kurzform kommt aus dem flz_organization-Snapshot (shortLabel)
+                $label = $semantic['type'] === 'role' && $semantic['short_label'] !== $semantic['label']
+                    ? $semantic['short_label']
                     : $fullLabel;
                 $individual[] = $this->entry(
                     $group,
@@ -119,7 +101,9 @@ class GroupCatalogService {
 
             $familyKey = $this->familyKey($group, $teamPrefix);
             if ($familyKey === null) {
-                $label = self::SHORT_GROUP_LABELS[$group] ?? $group;
+                // Identitätsgruppen (z. B. Datenschutzbeauftragte) bekommen ihr
+                // Kürzel aus identity_groups des Organisationssnapshots.
+                $label = $identityShortLabels[$group] ?? $group;
                 $individual[] = $this->entry(
                     $group,
                     $label,
@@ -185,6 +169,7 @@ class GroupCatalogService {
                     'prefix' => $definition['prefix'],
                     'key' => (string)$key,
                     'label' => (string)($mapping['label'] ?? $key),
+                    'short_label' => (string)($mapping['shortLabel'] ?? $mapping['label'] ?? $key),
                 ];
             }
         }

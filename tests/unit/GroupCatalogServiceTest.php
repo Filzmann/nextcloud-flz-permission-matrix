@@ -19,10 +19,13 @@ $groups = [
 $organization = [
     'status' => 'VALID',
     'roles' => [
-        'eb' => ['groupId' => 'custom-eb', 'label' => 'Einsatzbegleitung'],
-        'pfk' => ['groupId' => 'custom-pfk', 'label' => 'Pflegefachkraft'],
+        'eb' => ['groupId' => 'custom-eb', 'label' => 'Einsatzbegleitung', 'shortLabel' => 'EB'],
+        'pfk' => ['groupId' => 'custom-pfk', 'label' => 'Pflegefachkraft', 'shortLabel' => 'PFK'],
     ],
-    'areas' => ['north' => ['groupId' => 'custom-area-north', 'label' => 'Büro Nord']],
+    'areas' => ['north' => ['groupId' => 'custom-area-north', 'label' => 'Büro Nord', 'shortLabel' => 'NO']],
+    'identity_groups' => [
+        'privacy_officer' => ['groupId' => 'Datenschutzbeauftragte', 'label' => 'Datenschutzbeauftragte', 'shortLabel' => 'DSB'],
+    ],
     'definition' => ['teamGroupPrefix' => 'ASN-', 'teamLabelPrefix' => 'Assistenzteam'],
 ];
 $catalog = (new GroupCatalogService())->catalog($groups, $organization);
@@ -42,7 +45,7 @@ assertSameValue('Assistent*innen', $byKey['family:flzplaner_assistance_teams']['
 assertSameValue('Filzmann Assistenzplanung · Assistenznehmer-Teams', $byKey['family:flzplaner_assistance_teams']['full_label'], 'Die volle Familienbezeichnung bleibt als full_label für Dialoge erhalten.');
 assertSameValue('Team A · Assistenz', $byKey['family:flzplaner_assistance_teams']['members'][0]['label'], 'Familienmitglieder müssen über das kanonische Präfix dekodiert werden.');
 assertSameValue('A', $byKey['family:flzplaner_assistance_teams']['members'][0]['team'], 'Teamcode muss aus dem Grupp Präfix dekodiert werden.');
-assertSameValue('EB', $byKey['custom-eb']['label'], 'Rollen-Spalten zeigen die Kurzform (2026-12-29, Simon).');
+assertSameValue('EB', $byKey['custom-eb']['label'], 'Rollen-Spalten zeigen die Kurzform aus dem Organisationssnapshot (shortLabel, 2026-12-29, Simon).');
 assertSameValue('Einsatzbegleitung', $byKey['custom-eb']['full_label'], 'Die vollständige Rollenbezeichnung bleibt als full_label erhalten.');
 assertSameValue('PFK', $byKey['custom-pfk']['label'], 'Pflegefachkraft wird als PFK abgekürzt.');
 assertSameValue('Pflegefachkraft', $byKey['custom-pfk']['full_label'], 'full_label der Rolle bleibt lesbar.');
