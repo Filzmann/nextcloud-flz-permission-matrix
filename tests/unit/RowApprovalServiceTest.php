@@ -26,6 +26,13 @@ namespace OCP {
     interface IUserSession {
         public function getUser(): ?IUser;
     }
+
+    interface IDBConnection {
+        public function beginTransaction(): void;
+        public function commit(): void;
+        public function rollBack(): void;
+    }
+
 }
 
 namespace OCA\FlzPermissionMatrix\AppInfo {
@@ -191,9 +198,15 @@ namespace {
     $approvals->setApproval($row2->key(), true, 'br-user');
     ok(in_array($row2->key(), $approvals->approvedRowKeys(), true), 'Vor der DPO-Änderung ist die Zeile freigegeben.');
 
+    final class RaDb implements \OCP\IDBConnection {
+        public function beginTransaction(): void {}
+        public function commit(): void {}
+        public function rollBack(): void {}
+    }
+
     $changes = new RaChangeMapper();
     $registry = new RightWriterRegistry([new AppGroupWriter($config2, new RaGroups(['br-user' => ['BR'], 'dpo' => ['Datenschutzbeauftragte', 'IT']]))]);
-    $rightChanges = new RightChangeService(new RaSnapshotMapper($snap2), $registry, $changes, $approvals);
+    $rightChanges = new RightChangeService(new RaSnapshotMapper($snap2), $registry, $changes, new RaDb(), $approvals);
     $rightChanges->apply($row2->key(), 'IT', RightChangeService::ACTION_GRANT, 'dpo');
     ok(!in_array($row2->key(), $approvals->approvedRowKeys(), true), 'Nach DPO-Rechteänderung (grant) ist die Freigabe der Zeile zurückgesetzt.');
 

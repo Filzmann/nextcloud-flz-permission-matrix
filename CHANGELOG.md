@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.4 (unreleased)
+
+- Berechtigungen sind einzeln getrennt: Im Gruppen-Berechtigungsmodell V1 hat jede Zeile genau eine Operation (Vertrag fail-closed gegen kombinierte Operationen). Der Adapter projiziert pro Operation eine eigene Matrixzeile (z. B. „Eigene Sprechstunde lesen“ / „… schreiben“ / „… ausführen“) statt einer kombinierten Zeile „lesen/schreiben/ausführen“. DDEV-Verifikation (Snapshot pm-20261229215912-7bb2ed73): brsprechstundenbuch liefert die getrennten Zeilen, je mit X auf der Gremiengruppe. Tests: PermissionProviderAdapterTest angepasst, alle Suiten grün.
+
+- UND-Zellen projizieren als einfaches X: Steht neben einer Gruppe eine weitere Bedingung (z. B. objektbezogene Einladung, app-lokale Admin-Freigabe), formuliert der Detailtext der Zeile das bereits — kein UND/& mehr in der Zelle, keine doppelte Bedingung in der ersten Spalte. Verifiziert per DDEV-Rescan: 0 UND-Zellen im Snapshot, z. B. brsprechstundenbuch »Eingeladene Bearbeiter«/Betriebsrat = X.
+
+- Anzeige in der ersten Spalte (Detail) verschlankt: Die Bedingung wird nicht mehr als Bedingungs-Zeile wiederholt, da die Zeilenbeschreibung sie bereits enthaelt; nur die Quellzeile (Wirkung, Quelle, Sicherheit) bleibt. UND-Zellen rendern wieder als volles Wort UND statt des schmalen & (Legende angepasst).
+
+- Recht entziehen bei Apps mit expliziter Gruppenliste (z. B. activity) reagierte nicht: `before_value`/`after_value` in `flz_pm_right_changes` waren varchar(255), der JSON-Gruppenliste (~800 Zeichen) war zu lang — der Audit-Insert schlug fehl (HTTP 500), nachdem der Writer die AppConfig bereits geändert hatte. Fix: Migration `Version000005Date202612290002` verbreitert beide Spalten auf TEXT; `RightChangeService::apply()` kapselt Writer + Audit-Insert zusätzlich in einer DB-Transaktion (Rollback bei Fehler, Recht und Audit bleiben atomar). Nach erfolgreichem grant/revoke wird automatisch ein Scan ausgelöst und der Zustand neu geladen: "Entziehen" schränkt die App auf die restlichen Gruppen ein — die Zelle zeigt danach sofort "-" statt des alten "X". Anzeige der Änderung als Kurzform „entzogen am 29.12.26 durch user“ / „gewährt am …“ (Overlay pro Zelle und Tab „Änderungen“) — die vollständigen Vorher/Nachher-Werte bleiben serverseitig im Audit-Log (jetzt TEXT). Tests: RightChangeServiceTest (Transaktion commit/rollBack, Fehler propagiert), `php tests/run.php` grün; DDEV-Verifikation per occ-Skript (Revoke IT bei activity: AppConfig und Audit-Eintrag konsistent).
+
 ## 0.7.3 (unreleased)
 
 - Kürzel kommen aus flz_organization (2026-12-29, Simon): `GroupCatalogService` liest `shortLabel` aus dem Organisationssnapshot (Rollen + Identitätsgruppen via `identity_groups`) statt aus einer hartkodierten Map; die Map entfällt. `label` = Kürzel, `full_label` = Langform (unverändert). End-to-end per `occ permission-matrix:scan` verifiziert (Snapshot pm-20261229090418-2f3c73fd: BL, PDL, PFK, EB, DSB, BO, BO-Pflege, GF-AS …). Tests: GroupCatalogServiceTest (shortLabel aus Snapshot, DSB via identity_groups); `php tests/run.php`, `node tests/run-js.mjs` grün.

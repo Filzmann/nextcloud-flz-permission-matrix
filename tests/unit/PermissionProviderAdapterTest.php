@@ -65,7 +65,7 @@ $result = (new PermissionProviderAdapter(new PermissionProviderInventory(), $sou
 $rows = $result->rows();
 
 assertSameValue(5, count($rows), 'Every provider rule plus a visible provider failure row must be returned.');
-assertSameValue(['AND', 'AND', '-'], array_values($rows[0]->cells()), 'AND policies must not be presented as independent group grants.');
+assertSameValue(['X', 'X', '-'], array_values($rows[0]->cells()), 'UND aus zwei Gruppen projiziert als einfaches X — der Detailtext formuliert die Bedingung bereits, kein UND in der Zelle.');
 assertSameValue(['-', '-', '-'], array_values($rows[1]->cells()), 'Self-Bedingungen sind keine Gruppenrechte und bleiben leer (-), nie ein Kreuz.');
 assertSameValue('self', $rows[1]->accessRules()[0]->toArray()['condition']['operator'], 'Self semantics must remain machine-readable.');
 assertSameValue(['-', '-', '-'], array_values($rows[2]->cells()), 'Authenticated-Bedingungen sind keine Gruppenrechte und bleiben leer (-).');
@@ -160,13 +160,17 @@ $modelSource = new class($modelProvider) implements PermissionProviderSourceInte
     public function hasProvider(string $appId): bool { return $appId === 'brsprechstundenbuch'; }
 };
 $modelRows = (new PermissionProviderAdapter(new PermissionProviderModelInventory(), $modelSource))->collect()->rows();
-assertSameValue(3, count($modelRows), 'Jede Modell-Zeile (own/group/foreign) wird eine Matrixzeile.');
-assertSameValue('lesen/schreiben/löschen', $modelRows[0]->permissionType(), 'Operationen stehen als Berechtigungsart in der Zeile.');
+assertSameValue(6, count($modelRows), 'Jede Operation einer Modell-Zeile wird eine eigene Matrixzeile (3+2+1).');
+assertSameValue('Sprechstundeneintrag lesen', $modelRows[0]->permissionType(), 'Die Berechtigungsart trägt Objekt + Operation, z. B. „Sprechstundeneintrag lesen“.');
+assertSameValue('Sprechstundeneintrag löschen', $modelRows[2]->permissionType(), 'Auch die dritte Operation der own-Zeile ist eine eigene Zeile.');
+assertSameValue('Sprechstundeneintrag schreiben', $modelRows[4]->permissionType(), 'Operationen bleiben einzeln ablesbar (read/write als eigene Zeilen).');
 assertSameValue('own', $modelRows[0]->accessRules()[0]->toArray()['scope'], 'Scope own bleibt maschinenlesbar.');
 assertSameValue(['-', '-'], array_values($modelRows[0]->cells()), 'own (self) ist kein Gruppenrecht und bleibt leer (-).');
-assertSameValue(['X', '-'], array_values($modelRows[1]->cells()), 'group-Zeile projiziert X auf die Gruppe.');
-assertSameValue('group', $modelRows[1]->accessRules()[0]->toArray()['scope'], 'Scope group in der Regel.');
-assertSameValue(['-', 'X'], array_values($modelRows[2]->cells()), 'foreign-Zeile projiziert X auf die fremde Gruppe.');
+assertSameValue(['-', '-'], array_values($modelRows[2]->cells()), 'Auch die delete-Operation der own-Zeile bleibt leer (-).');
+assertSameValue(['X', '-'], array_values($modelRows[3]->cells()), 'group-Zeile projiziert X auf die Gruppe.');
+assertSameValue('group', $modelRows[3]->accessRules()[0]->toArray()['scope'], 'Scope group in der Regel.');
+assertSameValue(['X', '-'], array_values($modelRows[4]->cells()), 'Zweite group-Operation projiziert ebenfalls X.');
+assertSameValue(['-', 'X'], array_values($modelRows[5]->cells()), 'foreign-Zeile projiziert X auf die fremde Gruppe.');
 
 // Fail-closed: unbekannter Scope/Operation oder falsche Vertragsversion landet als UNKNOWN-Zeile, nie als Fantasie-Recht
 $badModelProvider = new class implements PermissionProvider {

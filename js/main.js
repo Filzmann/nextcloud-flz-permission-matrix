@@ -590,13 +590,7 @@
             openOverlay(label, `<p class="pm-empty">${translate('flz_permission_matrix', 'Keine Änderungen vorhanden.')}</p>`);
             return;
         }
-        const items = changes.map((change) => {
-            const action = change.action === 'grant'
-                ? translate('flz_permission_matrix', 'gewährt')
-                : translate('flz_permission_matrix', 'entzogen');
-            const text = `${render.esc(change.created_at || '')} — ${render.esc(change.group_key || '')}: ${render.esc(change.before_value || '-')} → ${render.esc(change.after_value || '-')} (${action}, ${render.esc(change.actor || '-')})`;
-            return `<li>${text}</li>`;
-        }).join('');
+        const items = changes.map((change) => `<li>${render.esc(render.changeInfo(change))}</li>`).join('');
         openOverlay(label, `<ul class="pm-change-list">${items}</ul>`);
     }
 
@@ -678,7 +672,10 @@
                 await api.applyRightChange(rowKey, group, action);
                 closeRightChange();
                 notice(translate('flz_permission_matrix', 'Rechteänderung gespeichert.'), 'success');
-                await loadChanges();
+                // Snapshot neu scannen und Zustand neu laden: Entziehen schränkt die App
+                // auf die restlichen Gruppen ein — erst der frische Scan zeigt dafür "-".
+                await api.scan();
+                await loadState();
             } catch (error) {
                 notice(error.message || translate('flz_permission_matrix', 'Rechteänderung konnte nicht gespeichert werden.'), 'error');
             }

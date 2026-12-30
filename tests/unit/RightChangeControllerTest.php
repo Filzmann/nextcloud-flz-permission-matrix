@@ -24,6 +24,13 @@ namespace OCP {
         public function search(string $search, ?int $limit = null, ?int $offset = null): array;
         public function groupExists(string $gid): bool;
     }
+
+    interface IDBConnection {
+        public function beginTransaction(): void;
+        public function commit(): void;
+        public function rollBack(): void;
+    }
+
 }
 
 namespace OCP\AppFramework {
@@ -166,6 +173,12 @@ namespace {
         public function log($level, $message, array $context = []): void {}
     }
 
+    final class RccDb implements \OCP\IDBConnection {
+        public function beginTransaction(): void {}
+        public function commit(): void {}
+        public function rollBack(): void {}
+    }
+
     function rccController(array $params, bool $canView, bool $canManage, RccChangeMapper $changes, ?RccAudit &$audit = null): RightChangeController {
         $audit = new RccAudit();
         $appRow = new MatrixRow('App', 'myapp', 'Meine App', '', 'use', 'NEW', 'adapter', 'high', []);
@@ -177,6 +190,7 @@ namespace {
             new RccSnapshotMapper($snapshot),
             new RightWriterRegistry([new AppGroupWriter($appConfig, new RccGroupManager(['IT', 'BR']))]),
             $changes,
+            new RccDb(),
         );
 
         return new RightChangeController(

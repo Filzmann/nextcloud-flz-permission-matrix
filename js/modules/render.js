@@ -68,11 +68,10 @@
         return label !== undefined ? label : value;
     }
 
-    // Zell-Glyph: UND wird als schmales & gerendert, damit aufgeklappte
-    // Spalten nicht durch breite Zelltexte breiter werden. Tooltip/aria-label
-    // behalten den vollstaendigen Wortlaut.
+    // Zell-Glyph: UND bleibt als Wort stehen (kein schmales &), damit die
+    // Bedingung nicht kryptisch abgekuerzt wird. Tooltip/aria-label bleiben gleich.
     function cellGlyph(value) {
-        return String(value).split(displayLabel('AND')).join('&');
+        return displayLabel(value);
     }
 
     function badge(value) {
@@ -295,14 +294,11 @@
         }
 
         return `<ul class="pm-rule-list">${rules.map((rule) => {
-            // Bedingungstext ohne die durch Zellen gedeckten Anteile: Gruppen stehen
-            // als X/UND in ihren Spalten, nextcloud-admin in der admin-Spalte. Ist das
-            // Residuum leer, entfaellt die Bedingungszeile ganz (nur die Quellzeile bleibt).
-            const residual = rule.condition_text_residual !== undefined ? rule.condition_text_residual : rule.condition_text;
-            const conditionHtml = residual ? `<strong>Bedingung:</strong> ${esc(residual)}` : '';
+            // Die Bedingung wird nicht erneut in der ersten Spalte formuliert: die
+            // Zeilenbeschreibung (detail) enthaelt sie bereits, die Zellen tragen die
+            // Gruppenanteile. Hier bleibt nur die Quellzeile mit Wirkung und Sicherheit.
             return `
-            <li>${conditionHtml}
-                <small>${esc(displayLabel(rule.effect || 'allow'))} · ${esc(rule.source || row.source || '')} · ${esc(displayLabel(rule.confidence || row.confidence || 'low'))}</small>
+            <li><small>${esc(displayLabel(rule.effect || 'allow'))} · ${esc(rule.source || row.source || '')} · ${esc(displayLabel(rule.confidence || row.confidence || 'low'))}</small>
             </li>`;
         }).join('')}</ul>`;
     }
@@ -536,7 +532,7 @@
                     <li><strong>-</strong> – ${translate('flz_permission_matrix', 'kein Gruppenrecht (kein Kreuz)')}</li>
                     <li><strong>k. A.</strong> – ${translate('flz_permission_matrix', 'Zeile fachlich nicht auf Gruppen anwendbar (z. B. Datenschutzgrenze Dateiinhalte)')}</li>
                     <li><strong>?</strong> – ${translate('flz_permission_matrix', 'technisch nicht eindeutig auslesbar')}</li>
-                    <li><strong>&</strong> – ${translate('flz_permission_matrix', 'markierte Gruppenbedingungen müssen gemeinsam erfüllt sein')}</li>
+                    <li><strong>UND</strong> – ${translate('flz_permission_matrix', 'markierte Gruppenbedingungen müssen gemeinsam erfüllt sein')}</li>
                     <li><strong>R/W/C/D/S/A</strong> – ${translate('flz_permission_matrix', 'Datei-Rechte: Lesen, Schreiben/Bearbeiten, Erstellen/Hochladen, Löschen, Teilen/Freigeben, Administrieren/Verwalten')}</li>
                     <li><strong>Erlaubt/Verweigert</strong> – ${translate('flz_permission_matrix', 'explizite Richtlinienwirkung')}</li>
                 </ul>
@@ -1231,6 +1227,20 @@
         return cleanup;
     }
 
+    // Kurzform eines Änderungseintrags: „entzogen am 29.12.26 durch user“.
+    // Die vollständigen Vorher/Nachher-Werte bleiben serverseitig im Audit-Log.
+    function changeInfo(change) {
+        const actionLabel = change.action === 'grant'
+            ? translate('flz_permission_matrix', 'gewährt')
+            : translate('flz_permission_matrix', 'entzogen');
+        const date = String(change.created_at || '').slice(0, 10).split('-');
+        const shortDate = date.length === 3 ? `${date[2]}.${date[1]}.${String(date[0]).slice(2)}` : String(change.created_at || '');
+        return translate('flz_permission_matrix', '{action} am {date} durch {user}')
+            .replace('{action}', actionLabel)
+            .replace('{date}', shortDate)
+            .replace('{user}', String(change.actor || '-'));
+    }
+
     // Änderungen-Tab (BPM-RIGHT-CHANGE): revisionssichere Liste aller
     // Rechteänderungen im Zeitraum; Grant/Revoke-Wechsel je Zeile+Gruppe
     // werden als Sequenz markiert, damit der BR sie prüfen kann.
@@ -1256,7 +1266,7 @@
                 <td>${esc(change.object)} <small>(${esc(change.object_type)}${change.app_id ? ' · ' + esc(change.app_id) : ''})</small></td>
                 <td>${esc(change.group_key)}</td>
                 <td><span class="pm-badge ${badgeClass}">${esc(actionLabel)}</span>${seqNote}</td>
-                <td><code>${esc(change.before_value)}</code> → <code>${esc(change.after_value)}</code></td>
+                <td>${esc(changeInfo(change))}</td>
             </tr>`;
         }).join('');
 
@@ -1267,7 +1277,7 @@
                 <th scope="col">${translate('flz_permission_matrix', 'Objekt')}</th>
                 <th scope="col">${translate('flz_permission_matrix', 'Gruppe')}</th>
                 <th scope="col">${translate('flz_permission_matrix', 'Aktion')}</th>
-                <th scope="col">${translate('flz_permission_matrix', 'Vorher/Nachher')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Info')}</th>
             </tr></thead>
             <tbody>${rows}</tbody>
         </table></div>`;
@@ -1283,6 +1293,7 @@
         renderOverview,
         renderMatrix,
         renderChanges,
+        changeInfo,
         renderApps,
         renderGroups,
         renderDiffs,

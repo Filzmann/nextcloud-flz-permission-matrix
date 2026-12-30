@@ -144,18 +144,25 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
                 throw new InvalidArgumentException('Modell-Zeile ohne Operation.');
             }
             $condition = PermissionCondition::fromArray(is_array($line['condition'] ?? null) ? $line['condition'] : []);
-            $rules[] = new PermissionRule(
-                (string)($line['object_type'] ?? ''),
-                (string)($line['object_label'] ?? ''),
-                (string)($line['detail'] ?? ''),
-                implode('.', array_map(static fn(PermissionOperation $operation): string => $operation->value, $operations)),
-                implode('/', array_map(static fn(PermissionOperation $operation): string => $operation->label(), $operations)),
-                'allow',
-                $scope->value,
-                $condition,
-                (string)($line['source'] ?? ''),
-                (string)($line['confidence'] ?? 'low'),
-            );
+            // Jede Operation wird eine eigene Berechtigungszeile (z. B. „Eigene Sprechstunde
+            // lesen“ / „… schreiben“ / „… ausführen“), damit Rechte einzeln ablesbar sind.
+            $objectType = (string)($line['object_type'] ?? '');
+            $objectLabel = (string)($line['object_label'] ?? '');
+            $detail = (string)($line['detail'] ?? '');
+            foreach ($operations as $operation) {
+                $rules[] = new PermissionRule(
+                    $objectType,
+                    $objectLabel,
+                    $detail,
+                    $operation->value,
+                    trim($objectLabel . ' ' . $operation->label()),
+                    'allow',
+                    $scope->value,
+                    $condition,
+                    (string)($line['source'] ?? ''),
+                    (string)($line['confidence'] ?? 'low'),
+                );
+            }
         }
         return $rules;
     }
@@ -186,21 +193,14 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
             return null;
         }
         $groups = [];
-        $hasNonProjectable = false;
-        $onlySelfResidual = true;
         foreach ($condition->children() as $child) {
             $projection = $this->groupProjection($child);
             if ($projection === null) {
-                // UND: nicht projizierbare Kinder (object-invite, app-admin-grant, ...)
-                // landen als Residuum im Bedingungstext und halten das UND.
-                // Steht neben Gruppen nur self, ist das X der Gruppe ausreichend
-                // (Own-Only-Semantik traegt das Zeilenlabel) — kein UND, kein Residuum.
+                // Nicht projizierbare Kinder (object-invite, app-admin-grant, self, ...)
+                // bleiben als Residuum im maschinenlesbaren Bedingungstext der Regel;
+                // die Detailbeschreibung der Zeile formuliert sie bereits in Worten.
                 if ($condition->operator() === 'any') {
                     return null;
-                }
-                $hasNonProjectable = true;
-                if ($child->operator() !== 'self') {
-                    $onlySelfResidual = false;
                 }
                 continue;
             }
@@ -209,8 +209,9 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
         if ($groups === []) {
             return null;
         }
-        $value = $condition->operator() === 'all' ? (($hasNonProjectable && $onlySelfResidual) ? 'X' : 'AND') : 'X';
-        return ['groups' => array_values(array_unique($groups)), 'value' => $value];
+        // Genuegt ein einfaches X: Steht neben der Gruppe eine weitere Bedingung,
+        // sagt der Detailtext der Zeile das bereits aus — kein UND in der Zelle.
+        return ['groups' => array_values(array_unique($groups)), 'value' => 'X'];
     }
 
     public function getConfidence(): string { return 'high'; }

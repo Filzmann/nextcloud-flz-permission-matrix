@@ -153,6 +153,7 @@
     "Scan konnte nicht ausgeführt werden.": "Scan konnte nicht ausgeführt werden.",
     "Scan laeuft ...": "Scan laeuft ...",
     "Scan {date}": "Scan {date}",
+    "{action} am {date} durch {user}": "{action} am {date} durch {user}",
     "Schreiben des Audit-Logs der Berechtigungsmatrix fehlgeschlagen": "Schreiben des Audit-Logs der Berechtigungsmatrix fehlgeschlagen",
     "Snapshot nicht gefunden.": "Snapshot nicht gefunden.",
     "Snapshotliste, horizontal und vertikal scrollen": "Snapshotliste, horizontal und vertikal scrollen",

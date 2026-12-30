@@ -156,6 +156,7 @@ OC.L10N.register(
     "Scan konnte nicht ausgeführt werden.": "Scan could not be executed.",
     "Scan laeuft ...": "Scan running ...",
     "Scan {date}": "Scan {date}",
+    "{action} am {date} durch {user}": "{action} on {date} by {user}",
     "Schreiben des Audit-Logs der Berechtigungsmatrix fehlgeschlagen": "Permission matrix audit log write failed",
     "Snapshot nicht gefunden.": "Snapshot not found.",
     "Snapshotliste, horizontal und vertikal scrollen": "Snapshot list, scroll horizontally and vertically",

@@ -8,6 +8,7 @@ use OCA\FlzPermissionMatrix\Db\RightChangeMapper;
 use OCA\FlzPermissionMatrix\Db\SnapshotMapper;
 use OCA\FlzPermissionMatrix\Exception\ConfigValidationException;
 use OCA\FlzPermissionMatrix\Exception\RightChangeNotSupportedException;
+use OCP\IDBConnection;
 
 /**
  * Dokumentierte Rechteänderungen (BPM-RIGHT-CHANGE).
@@ -27,6 +28,7 @@ final class RightChangeService {
         private SnapshotMapper $snapshots,
         private RightWriterRegistry $writers,
         private RightChangeMapper $changes,
+        private IDBConnection $db,
         private ?RowApprovalService $approvals = null,
     ) {
     }
@@ -50,24 +52,33 @@ final class RightChangeService {
         if ($writer === null) {
             throw new RightChangeNotSupportedException('Für diese Matrixzeile ist kein Schreib-Writer freigegeben.');
         }
-        $result = $action === self::ACTION_GRANT
-            ? $writer->grant($row->objectName(), $row->appId(), $group)
-            : $writer->revoke($row->objectName(), $row->appId(), $group);
-        $change = [
-            'row_key' => $key,
-            'app_id' => $row->appId(),
-            'object_type' => $row->objectType(),
-            'object' => $row->objectName(),
-            'group_key' => $group,
-            'action' => $action,
-            'before_value' => $result['before'],
-            'after_value' => $result['after'],
-            'actor' => $actor,
-            'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
-        ];
-        $this->changes->insert($change);
-        // DPO-Änderung setzt die BR-Freigabe der betroffenen Zeile zurück
-        $this->approvals?->reset($key);
+        // Writer und Audit-Insert laufen atomar: Der Writer schreibt native AppConfig
+        // derselben DB-Verbindung — schlägt der Audit-Insert fehl, wird beides zurückgerollt.
+        $this->db->beginTransaction();
+        try {
+            $result = $action === self::ACTION_GRANT
+                ? $writer->grant($row->objectName(), $row->appId(), $group)
+                : $writer->revoke($row->objectName(), $row->appId(), $group);
+            $change = [
+                'row_key' => $key,
+                'app_id' => $row->appId(),
+                'object_type' => $row->objectType(),
+                'object' => $row->objectName(),
+                'group_key' => $group,
+                'action' => $action,
+                'before_value' => $result['before'],
+                'after_value' => $result['after'],
+                'actor' => $actor,
+                'created_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+            ];
+            $this->changes->insert($change);
+            // DPO-Änderung setzt die BR-Freigabe der betroffenen Zeile zurück
+            $this->approvals?->reset($key);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
 
         return $change;
     }

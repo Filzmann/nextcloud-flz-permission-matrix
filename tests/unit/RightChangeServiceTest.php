@@ -16,6 +16,12 @@ namespace OCP {
         public function search(string $search, ?int $limit = null, ?int $offset = null): array;
         public function groupExists(string $gid): bool;
     }
+
+    interface IDBConnection {
+        public function beginTransaction(): void;
+        public function commit(): void;
+        public function rollBack(): void;
+    }
 }
 
 namespace OCA\FlzPermissionMatrix\AppInfo {
@@ -77,13 +83,22 @@ namespace {
         public function latest(): ?Snapshot { return $this->snapshot; }
     }
 
+    final class RcsDb implements \OCP\IDBConnection {
+        public int $begun = 0;
+        public int $committed = 0;
+        public int $rolledBack = 0;
+        public function beginTransaction(): void { $this->begun++; }
+        public function commit(): void { $this->committed++; }
+        public function rollBack(): void { $this->rolledBack++; }
+    }
+
     function rcsRow(string $objectType, string $appId, string $object): MatrixRow {
         return new MatrixRow($objectType, $appId, $object, '', 'use', 'NEW', 'adapter', 'high', []);
     }
 
     function rcsService(RcsSnapshotMapper $snapshots, RcsChangeMapper $changes, RcsAppConfig $appConfig): RightChangeService {
         $registry = new RightWriterRegistry([new AppGroupWriter($appConfig, new RcsGroupManager(['IT', 'BR']))]);
-        return new RightChangeService($snapshots, $registry, $changes);
+        return new RightChangeService($snapshots, $registry, $changes, new RcsDb());
     }
 
     function rcsSnapshot(array $rows): Snapshot {
@@ -151,4 +166,35 @@ namespace {
     $serviceNoSnap = rcsService(new RcsSnapshotMapper(null), new RcsChangeMapper(), new RcsAppConfig());
     assertSameValue([], $serviceNoSnap->writableRowKeys(), 'Ohne Snapshot keine schreibbaren Zeilen.');
     rcsAssertThrows(static fn() => $serviceNoSnap->apply($appKey, 'IT', 'grant', 'dpo-1'), ConfigValidationException::class, 'Ohne Snapshot ist die Zeile unbekannt.');
+
+    // 9) Transaktionsschutz: Writer + Audit-Insert laufen atomar in einer DB-Transaktion
+    final class RcsThrowingChangeMapper extends RightChangeMapper {
+        public function __construct() {}
+        public function insert(array $change): void { throw new \RuntimeException('simulierter DB-Fehler'); }
+        public function listBetween(?string $from, ?string $to): array { return []; }
+    }
+
+    // 9a) Erfolg: beginTransaction + commit, kein rollBack, Änderung persistiert
+    $db = new RcsDb();
+    $appConfig2 = new RcsAppConfig();
+    $appConfig2->values['myapp/enabled'] = '["BR"]';
+    $changes2 = new RcsChangeMapper();
+    $registry2 = new RightWriterRegistry([new AppGroupWriter($appConfig2, new RcsGroupManager(['IT', 'BR']))]);
+    $service2 = new RightChangeService(new RcsSnapshotMapper(rcsSnapshot([$appRow])), $registry2, $changes2, $db);
+    $service2->apply($appKey, 'IT', RightChangeService::ACTION_GRANT, 'dpo-1');
+    assertSameValue(1, $db->begun, 'apply muss eine Transaktion starten.');
+    assertSameValue(1, $db->committed, 'Erfolgreiche apply muss committen.');
+    assertSameValue(0, $db->rolledBack, 'Erfolgreiche apply darf nicht rollen.');
+    assertSameValue(1, count($changes2->records), 'Erfolgreiche Änderung muss persistiert sein.');
+
+    // 9b) Fehler beim Audit-Insert: rollBack, kein commit, Exception propagiert, nichts persistiert
+    $db2 = new RcsDb();
+    $appConfig3 = new RcsAppConfig();
+    $appConfig3->values['myapp/enabled'] = '["BR"]';
+    $registry3 = new RightWriterRegistry([new AppGroupWriter($appConfig3, new RcsGroupManager(['IT', 'BR']))]);
+    $service3 = new RightChangeService(new RcsSnapshotMapper(rcsSnapshot([$appRow])), $registry3, new RcsThrowingChangeMapper(), $db2);
+    rcsAssertThrows(static fn() => $service3->apply($appKey, 'IT', RightChangeService::ACTION_GRANT, 'dpo-1'), \RuntimeException::class, 'DB-Fehler beim Audit-Insert muss durchgereicht werden.');
+    assertSameValue(1, $db2->begun, 'apply muss auch im Fehlerfall eine Transaktion gestartet haben.');
+    assertSameValue(0, $db2->committed, 'Fehlerhafter apply darf nicht committen.');
+    assertSameValue(1, $db2->rolledBack, 'Fehlerhafter apply muss rollBack ausfuehren (Writer-Aenderung wird rueckgaengig).');
 }

@@ -250,21 +250,19 @@ assert(flatCore.includes('pm-cell-x') || flatDeck.includes('pm-cell-x'), 'Zellen
 // App-Nutzung steht innerhalb jeder App an erster Stelle (vor Administration/AppPermission)
 const flzSection = matrix.match(/<tbody class="pm-app-section" data-app-section="flztest">[\s\S]*?<\/tbody>/)[0];
 assert(flzSection.indexOf('App-Nutzung') < flzSection.indexOf('Einstellungen'), 'App-Nutzung-Zeile vor Administration-Zeile');
-assert(!matrix.includes('<strong>Bedingung:</strong> Gruppe IKT-Ausschuss'), 'reine Gruppenbedingung ist durch die X-Zelle gedeckt und entfaellt als Text');
-assert(!matrix.includes('<strong>Bedingung:</strong> Nextcloud-Administration'), 'reines nextcloud-admin wird nicht als Bedingungstext wiederholt; die admin-Spalte traegt das X');
-assert(!matrix.includes('<strong>Bedingung:</strong> Eigene Person oder eigenes Objekt'), 'UND aus Gruppe+self projiziert als X — kein doppelter Bedingungstext im Residuum');
-assert(!matrix.includes('Gruppe Betriebsrat UND Eigene Person'), 'der Gruppenanteil der UND-Bedingung darf nicht doppelt als Text erscheinen');
-assert(matrix.includes('flztest:AccessService · Hoch'), 'Quellzeile bleibt auch ohne Bedingungstext sichtbar');
+assert(!matrix.includes('<strong>Bedingung:</strong>'), 'die Bedingung wird nicht erneut als Text in der ersten Spalte formuliert — die Beschreibung enthaelt sie bereits');
+assert(!matrix.includes('Gruppe Betriebsrat UND Eigene Person'), 'der Bedingungstext erscheint nicht doppelt im Detail');
+assert(matrix.includes('flztest:AccessService · Hoch'), 'Quellzeile mit Wirkung und Sicherheit bleibt sichtbar');
 assert(matrix.includes('core-app-config · Hoch'));
 assert(matrix.includes('permission-provider:v1 · Hoch'));
 assert(/<small>App-Berechtigung · [^<]*<\/small>/.test(matrix), 'Objekt-Typ und Art stehen gemeinsam in der Berechtigungs-Spalte.');
 // Familien-Aggregation im Summary: Teilbelegung bleibt als n/m sichtbar, Rohwerte im aria-label
 assert(matrix.includes('X (1/2)'), 'Teilbelegte Familienzellen tragen n/m im Summary.');
 assert(matrix.includes('aria-label="Assistent*innen: X (1/2). Einzelwerte: flz-ASN-Ada: X; flz-ASN-Berta: -"'));
-// UND-Zellen nutzen das schmale & (statt UND), damit aufgeklappte Spalten nicht breiter werden
-assert(matrix.includes('>&amp;</td>'), 'UND-Zelle rendert als schmales &');
-assert(!matrix.includes('>UND</td>'), 'kein breites UND als Zellinhalt');
-assert(matrix.includes('<strong>&</strong>'), 'Legende erklaert & statt UND');
+// UND-Zellen bleiben als Wort UND lesbar (kein schmales &)
+assert(matrix.includes('>UND</td>'), 'UND-Zelle rendert als volles Wort UND');
+assert(!matrix.includes('>&amp;</td>'), 'kein schmales & als Zellinhalt');
+assert(matrix.includes('<strong>UND</strong>'), 'Legende erklaert UND');
 // Rohmatrix und Team-Ansicht behalten die Einzelgruppen als eigene Spalten
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Ada"'));
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Berta"'));
@@ -623,5 +621,12 @@ assert.ok(withChanges.includes('data-cell-change="' + changeRowKey + '"'), 'Zell
 assert.ok(withChanges.includes('data-cell-change-group="Betriebsrat"'), 'Änderungs-Icon ist der Gruppe zugeordnet.');
 const withoutChanges = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' }, { rowChanges: {} });
 assert.ok(!withoutChanges.includes('data-cell-change='), 'Ohne Änderungen kein Änderungs-Icon.');
+
+// Kurzform der Änderungsinfo: „entzogen am 29.12.26 durch dpo“ statt rohem Vorher/Nachher-JSON
+assert.strictEqual(render.changeInfo({ action: 'revoke', actor: 'dpo', created_at: '2026-12-29 12:00:00' }), 'entzogen am 29.12.26 durch dpo', 'Kurzform entzogen mit dd.mm.jj-Datum.');
+assert.strictEqual(render.changeInfo({ action: 'grant', actor: 'dpo', created_at: '2026-01-05 08:30:00' }), 'gewährt am 05.01.26 durch dpo', 'Kurzform gewährt mit dd.mm.jj-Datum.');
+const changesHtml = render.renderChanges([{ row_key: 'k', group_key: 'IT', object: 'Aktivität', object_type: 'App', app_id: 'activity', action: 'revoke', before_value: '[\"admin\"]', after_value: '[]', actor: 'dpo', created_at: '2026-12-29 12:00:00' }]);
+assert.ok(changesHtml.includes('entzogen am 29.12.26 durch dpo'), 'Änderungsliste zeigt die Kurzform.');
+assert.ok(!changesHtml.includes('before_value') && !changesHtml.includes('[\"admin\"]'), 'Änderungsliste zeigt keine rohen Vorher/Nachher-JSON-Werte mehr.');
 
 console.log('Permission Matrix render smoke test passed.');
