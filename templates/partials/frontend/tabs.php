@@ -8,6 +8,7 @@
         <button type="button" id="pm-tab-groups" data-tab="groups" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-groups">Gruppen</button>
         <button type="button" id="pm-tab-diffs" data-tab="diffs" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-diffs">Abweichungen</button>
         <button type="button" id="pm-tab-snapshots" data-tab="snapshots" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-snapshots">Snapshots</button>
+        <button type="button" id="pm-tab-changes" data-tab="changes" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-changes">Änderungen</button>
         <?php if ($_['can_manage']): ?><button type="button" id="pm-tab-setup" data-tab="setup" role="tab" aria-selected="<?= $initialTab === 'setup' ? 'true' : 'false' ?>" tabindex="<?= $initialTab === 'setup' ? '0' : '-1' ?>" aria-controls="pm-view-setup" class="<?= $initialTab === 'setup' ? 'active' : '' ?>">Erststart</button><?php endif; ?>
         <?php if ($_['can_manage']): ?><button type="button" id="pm-tab-settings" data-tab="settings" role="tab" aria-selected="false" tabindex="-1" aria-controls="pm-view-settings">Einstellungen</button><?php endif; ?>
     </nav>

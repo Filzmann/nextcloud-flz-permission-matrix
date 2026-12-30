@@ -10,6 +10,7 @@ use OCA\FlzPermissionMatrix\AppInfo\Application;
 use OCA\FlzPermissionMatrix\Db\ExportMapper;
 use OCA\FlzPermissionMatrix\Db\SnapshotMapper;
 use OCA\FlzPermissionMatrix\Exception\AccessDeniedException;
+use OCA\FlzPermissionMatrix\Exception\ConfigValidationException;
 use OCA\FlzPermissionMatrix\Exception\ExportFormatNotAllowedException;
 use OCA\FlzPermissionMatrix\Exception\OptInMissingException;
 use OCA\FlzPermissionMatrix\Service\AccessService;
@@ -17,8 +18,13 @@ use OCA\FlzPermissionMatrix\Service\AdminWriteService;
 use OCA\FlzPermissionMatrix\Service\AuditLogService;
 use OCA\FlzPermissionMatrix\Service\BaselineService;
 use OCA\FlzPermissionMatrix\Service\BrGroupConfigService;
+use OCA\FlzPermissionMatrix\Service\CellNoteService;
 use OCA\FlzPermissionMatrix\Service\DiffService;
+use OCA\FlzPermissionMatrix\Service\DpoSetupService;
 use OCA\FlzPermissionMatrix\Service\ExportService;
+use OCA\FlzPermissionMatrix\Service\RightChangeService;
+use OCA\FlzPermissionMatrix\Service\BrRowNoteService;
+use OCA\FlzPermissionMatrix\Service\RowApprovalService;
 use OCA\FlzPermissionMatrix\Service\ScannerService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -56,6 +62,11 @@ class ApiController extends Controller {
         private ?IL10N $l10n = null,
         private ?AdminWriteService $adminWrite = null,
         private ?BrGroupConfigService $brGroups = null,
+        private ?DpoSetupService $dpoSetup = null,
+        private ?CellNoteService $cellNotes = null,
+        private ?RightChangeService $rightChanges = null,
+        private ?RowApprovalService $rowApprovals = null,
+        private ?BrRowNoteService $brNotes = null,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -71,6 +82,16 @@ class ApiController extends Controller {
     public function state(): DataResponse {
         return $this->respondView('api.state', function(): array {
             $latest = $this->snapshots->latest();
+            // BR-Freigaben werden bei jedem Aufruf erneut auf den letzten Snapshot
+            // angewendet (Persistierung erst beim nächsten Scan) — sonst spiegelt
+            // der Switch eine soeben gesetzte Freigabe nicht wider.
+            if ($latest !== null && $this->rowApprovals !== null) {
+                $latest = $latest->withMatrixAndDiff(
+                    $this->rowApprovals->applyApprovals($latest->matrix()),
+                    $latest->diffToBaseline(),
+                    $latest->summary(),
+                );
+            }
             $this->auditLog->record('api.state', false, $latest?->snapshotId());
 
             return [
@@ -79,8 +100,20 @@ class ApiController extends Controller {
                 'baseline_snapshot' => $this->baseline->currentBaselineId(),
                 'can_scan' => $this->access->canScanCurrentUser(),
                 'can_manage' => $this->access->canManageCurrentUser(),
+                'can_approve' => $this->access->canApproveCurrentUser(),
+                'approved_row_keys' => $this->access->canApproveCurrentUser() ? $this->rowApprovals?->approvedRowKeys() ?? [] : [],
                 'export_formats' => $this->exports->allowedFormats(),
                 'br_setup' => $this->access->canManageCurrentUser() ? $this->brGroups?->state() : null,
+                'dpo_setup' => $this->access->canManageCurrentUser() ? $this->dpoSetup?->state() : null,
+                // DPO-Notizen: DPO liest/bearbeitet sie, der BR sieht sie read-only (Info-Icon)
+                'cell_notes' => ($this->access->canManageCurrentUser() || $this->access->canApproveCurrentUser()) ? $this->cellNotes?->all() : null,
+                // BR-Notizen: BR liest/bearbeitet sie, der DPO sieht sie read-only (Info-Icon)
+                'br_notes' => ($this->access->canManageCurrentUser() || $this->access->canApproveCurrentUser()) ? $this->brNotes?->all() : null,
+                // Rechteänderungen seit der letzten BR-Freigabe je Zeile (Änderungs-Overlay pro Zelle)
+                'row_changes' => $this->rowApprovals !== null && $this->rightChanges !== null
+                    ? $this->rowApprovals->changesSinceApprovals($this->rightChanges->list(null, null))
+                    : [],
+                'writable_rows' => $this->access->canManageCurrentUser() ? $this->rightChanges?->writableRowKeys() : null,
             ];
         });
     }
@@ -227,6 +260,34 @@ class ApiController extends Controller {
             $this->logger->error('API der Berechtigungsmatrix fehlgeschlagen', ['app' => Application::APP_ID, 'exception' => $e]);
 
             return new DataResponse(['ok' => false, 'message' => $this->t('Aktion konnte nicht ausgefuehrt werden.')], Http::STATUS_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    #[NoAdminRequired]
+    public function setRowApproval(): DataResponse {
+        $params = $this->request->getParams();
+        $rowKey = (string)($params['row_key'] ?? '');
+        $approved = filter_var($params['approved'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        try {
+            $this->access->assertCanApprove();
+            $result = $this->rowApprovals?->setApproval($rowKey, $approved, (string)$this->access->currentUserId());
+            if ($result === null) {
+                throw new \RuntimeException('RowApprovalService nicht verfügbar.');
+            }
+
+            return new DataResponse(['ok' => true] + $result);
+        } catch (AccessDeniedException $e) {
+            $this->auditLog->record('api.row_approval.denied');
+            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_FORBIDDEN);
+        } catch (ConfigValidationException $e) {
+            $this->auditLog->record('api.row_approval.invalid');
+            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
+        } catch (\Throwable $e) {
+            $this->auditLog->record('api.row_approval.failed');
+            $this->logger->error('Freigabe der Matrixzeile fehlgeschlagen', ['app' => Application::APP_ID, 'exception' => $e]);
+
+            return new DataResponse(['ok' => false, 'message' => $this->t('Freigabe konnte nicht geändert werden.')], Http::STATUS_INTERNAL_SERVER_ERROR);
         }
     }
 

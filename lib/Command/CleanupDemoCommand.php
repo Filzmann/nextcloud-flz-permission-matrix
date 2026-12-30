@@ -22,7 +22,7 @@ final class CleanupDemoCommand extends Command {
 
     protected function configure(): void {
         $this->setName('permission-matrix:demo:cleanup')
-            ->setDescription($this->t('Entfernt die Demo-Gruppe flz-demo-matrix samt synthetischen Demokonten vollständig wieder.'));
+            ->setDescription($this->t('Entfernt die Demokonten in den realen Rollengruppen BR-Vorsitzende und BR-Mitglieder vollständig wieder.'));
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int {

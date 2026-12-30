@@ -22,7 +22,7 @@ final class SeedDemoCommand extends Command {
 
     protected function configure(): void {
         $this->setName('permission-matrix:demo:seed')
-            ->setDescription($this->t('Erzeugt die synthetische Demo-Gruppe flz-demo-matrix mit zwei Demokonten für die Berechtigungsmatrix.'));
+            ->setDescription($this->t('Erzeugt zwei synthetische Demokonten in den realen Rollengruppen BR-Vorsitzende und BR-Mitglieder für die Berechtigungsmatrix.'));
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int {

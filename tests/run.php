@@ -9,7 +9,7 @@ use OCA\FlzPermissionMatrix\Tests\Support\PhpTestRunner;
 PhpTestRunner::run(
     root: dirname(__DIR__),
     lintDirectories: ['appinfo', 'lib', 'templates', 'tests'],
-    testDirectories: ['tests/unit'],
+    testDirectories: ['tests/Contract', 'tests/unit'],
     testSuffixes: ['Test.php'],
     successMessage: 'Filzmann Permission Matrix PHP tests passed',
     prependBootstrap: true,

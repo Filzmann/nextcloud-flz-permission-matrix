@@ -19,7 +19,7 @@ if ($_['can_manage'] ?? false) {
 style('flz_permission_matrix', 'style');
 ?>
 
-<div id="permission-matrix-app" class="flz-app-shell" data-can-scan="<?php p($_['can_scan'] ? '1' : '0'); ?>" data-can-manage="<?php p($_['can_manage'] ? '1' : '0'); ?>">
+<div id="permission-matrix-app" class="flz-app-shell" data-can-scan="<?php p($_['can_scan'] ? '1' : '0'); ?>" data-can-manage="<?php p($_['can_manage'] ? '1' : '0'); ?>" data-can-approve="<?php p($_['can_approve'] ? '1' : '0'); ?>">
 <?php require __DIR__ . '/partials/frontend/header.php'; ?>
     <?php if ($hasMatrixAccess): ?>
 <?php require __DIR__ . '/partials/frontend/tabs.php'; ?>
@@ -30,6 +30,7 @@ style('flz_permission_matrix', 'style');
 <?php require __DIR__ . '/partials/frontend/view-groups.php'; ?>
 <?php require __DIR__ . '/partials/frontend/view-diffs.php'; ?>
 <?php require __DIR__ . '/partials/frontend/view-snapshots.php'; ?>
+<?php require __DIR__ . '/partials/frontend/view-changes.php'; ?>
 <?php require __DIR__ . '/partials/frontend/view-settings.php'; ?>
     <?php endif; ?>
 

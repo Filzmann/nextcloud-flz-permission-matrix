@@ -115,14 +115,27 @@ class AccessCondition {
      * Residuum fuer die Anzeige: Gruppen- und nextcloud-admin-Bedingungen sind durch
      * Zellen gedeckt (X/UND bzw. admin-Spalte) und werden weggelassen. Rueckgabe null,
      * wenn nichts uebrig bleibt. Bei ODER mit gemischten Kindern bleibt der volle Text.
+     * Steht neben einer Gruppe nur self (UND Gruppe + self), ist self durch die X-Zelle
+     * gedeckt: das Zeilenlabel traegt die Own-Only-Semantik ("Eigene ..."), ein
+     * zusaetzlicher Bedingungstext waere eine Doppelformulierung.
      */
     public function describeResidual(): ?string {
         if ($this->operator === 'group' || $this->operator === 'nextcloud-admin') {
             return null;
         }
         if ($this->operator === 'all') {
+            $hasGroupCell = false;
+            foreach ($this->children as $child) {
+                if ($child->operator === 'group' || $child->operator === 'nextcloud-admin') {
+                    $hasGroupCell = true;
+                    break;
+                }
+            }
             $parts = [];
             foreach ($this->children as $child) {
+                if ($hasGroupCell && $child->operator === 'self') {
+                    continue;
+                }
                 $part = $child->describeResidual();
                 if ($part !== null && $part !== '') {
                     $parts[] = $part;

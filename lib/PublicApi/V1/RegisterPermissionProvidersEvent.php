@@ -8,7 +8,7 @@ use OCP\EventDispatcher\Event;
 use Throwable;
 
 final class RegisterPermissionProvidersEvent extends Event {
-    public const CONTRACT_VERSION = '1.0';
+    public const CONTRACT_VERSION = Contract::VERSION;
 
     /** @var array<string, PermissionProvider> */
     private array $providers = [];

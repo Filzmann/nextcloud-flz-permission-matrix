@@ -392,9 +392,10 @@ class ExportService {
     }
 
     /**
-     * Vertrag:
-     * - Team-Familien werden nicht zu einer aggregierten Spalte verdichtet; ihre
-     *   Mitglieder bleiben Einzelspalten (mit Mitglieds-Label, sonst Gruppenname).
+     * Vertrag (Simon 2026-12-29):
+     * - Team-/Büro-Familien werden in der Familienansicht zu EINER aggregierten
+     *   Spalte verdichtet (Label der Familie, alle Mitgliedergruppen); die
+     *   einzelnen Teams/Büros sind in dieser Ansicht keine eigenen Spalten.
      * - Bereichsgruppen (semantic_type=area) erhalten keine eigene Spalte;
      *   Rollen- und sonstige Gruppen bleiben Spalten.
      */
@@ -406,20 +407,8 @@ class ExportService {
         $columns = [];
         foreach ($snapshot->groupCatalog() as $entry) {
             if (($entry['type'] ?? '') === 'family') {
-                $members = is_array($entry['members'] ?? null) ? $entry['members'] : [];
-                if ($members !== []) {
-                    foreach ($members as $member) {
-                        $group = (string)($member['group'] ?? '');
-                        if ($group === '') continue;
-                        $columns[] = ['label' => (string)($member['label'] ?? $group), 'groups' => [$group]];
-                    }
-                    continue;
-                }
-                foreach ((array)($entry['groups'] ?? []) as $group) {
-                    $group = (string)$group;
-                    if ($group === '') continue;
-                    $columns[] = ['label' => $group, 'groups' => [$group]];
-                }
+                $groups = array_values(array_map('strval', is_array($entry['groups'] ?? null) ? $entry['groups'] : []));
+                $columns[] = ['label' => (string)($entry['label'] ?? $entry['key'] ?? 'Familie'), 'groups' => $groups];
                 continue;
             }
             if (($entry['semantic_type'] ?? '') === 'area') {

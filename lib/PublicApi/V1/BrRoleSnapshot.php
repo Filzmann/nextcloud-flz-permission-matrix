@@ -8,7 +8,7 @@ use InvalidArgumentException;
 
 /** Datensparsame, unveränderliche V1-Projektion der kanonischen BR-Gruppenidentitäten. */
 final class BrRoleSnapshot {
-    public const CONTRACT_VERSION = '1.0';
+    public const CONTRACT_VERSION = Contract::VERSION;
 
     public function __construct(
         private bool $valid,

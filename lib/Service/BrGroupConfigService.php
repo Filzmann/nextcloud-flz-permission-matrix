@@ -104,6 +104,15 @@ final class BrGroupConfigService
             $roles[$role]['candidates'] = $candidates;
         }
 
+        $customRoles = [];
+        foreach ($this->config->customRoles() as $role => $groupId) {
+            $customRoles[$role] = [
+                'group_id' => $groupId !== '' ? $groupId : null,
+                'source' => $groupId !== '' ? 'app-config' : 'none',
+                'candidates' => $candidatesByRole[$role] ?? [],
+            ];
+        }
+
         return [
             // Wirksam konfiguriert (app-lokal ODER Organisationsvertrag)
             'configured' => $this->setupComplete(),
@@ -111,37 +120,76 @@ final class BrGroupConfigService
             'app_configured' => $this->config->brGroups()['member'] !== '',
             'groups' => $groups,
             'roles' => $roles,
+            'custom_roles' => $customRoles,
         ];
     }
 
     /**
-     * @param array{member?:string,chair?:string,deputy?:string} $payload
-     * @return array{configured:bool, app_configured:bool, groups:array<int,string>, roles:array<string,array{group_id:?string,source:string,candidates:array<int,array{group_id:string,detected_via:string}>}>}
+     * @param array{member?:string,chair?:string,deputy?:string,roles?:array<string,string>} $payload
+     *   Pro Rolle entweder bestehende Gruppen-ID oder Neuanlage-Vorschlag "new:<gruppenname>";
+     *   "roles" haelt frei definierbare fachliche Rollen (Rolle => Gruppen-ID | new:<name>).
+     * @return array{configured:bool, app_configured:bool, groups:array<int,string>, roles:array<string,array{group_id:?string,source:string,candidates:array<int,array{group_id:string,detected_via:string}>}>, custom_roles:array<string,array{group_id:?string,source:string,candidates:array<int,array{group_id:string,detected_via:string}>}>}
      * @throws ConfigValidationException bei fehlender Mitgliedergruppe, unbekannter Gruppe oder ungültigem Format
      */
     public function save(array $payload): array
     {
         $roles = [];
         foreach (['member', 'chair', 'deputy'] as $role) {
-            $roles[$role] = trim((string)($payload[$role] ?? ''));
+            $roles[$role] = $this->resolveGroup($payload[$role] ?? '', $role);
         }
         if ($roles['member'] === '') {
             throw new ConfigValidationException('Die BR-Mitgliedergruppe ist eine Pflichtangabe für den Erststart.');
         }
-        foreach ($roles as $role => $gid) {
-            if ($gid === '') {
-                continue;
+
+        $customRoles = [];
+        $rawCustom = is_array($payload['roles'] ?? null) ? $payload['roles'] : [];
+        foreach ($rawCustom as $role => $value) {
+            $roleKey = trim((string)$role);
+            if ($roleKey === '' || in_array($roleKey, ['member', 'chair', 'deputy'], true)) {
+                throw new ConfigValidationException('Ungültiger Rollen-Schlüssel: ' . $roleKey);
             }
-            if (!ConfigService::isValidGroupIdFormat($gid)) {
-                throw new ConfigValidationException('BR-Gruppe für Rolle ' . $role . ' ist kein gültiger Gruppenname.');
-            }
-            if ($this->groups->get($gid) === null) {
-                throw new ConfigValidationException('Die Gruppe „' . $gid . '“ existiert nicht.');
-            }
+            $customRoles[$roleKey] = $this->resolveGroup($value, $roleKey);
         }
 
         $this->config->saveBrGroups($roles);
+        $this->config->saveCustomRoles($customRoles);
 
         return $this->state();
+    }
+
+    /**
+     * Löst eine Rollen-Angabe auf: "new:<name>" legt die Gruppe explizit an (nur beim
+     * Speichern, nie automatisch), sonst muss die Gruppe bereits existieren.
+     *
+     * @throws ConfigValidationException bei ungültigem Format oder fehlender Gruppe
+     */
+    private function resolveGroup(mixed $value, string $role): string
+    {
+        $gid = trim((string)$value);
+        if ($gid === '') {
+            return '';
+        }
+        if (str_starts_with($gid, 'new:')) {
+            $name = trim(substr($gid, 4));
+            if ($name === '' || !ConfigService::isValidGroupIdFormat($name)) {
+                throw new ConfigValidationException('Neuanlage-Vorschlag für Rolle ' . $role . ' ist kein gültiger Gruppenname.');
+            }
+            if ($this->groups->get($name) === null) {
+                $created = method_exists($this->groups, 'createGroup') ? $this->groups->createGroup($name) : null;
+                if ($created === null) {
+                    throw new ConfigValidationException('Die Gruppe „' . $name . '“ konnte nicht angelegt werden.');
+                }
+            }
+
+            return $name;
+        }
+        if (!ConfigService::isValidGroupIdFormat($gid)) {
+            throw new ConfigValidationException('BR-Gruppe für Rolle ' . $role . ' ist kein gültiger Gruppenname.');
+        }
+        if ($this->groups->get($gid) === null) {
+            throw new ConfigValidationException('Die Gruppe „' . $gid . '“ existiert nicht.');
+        }
+
+        return $gid;
     }
 }

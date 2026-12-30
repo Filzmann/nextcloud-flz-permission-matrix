@@ -127,7 +127,8 @@ assert(!adminTemplate.includes('pm-full-access-form'));
 assert(!style.includes('#content'));
 // Shell-Basis kommt aus .flz-app-shell (js/shared/app-shell.js): Die App-Root-Regel
 // enthaelt nur noch das app-spezifische padding, keine Basis-Deklarationen mehr.
-assert(/#permission-matrix-app\s*\{\s*padding:\s*12px 16px 32px;\s*\}/s.test(style));
+assert(/#permission-matrix-app\s*\{[^}]*padding:\s*12px 16px 32px;[^}]*\}/s.test(style), 'App-Root-Regel mit app-spezifischem padding muss existieren.');
+assert(/#permission-matrix-app\s*\{[^}]*scroll-snap-type:\s*y proximity[^}]*\}/s.test(style), 'App-Root braucht scroll-snap-type: y proximity (sanftes Zeilensnapping).');
 assert(!/#permission-matrix-app\s*\{[^}]*(box-sizing|width|max-width|height|min-height|overflow-y|overflow-x|background|color)\s*:/s.test(style), 'App-Root darf die Shell-Basis nicht duplizieren.');
 assert(!style.includes('#permission-matrix-app button:focus-visible'), 'Root-scoped Fokus-Regel kommt aus .flz-app-shell :focus-visible.');
 assert(/\.flz-box\.pm-admin\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none/s.test(style));

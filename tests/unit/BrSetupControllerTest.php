@@ -119,6 +119,9 @@ namespace {
             $this->brGroups = ['member' => $roles['member'], 'chair' => $roles['chair'], 'deputy' => $roles['deputy']];
             return $this->brGroups;
         }
+        public array $customRoles = [];
+        public function customRoles(): array { return $this->customRoles; }
+        public function saveCustomRoles(array $roles): array { $this->customRoles = $roles; return $roles; }
     }
 
     final class BrSetupTestOrganization extends OrganizationSnapshotService {

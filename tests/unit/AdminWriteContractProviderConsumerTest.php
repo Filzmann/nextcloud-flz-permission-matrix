@@ -32,7 +32,7 @@ namespace {
 
     // --- Provider: Vertrag bleibt V1-stabil und versioniert ---
     assertSameValue('1.0', AdminWriteContract::VERSION, 'Der oeffentliche Verwaltungsvertrag muss versioniert bleiben.');
-    assertSameValue(['config', 'baseline', 'scan', 'admin_grant'], AdminWriteContract::domains(), 'Die vier Verwaltungsdomaenen duerfen sich nicht aendern.');
+    assertSameValue(['config', 'baseline', 'scan', 'admin_grant', 'cell_note', 'right_change'], AdminWriteContract::domains(), 'Die sechs Verwaltungsdomaenen duerfen sich nicht aendern (BPM-CELL-EDIT 2026-12-28: cell_note; BPM-RIGHT-CHANGE 2026-12-29: right_change additiv ergänzt).');
     assertSameValue(AdminWriteContract::domains(), AdminWriteService::DOMAINS, 'Vertrag und Service muessen dieselben Domaenen fuehren.');
 
     // --- Provider: jede schreibende Route der App ist vom Vertrag abgedeckt ---
@@ -50,13 +50,20 @@ namespace {
             'api#clearBaseline',
             'config#save',
             'br_setup#save',
+            'dpo_setup#save',
+            'cell_note#save',
+            'cell_note#delete',
+            'right_change#apply',
+            'api#setRowApproval',
+            'br_note#save',
+            'br_note#delete',
             'temporary_admin_access#activate',
             'temporary_admin_access#revoke',
             'demo_admin#install',
             'demo_admin#cleanup',
         ],
         array_keys($writeRoutes),
-        'Genau die neun bekannten Schreibendpunkte duerfen existieren (DP-10 Lifecycle: api#clearBaseline ergaenzt).'
+        'Genau die sechzehn bekannten Schreibendpunkte duerfen existieren (DP-10 Lifecycle: api#clearBaseline ergaenzt; BPM-DPO-FIRSTSTART 2026-12-28: dpo_setup#save ergaenzt; BPM-CELL-EDIT 2026-12-28: cell_note#save und cell_note#delete ergaenzt; BPM-RIGHT-CHANGE 2026-12-29: right_change#apply ergaenzt; BPM-ROW-APPROVAL 2026-12-29: api#setRowApproval ergaenzt; BPM-BR-NOTE 2026-12-29: br_note#save und br_note#delete ergaenzt).'
     );
     // Die Demo-Pack-Schreibendpunkte (DC-01) bleiben bewusst ausserhalb des Vertrags.
     $contractRoutes = implode("\n", AdminWriteContract::WRITE_ROUTES);
@@ -65,7 +72,7 @@ namespace {
     }
     // Jeder Vertrags-Schreibzugriff muss in den App-Routen auffindbar sein.
     $expectedMapping = [
-        'config' => ['POST /apps/flz_permission_matrix/api/config'],
+        'config' => ['POST /apps/flz_permission_matrix/api/config', 'POST /apps/flz_permission_matrix/api/dpo-setup'],
         'baseline' => [
             'POST /apps/flz_permission_matrix/api/baseline/{snapshotId}',
             'DELETE /apps/flz_permission_matrix/api/baseline',
@@ -74,6 +81,13 @@ namespace {
         'admin_grant' => [
             'POST /apps/flz_permission_matrix/api/admin/full-access',
             'DELETE /apps/flz_permission_matrix/api/admin/full-access/{targetUid}',
+        ],
+        'cell_note' => [
+            'POST /apps/flz_permission_matrix/api/cell-note',
+            'DELETE /apps/flz_permission_matrix/api/cell-note/{rowKey}',
+        ],
+        'right_change' => [
+            'POST /apps/flz_permission_matrix/api/right-change',
         ],
     ];
     foreach ($expectedMapping as $domain => $expected) {

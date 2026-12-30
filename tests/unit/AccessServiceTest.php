@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 namespace OCP {
+    interface IL10N { public function t(string $text, array $parameters = []): string; }
+
     interface IUser {
         public function getUID(): string;
     }
@@ -96,6 +98,28 @@ namespace {
     } catch (AccessDeniedException $e) {
         assertSameValue('Zugriff verweigert.', $e->getMessage(), 'Denied access needs a safe public message.');
     }
+
+    $l10n = new class implements \OCP\IL10N
+    {
+        public function t(string $text, array $parameters = []): string
+        {
+            return $text;
+        }
+    };
+    $access = accessServiceFor('dpo');
+    $preview = new \OCA\FlzPermissionMatrix\Service\SuiteViewProvider($access, $l10n);
+    $member = new AccessTestUser('br-member');
+    assertSameValue(false, $preview->view(new AccessTestUser('other'), true)['visible'], 'Die Prüfrolle darf keinen Zielzugriff erteilen.');
+    assertSameValue([], $preview->view($member, false)['sections'], 'Keine Details in der Menüabfrage.');
+    $memberView = $preview->view($member, true);
+    assertSameValue(['Übersicht', 'Matrix', 'Apps', 'Gruppen', 'Abweichungen', 'Snapshots'], array_column($memberView['sections'], 'label'), 'BR-Mitglieder sehen die Leseansichten.');
+    assertSameValue(true, in_array('Scan', $memberView['sections'][0]['controls'], true), 'Manueller Scan für BR-Mitglieder.');
+    assertSameValue(false, in_array('Baseline', $memberView['sections'][0]['controls'], true), 'Keine Baseline-Pflege für BR-Mitglieder.');
+    $admin = new AccessTestUser('cloud-admin');
+    assertSameValue(false, $preview->view($admin, true)['visible'], 'Ohne Freigabe kein fachlicher Matrixzugriff.');
+    $granted = new \OCA\FlzPermissionMatrix\Service\SuiteViewProvider(accessServiceFor('other', true), $l10n);
+    assertSameValue('Einstellungen', $granted->view($admin, true)['sections'][7]['label'], 'Aktive Adminfreigabe wirkt für das Zielkonto.');
+    assertSameValue('dpo', $access->currentUserId(), 'Die Vorschau wechselt keine Sitzung.');
 
     echo 'AccessService tests passed' . PHP_EOL;
 }

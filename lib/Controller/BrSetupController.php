@@ -66,7 +66,8 @@ class BrSetupController extends Controller {
     public function save(): DataResponse {
         return $this->respond('api.br_setup.save', function(): array {
             $this->adminWrite?->assertOptIn('config', $this->request->getParams()['opt_in'] ?? null);
-            $payload = array_intersect_key($this->request->getParams(), array_flip(['member', 'chair', 'deputy']));
+            $params = $this->request->getParams();
+            $payload = array_intersect_key($params, array_flip(['member', 'chair', 'deputy', 'roles']));
             $before = $this->brGroups->roles();
             $setup = $this->brGroups->save($payload);
             $this->auditLog->record(

@@ -68,6 +68,12 @@
         return label !== undefined ? label : value;
     }
 
+    // Zell-Glyph: UND bleibt als Wort stehen (kein schmales &), damit die
+    // Bedingung nicht kryptisch abgekuerzt wird. Tooltip/aria-label bleiben gleich.
+    function cellGlyph(value) {
+        return displayLabel(value);
+    }
+
     function badge(value) {
         const raw = String(value || 'UNKNOWN');
         const key = raw.toLowerCase().replace(/[^a-z0-9_-]/g, '-');
@@ -80,8 +86,19 @@
      * Richtlinienbedingungen der Zeile) sowie den Freigabeweg ueber die
      * Baseline in der Verwaltung.
      */
-    function statusBadge(row) {
+    function statusBadge(row, options) {
         const status = String(row.status || 'UNKNOWN');
+        // BR-Mitglieder schalten die Freigabe als Switch direkt in der Status-Spalte um
+        if (options && options.canApprove && ['APPROVED', 'NOT_APPROVED', 'CHANGED'].includes(status)) {
+            const label = displayLabel(status);
+            const on = status === 'APPROVED';
+            const actionLabel = on
+                ? translate('flz_permission_matrix', 'Freigabe zurücknehmen')
+                : translate('flz_permission_matrix', 'Zeile freigeben');
+            const hint = translate('flz_permission_matrix', 'Betriebsratsmitglieder können die Freigabe direkt an dieser Zeile schalten. Eine Rechteänderung durch den Datenschutzbeauftragten setzt die Freigabe zurück.');
+            const info = `${label} — ${hint}`;
+            return `<button type="button" role="switch" aria-checked="${on}" class="pm-switch${on ? ' pm-switch-on' : ' pm-switch-off'} pm-approval-toggle" data-row-approval="${esc(row.row_key || '')}" title="${esc(info)}" aria-label="${esc('BR-Freigabe: ' + actionLabel)}"><span class="pm-switch-knob" aria-hidden="true"></span></button>`;
+        }
         if (status !== 'NOT_APPROVED') {
             return badge(status);
         }
@@ -277,14 +294,11 @@
         }
 
         return `<ul class="pm-rule-list">${rules.map((rule) => {
-            // Bedingungstext ohne die durch Zellen gedeckten Anteile: Gruppen stehen
-            // als X/UND in ihren Spalten, nextcloud-admin in der admin-Spalte. Ist das
-            // Residuum leer, entfaellt die Bedingungszeile ganz (nur die Quellzeile bleibt).
-            const residual = rule.condition_text_residual !== undefined ? rule.condition_text_residual : rule.condition_text;
-            const conditionHtml = residual ? `<strong>Bedingung:</strong> ${esc(residual)}` : '';
+            // Die Bedingung wird nicht erneut in der ersten Spalte formuliert: die
+            // Zeilenbeschreibung (detail) enthaelt sie bereits, die Zellen tragen die
+            // Gruppenanteile. Hier bleibt nur die Quellzeile mit Wirkung und Sicherheit.
             return `
-            <li>${conditionHtml}
-                <small>${esc(displayLabel(rule.effect || 'allow'))} · ${esc(rule.source || row.source || '')} · ${esc(displayLabel(rule.confidence || row.confidence || 'low'))}</small>
+            <li><small>${esc(displayLabel(rule.effect || 'allow'))} · ${esc(rule.source || row.source || '')} · ${esc(displayLabel(rule.confidence || row.confidence || 'low'))}</small>
             </li>`;
         }).join('')}</ul>`;
     }
@@ -312,12 +326,16 @@
      * Detailadapter bedeuten fachlich "Nextcloud-Default" (App-Verfügbarkeit über die
      * Nextcloud-App-Konfiguration), nicht "Kein Detailadapter".
      */
-    function coverageBadge(snapshot, appId) {
+    function isNextcloudDefaultCoverage(snapshot, appId) {
         const coverage = adapterCoverage(snapshot, appId);
-        if ((coverage === 'UNSUPPORTED' || coverage === 'UNKNOWN') && appSource(snapshot, appId) === 'shipped') {
+        return (coverage === 'UNSUPPORTED' || coverage === 'UNKNOWN') && appSource(snapshot, appId) === 'shipped';
+    }
+
+    function coverageBadge(snapshot, appId) {
+        if (isNextcloudDefaultCoverage(snapshot, appId)) {
             return `<span class="pm-badge pm-badge-nextcloud-default">${esc(translate('flz_permission_matrix', 'Nextcloud-Default'))}</span>`;
         }
-        return badge(coverage);
+        return badge(adapterCoverage(snapshot, appId));
     }
 
     /**
@@ -385,7 +403,7 @@
         return sections;
     }
 
-    function renderMatrix(snapshot, filters) {
+    function renderMatrix(snapshot, filters, options = {}) {
         if (!snapshot) {
             return empty(translate('flz_permission_matrix', 'Keine Matrixdaten vorhanden.'));
         }
@@ -396,7 +414,7 @@
             : availableColumns;
         const sections = matrixSections(snapshot, filters);
         const collapsedApps = new Set(filters.collapsedApps || []);
-        const columnCount = 4 + groups.length;
+        const columnCount = 2 + groups.length;
 
         if (!sections.length) {
             return empty(translate('flz_permission_matrix', 'Keine Matrixzeilen fuer diese Filter.'));
@@ -407,22 +425,83 @@
             const accessibleValue = group.type === 'family'
                 ? `${group.label}: ${cell.value}. ${translate('flz_permission_matrix', 'Einzelwerte')}: ${cell.title}`
                 : `${group.label}: ${cell.value}`;
-            return `<td class="pm-cell pm-cell-${cell.className}" title="${esc(cell.title)}" aria-label="${esc(accessibleValue)}">${esc(cell.value)}</td>`;
+            const writable = options.canManage && (options.writableRows || []).includes(row.row_key);
+            const rightAttrs = writable
+                ? ` data-cell-right="${esc(row.row_key)}" data-cell-group="${esc(group.key)}" role="button" tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Recht für diese Gruppe ändern'))}"`
+                : '';
+            // Änderungs-Icon nur wenn seit der letzten BR-Freigabe Änderungen für diese
+            // Zeile + Gruppe vorliegen (bei Familien: Änderung einer Mitgliedgruppe).
+            const rowChanges = (options.rowChanges || {})[row.row_key] || [];
+            const cellChanges = rowChanges.filter((change) => change.group_key === group.key
+                || (Array.isArray(group.groups) && group.groups.includes(change.group_key)));
+            const changeIcon = cellChanges.length
+                ? `<button type="button" class="pm-cell-change" data-cell-change="${esc(row.row_key)}" data-cell-change-group="${esc(group.key)}" title="${esc(translate('flz_permission_matrix', 'Änderungen seit der letzten Freigabe anzeigen'))}" aria-label="${esc(translate('flz_permission_matrix', 'Änderungen seit der letzten Freigabe anzeigen'))}">!</button>`
+                : '';
+            return `<td class="pm-cell pm-cell-${cell.className}${writable ? ' pm-cell-writable' : ''}"${rightAttrs} title="${esc(cell.title)}" aria-label="${esc(accessibleValue)}">${esc(cellGlyph(cell.value))}${changeIcon}</td>`;
         }).join('');
 
-        const matrixRow = (row) => `
+        // Status-Spalte: BR sieht einen Switch (an = grün, aus = rot); andere nur das Badge.
+        const statusCellAttrs = (row) => {
+            const status = String(row.status || 'UNKNOWN');
+            if (options.canApprove && ['APPROVED', 'NOT_APPROVED', 'CHANGED'].includes(status)) {
+                return status === 'APPROVED' ? ' class="pm-status-cell pm-freigabe-on"' : ' class="pm-status-cell pm-freigabe-off"';
+            }
+            return ' class="pm-status-cell"';
+        };
+
+        // Notizen sind getrennt: DPO-Bewertungsnotizen (cellNotes) und BR-Klärungsvermerke
+        // (brNotes). Jeder sieht die eigene Ablage als Editor-Button und die andere
+        // Seite read-only über ein Info-Icon („i“), sobald dort eine Notiz existiert.
+        const statusActions = (row) => {
+            const rowKey = row.row_key || '';
+            if (!rowKey) {
+                return '';
+            }
+            const dpoNotes = options.cellNotes || {};
+            const brNotes = options.brNotes || {};
+            const parts = [];
+            if (options.canManage) {
+                const note = dpoNotes[rowKey];
+                const hasNote = Boolean(note && note.note);
+                const label = translate('flz_permission_matrix', hasNote ? 'Notiz bearbeiten' : 'Notiz hinzufügen');
+                parts.push(`<button type="button" class="pm-cell-note${hasNote ? ' pm-cell-note-set' : ''}" data-cell-note="${esc(rowKey)}" title="${esc(label)}" aria-label="${esc(label)}">${esc(translate('flz_permission_matrix', 'Notiz'))}</button>`);
+                if (brNotes[rowKey] && brNotes[rowKey].note) {
+                    const infoLabel = translate('flz_permission_matrix', 'BR-Notiz anzeigen');
+                    parts.push(`<button type="button" class="pm-note-info" data-note-info="br" data-note-row="${esc(rowKey)}" title="${esc(infoLabel)}" aria-label="${esc(infoLabel)}">i</button>`);
+                }
+            } else if (options.canApprove) {
+                const note = brNotes[rowKey];
+                const hasNote = Boolean(note && note.note);
+                const label = translate('flz_permission_matrix', hasNote ? 'Klärungsvermerk bearbeiten' : 'Klärungsvermerk hinzufügen');
+                parts.push(`<button type="button" class="pm-cell-note${hasNote ? ' pm-cell-note-set' : ''}" data-br-note="${esc(rowKey)}" title="${esc(label)}" aria-label="${esc(label)}">${esc(translate('flz_permission_matrix', 'Klärung'))}</button>`);
+                if (dpoNotes[rowKey] && dpoNotes[rowKey].note) {
+                    const infoLabel = translate('flz_permission_matrix', 'DPO-Notiz anzeigen');
+                    parts.push(`<button type="button" class="pm-note-info" data-note-info="dpo" data-note-row="${esc(rowKey)}" title="${esc(infoLabel)}" aria-label="${esc(infoLabel)}">i</button>`);
+                }
+            }
+            return parts.join('');
+        };
+
+        // Eine Spalte beschreibt die Berechtigung vollstaendig (Objekt, Typ, Art,
+        // Detail/Regeln) — Berechtigung/Detail/Art sind zusammengelegt.
+        const matrixRow = (row, suppressDetail) => `
             <tr>
-                <th scope="row" class="pm-permission-cell">${esc(row.object)}<small>${esc(displayLabel(row.object_type))}</small></th>
-                <td class="pm-detail-cell">${renderAccessRules(row)}</td>
-                <td>${esc(row.permission_type)}</td>
-                <td>${statusBadge(row)}</td>
+                <th scope="row" class="pm-permission-cell">
+                    ${esc(row.object)}
+                    <small>${esc(displayLabel(row.object_type))} · ${esc(displayLabel(row.permission_type))}</small>
+                    ${suppressDetail ? '' : `<small class="pm-row-subline">${renderAccessRules(row)}</small>`}
+                </th>
+                <td${statusCellAttrs(row)}>${statusBadge(row, options)}${statusActions(row)}</td>
                 ${groupCells(row)}
             </tr>`;
 
         // App ohne Detailabdeckung: eine einzige Zeile, die App-Kopf UND die App-Nutzung
         // (mit ihren X-Zellen) vereint — keine doppelte App-Zeile, kein Leerraum.
+        // Bei Nextcloud-Default (Kern-Apps) entfaellt die Aufschlüsselung
+        // „1 Berechtigung / App-Verfügbarkeit / App-Nutzung“ — sie ergibt sich aus der Abdeckung.
         const flatRow = (section) => {
             const row = section.rows[0];
+            const nextcloudDefault = isNextcloudDefaultCoverage(snapshot, section.appId);
             return `
             <tr class="pm-app-heading pm-app-heading-flat">
                 <th scope="row" class="pm-permission-cell">
@@ -430,13 +509,12 @@
                         <strong>${esc(section.label)}</strong>
                         <code>${esc(section.appId)}</code>
                         <span class="pm-coverage">${translate('flz_permission_matrix', 'Detailabdeckung')} ${coverageBadge(snapshot, section.appId)}</span>
-                        <small>${esc(permissionCountLabel(section.rows.length))}</small>
+                        ${nextcloudDefault ? '' : `<small>${esc(permissionCountLabel(section.rows.length))}</small>`}
                     </span>
-                    <small class="pm-row-subline">${esc(row.detail || displayLabel(row.permission_type) || '')}</small>
+                    ${nextcloudDefault ? '' : `<small class="pm-row-subline">${esc(displayLabel(row.permission_type))}</small>
+                    <small class="pm-row-subline">${esc(row.detail || '')}${renderRuleList(row)}</small>`}
                 </th>
-                <td class="pm-detail-cell">${renderRuleList(row)}</td>
-                <td>${esc(row.permission_type)}</td>
-                <td>${statusBadge(row)}</td>
+                <td${statusCellAttrs(row)}>${statusBadge(row, options)}${statusActions(row)}</td>
                 ${groupCells(row)}
             </tr>`;
         };
@@ -463,8 +541,8 @@
             <div class="pm-table-wrap flz-table-wrap" data-pm-matrix-scroll tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Berechtigungsmatrix, horizontal scrollen'))}">
                 <table id="pm-matrix-table" class="pm-table flz-table">
                     <thead><tr>
-                        <th scope="col">Berechtigung</th><th scope="col" class="pm-detail-col">Detail</th><th scope="col">Art</th><th scope="col">Status</th>
-                        ${groups.map((group) => `<th scope="col"><button type="button" class="pm-group-head" data-group-focus="${esc(group.key)}" aria-pressed="${groupFilter === group.key ? 'true' : 'false'}">${esc(group.label)}${group.type === 'family' ? `<small>${groupCountLabel(group.count)}</small>` : ''}</button></th>`).join('')}
+                        <th scope="col">Berechtigung</th><th scope="col">${translate('flz_permission_matrix', 'BR-Freigabe')}</th>
+                        ${groups.map((group) => `<th scope="col" class="pm-group-col"><button type="button" class="pm-group-head" data-group-focus="${esc(group.key)}" aria-pressed="${groupFilter === group.key ? 'true' : 'false'}"${groupTitleAttr(group)}>${esc(group.label)}${group.type === 'family' ? `<small>${groupCountLabel(group.count)}</small>` : ''}</button></th>`).join('')}
                     </tr></thead>
                     ${sections.map((section) => {
                         const coverage = adapterCoverage(snapshot, section.appId);
@@ -488,7 +566,7 @@
                                     </button>
                                 </th>
                             </tr>
-                            ${collapsed ? '' : section.rows.map(matrixRow).join('')}
+                            ${collapsed ? '' : section.rows.map((row) => matrixRow(row, isNextcloudDefaultCoverage(snapshot, section.appId))).join('')}
                         </tbody>`;
                     }).join('')}
                 </table>
@@ -525,6 +603,30 @@
      * auswählen. Vorhandene Gruppen werden als Optionen angeboten, erkannte Kandidaten
      * (Organisationsvertrag bzw. Namensabgleich) sind vorausgewählt.
      */
+    function renderDpoSetup(dpo) {
+        if (!dpo) {
+            return empty(translate('flz_permission_matrix', 'Kein Erststart-Stand verfügbar.'));
+        }
+        const t = (text, params) => translate('flz_permission_matrix', text, params);
+        const done = Boolean(dpo.first_start_done);
+        const effective = dpo.effective_group || '—';
+        const groups = Array.isArray(dpo.groups) ? dpo.groups : [];
+        const options = groups.map((gid) => `<option value="${esc(gid)}"${gid === dpo.pinned_group ? ' selected' : ''}>${esc(gid)}</option>`).join('');
+        return `<section class="pm-dpo-setup" aria-labelledby="pm-dpo-heading">
+            <h3 id="pm-dpo-heading">${esc(t('DPO-Rolle (Datenschutzbeauftragte)'))}</h3>
+            <p>${esc(t('Beim Erststart wird die Rolle des Datenschutzbeauftragten eingerichtet, sofern keine vergleichbare Rolle gewählt wurde.'))}</p>
+            <p role="status">${esc(t('Status:'))} ${done ? esc(t('Erststart abgeschlossen')) : esc(t('Erststart offen'))} · ${esc(t('Effektive DPO-Gruppe:'))} <strong>${esc(effective)}</strong></p>
+            <label class="pm-setup-field">${esc(t('Vorhandene Gruppe als DPO-Rolle verwenden'))}
+                <select name="dpo_group" data-dpo-group>${options ? `<option value="">—</option>${options}` : ''}</select>
+            </label>
+            <div class="pm-dpo-actions">
+                <button type="button" data-dpo-action="select">${esc(t('Ausgewählte Gruppe verwenden'))}</button>
+                <button type="button" data-dpo-action="spawn">${esc(t('Datenschutzbeauftragte neu anlegen'))}</button>
+                <button type="button" data-dpo-action="defer">${esc(t('Später einrichten'))}</button>
+            </div>
+        </section>`;
+    }
+
     function renderSetup(setup) {
         if (!setup || !setup.roles) {
             return empty(translate('flz_permission_matrix', 'Kein Erststart-Stand verfügbar.'));
@@ -544,11 +646,18 @@
             'name-match': translate('flz_permission_matrix', 'Namensabgleich'),
         };
         const groups = Array.isArray(setup.groups) ? setup.groups : [];
+        const adminUrl = (window.OC && typeof window.OC.generateUrl === 'function')
+            ? window.OC.generateUrl('/settings/admin/flz_permission_matrix')
+            : '/settings/admin/flz_permission_matrix';
         const roleSelect = (role, required) => {
             const resolved = setup.roles[role] || { group_id: null, source: 'none', candidates: [] };
             const candidates = Array.isArray(resolved.candidates) ? resolved.candidates : [];
             const selected = resolved.group_id || (candidates[0] && candidates[0].group_id) || '';
-            const options = groups.map((gid) => `<option value="${esc(gid)}"${gid === selected ? ' selected' : ''}>${esc(gid)}</option>`).join('');
+            // Fehlende Gruppen (z. B. Vertragsgruppe, die auf der Instanz noch nicht
+            // existiert) werden als Neuanlage-Vorschlag "new:<name>" angeboten; das
+            // Anlegen erfolgt erst beim expliziten Speichern.
+            const options = groups.map((gid) => `<option value="${esc(gid)}"${gid === selected ? ' selected' : ''}>${esc(gid)}</option>`).join('')
+                + candidates.filter((c) => !groups.includes(c.group_id)).map((c) => `<option value="new:${esc(c.group_id)}"${c.group_id === selected ? ' selected' : ''}>${esc(c.group_id)} (${esc(translate('flz_permission_matrix', 'neu anlegen'))})</option>`).join('');
             const sources = candidates.map((c) => detectedLabels[c.detected_via] || c.detected_via).join(', ');
             const hint = [
                 sourceLabels[resolved.source] || resolved.source,
@@ -560,10 +669,17 @@
             </label>`;
         };
 
+        const setupDone = Boolean(setup.app_configured ?? setup.configured ?? false);
+        const incompleteNotice = setupDone ? '' : `
+                <p class="pm-notice pm-notice-warning" role="status">${esc(translate('flz_permission_matrix', 'Die Ersteinrichtung ist noch nicht abgeschlossen.'))}
+                    <a href="${esc(adminUrl)}">${esc(translate('flz_permission_matrix', 'Zum Adminbereich'))}</a>
+                </p>`;
+
         return `
             <section class="pm-setup-panel flz-box" aria-labelledby="pm-setup-heading">
                 <h2 id="pm-setup-heading">${esc(translate('flz_permission_matrix', 'Erststart: BR-Gruppen festlegen'))}</h2>
-                <p>${esc(translate('flz_permission_matrix', 'Legen Sie die kanonischen Gruppen für Betriebsratsmitglieder, Vorsitzende und Stellvertretende fest. Alle Apps der Suite nutzen dieselben Gruppen; vorhandene Gruppen werden erkannt und vorgeschlagen.'))}</p>
+                ${incompleteNotice}
+                <p>${esc(translate('flz_permission_matrix', 'Legen Sie die kanonischen Gruppen für Betriebsratsmitglieder, Vorsitzende und Stellvertretende fest. Alle Apps der Suite nutzen dieselben Gruppen; vorhandene Gruppen werden erkannt und vorgeschlagen, fehlende Gruppen können hier neu angelegt werden.'))}</p>
                 <form id="pm-setup-form" class="pm-setup-form">
                     ${roleSelect('member', true)}${roleSelect('chair', false)}${roleSelect('deputy', false)}
                     <button type="submit" data-setup-save>${esc(translate('flz_permission_matrix', 'Grundeinstellungen speichern'))}</button>
@@ -588,7 +704,7 @@
                     });
                     return `
                         <article class="pm-list-item flz-box">
-                            <h2>${esc(entry.label)}</h2>
+                            <h2${groupTitleAttr(entry)}>${esc(entry.label)}</h2>
                             <dl>
                                 <dt>${translate('flz_permission_matrix', 'Typ')}</dt><dd>${entry.type === 'family' ? translate('flz_permission_matrix', 'Gruppenfamilie') : translate('flz_permission_matrix', 'Einzelgruppe')}</dd>
                                 <dt>${translate('flz_permission_matrix', 'Bedeutung')}</dt><dd>${badge(entry.meaning_status || 'UNKNOWN')}</dd>
@@ -696,6 +812,39 @@
      * loeschen) — nicht familienbezogen. Daher erscheinen die Einzelgruppen
      * (pro Team/Rolle) als Spalten.
      */
+    /**
+     * Liefert das menschenlesbare Label zu einem Gruppenschlüssel (Familie oder
+     * Einzelgruppe/Mitglied) aus dem Gruppenkatalog; unbekannte Schlüssel fallen
+     * auf den Schlüssel selbst zurück (sichtbar, nie leer).
+     */
+    function groupLabel(snapshot, key) {
+        const wanted = String(key ?? '');
+        const catalog = Array.isArray(snapshot?.group_catalog) ? snapshot.group_catalog : [];
+        for (const entry of catalog) {
+            if (String(entry.key) === wanted) {
+                // Dialoge und Screenreader-Labels nutzen die Langform, die schmalen
+                // Spaltenköpfe dagegen entry.label (Kurzform, 2026-12-29 Simon).
+                return String(entry.full_label || entry.label || entry.key);
+            }
+            const members = Array.isArray(entry.members) ? entry.members : [];
+            const hit = members.find((member) => String(member.group) === wanted);
+            if (hit) {
+                return String(hit.label || hit.group);
+            }
+        }
+        return wanted;
+    }
+
+    /**
+     * Tooltip-Attribut für abgekürzte Gruppennamen: Sobald full_label von der
+     * Kurzform abweicht, wird die Langform als title ausgegeben (2026-12-29, Simon).
+     */
+    function groupTitleAttr(entry) {
+        const full = String(entry?.full_label ?? '');
+        const label = String(entry?.label ?? '');
+        return full !== '' && full !== label ? ` title="${esc(full)}"` : '';
+    }
+
     function groupColumns(snapshot, mode = 'summary') {
         if (mode === 'summary' && Array.isArray(snapshot.group_catalog) && snapshot.group_catalog.length > 0) {
             const columns = [];
@@ -709,22 +858,23 @@
                     return;
                 }
                 if (entry.type === 'family') {
-                    const members = new Map((Array.isArray(entry.members) ? entry.members : []).map((member) => [String(member.group), member]));
-                    (Array.isArray(entry.groups) ? entry.groups : []).forEach((group) => {
-                        const raw = String(group);
-                        columns.push({
-                            key: raw,
-                            label: String(members.get(raw)?.label || raw),
-                            type: 'group',
-                            groups: [raw],
-                            count: 1
-                        });
+                    // Familienansicht: eine aggregierte Spalte pro Familie — die
+                    // einzelnen Teams/Büros sind in dieser Ansicht NICHT als eigene
+                    // Spalten sichtbar (Einzelansicht ueber Modus "Einzelgruppen").
+                    columns.push({
+                        key: String(entry.key),
+                        label: String(entry.label || entry.key),
+                        full_label: String(entry.full_label || entry.label || entry.key),
+                        type: 'family',
+                        groups: Array.isArray(entry.groups) ? entry.groups.map(String) : [],
+                        count: Number(entry.count || (entry.groups || []).length || 1)
                     });
                     return;
                 }
                 columns.push({
                     key: String(entry.key),
                     label: String(entry.label || entry.key),
+                    full_label: String(entry.full_label || entry.label || entry.key),
                     type: entry.type === 'family' ? 'family' : 'group',
                     groups: Array.isArray(entry.groups) ? entry.groups.map(String) : [],
                     count: Number(entry.count || (entry.groups || []).length || 1)
@@ -876,6 +1026,102 @@
     }
 
     /**
+     * Reiner Geometrie-Helfer für die gedrehten Gruppen-Spaltenköpfe: Ein um
+     * 45° gedrehtes Label-Box (Breite w, Höhe h) ragt um (w + h) * sin(45°) über
+     * den Zellboden hinaus. Die Header-Zelle ist quadratisch (Höhe = Breite =
+     * cellHeight), also braucht nur der Anteil über cellHeight Platz oberhalb
+     * der Kopfzeile, damit der Text in voller Länge sichtbar bleibt.
+     */
+    function rotatedGroupHeaderPadding(labelBoxes, cellHeight) {
+        const maxExtent = (labelBoxes || []).reduce((max, box) => Math.max(max, ((box?.width || 0) + (box?.height || 0)) * Math.SQRT1_2), 0);
+        return Math.max(0, Math.ceil(maxExtent - (cellHeight || 0)));
+    }
+
+    /**
+     * Effektive Höhe der gepinnten Kopfzeile: Zellhöhe plus Überstand der
+     * gedrehten Überschriften. bindStickyMatrixHeader() klemmt daran, damit
+     * beim vertikalen Scrollen kein Content unter den Überschriften durchläuft.
+     */
+    function groupHeaderExtent(labelBoxes, cellHeight) {
+        return (cellHeight || 0) + rotatedGroupHeaderPadding(labelBoxes, cellHeight);
+    }
+
+    /**
+     * Reiner Geometrie-Helfer für sticky App-Überschriftenzeilen: Wie weit
+     * darf die Überschrift eines App-Abschnitts (tbody.pm-app-section) nach
+     * unten verschoben werden, damit sie an der Klemmkante stickTop klebt,
+     * ohne den eigenen Abschnitt zu verlassen? Der Versatz ist auf
+     * sectionBottom - headingHeight - sectionTop begrenzt, damit die
+     * Überschrift nie über die letzte Berechtigungszeile des Apps hinausragt.
+     */
+    function appHeadingOffset(sectionTop, sectionBottom, headingHeight, stickTop) {
+        const maxOffset = (sectionBottom - sectionTop) - (headingHeight || 0);
+        if (maxOffset <= 0) {
+            return 0;
+        }
+        return Math.max(0, Math.min(stickTop - sectionTop, maxOffset));
+    }
+
+    /**
+     * Misst die gerenderten Gruppen-Header und setzt am horizontalen Scroll-Wrapper
+     * genau so viel padding-top, dass die 45° gedrehten Überschriften in voller
+     * Länge sichtbar sind und nicht am oberen Rand abgeschnitten werden. Die
+     * Label laufen dabei in die Nachbarspalten hinein (overflow: visible), sodass
+     * die Überschriften diagonal aneinanderliegen. Misst erneut bei Resize und
+     * nachgeladenen Schriften; Cleanup stellt den alten padding-top-Wert wieder her.
+     */
+    function fitRotatedGroupHeaders(root) {
+        root.__pmRotatedHeaderCleanup?.();
+        const tableWrap = root.querySelector('[data-pm-matrix-scroll]');
+        const thead = root.querySelector('#pm-matrix-table thead');
+        if (!tableWrap || !thead || !tableWrap.style) {
+            return () => {};
+        }
+        let previous = tableWrap.style.paddingTop || '';
+        let previousRight = tableWrap.style.paddingRight || '';
+        const apply = () => {
+            const cells = Array.from(thead.querySelectorAll('th.pm-group-col'));
+            const heads = Array.from(thead.querySelectorAll('th.pm-group-col .pm-group-head'));
+            const cellHeight = cells[0]?.offsetHeight || 0;
+            const boxes = heads.map((head) => ({ width: head.offsetWidth || 0, height: head.offsetHeight || 0 }));
+            const padding = rotatedGroupHeaderPadding(boxes, cellHeight);
+            tableWrap.style.paddingTop = padding > 0 ? `${padding}px` : '';
+            // gleiches padding rechts: das letzte gedrehte Label ragt um denselben
+            // Betrag über die letzte Spalte hinaus und darf nicht am Wrap-Rand
+            // (overflow-x) abgeschnitten werden
+            tableWrap.style.paddingRight = padding > 0 ? `${padding}px` : '';
+        };
+        apply();
+        window.addEventListener?.('resize', apply);
+        window.addEventListener?.('load', apply);
+        const fonts = document.fonts;
+        const onFonts = () => apply();
+        fonts?.addEventListener?.('loadingdone', onFonts);
+        fonts?.ready?.then?.(onFonts);
+        // Erstes Rendern kann in einem versteckten Tab-Panel passieren (Maße = 0):
+        // Sobald der Wrap sichtbar wird, feuert der ResizeObserver und misst nach.
+        const ResizeObserverClass = window.ResizeObserver;
+        const resizeObserver = ResizeObserverClass ? new ResizeObserverClass(() => apply()) : null;
+        resizeObserver?.observe(tableWrap);
+        if (thead) {
+            resizeObserver?.observe(thead);
+        }
+        const cleanup = () => {
+            window.removeEventListener?.('resize', apply);
+            window.removeEventListener?.('load', apply);
+            fonts?.removeEventListener?.('loadingdone', onFonts);
+            resizeObserver?.disconnect();
+            tableWrap.style.paddingTop = previous;
+            tableWrap.style.paddingRight = previousRight;
+            if (root.__pmRotatedHeaderCleanup === cleanup) {
+                delete root.__pmRotatedHeaderCleanup;
+            }
+        };
+        root.__pmRotatedHeaderCleanup = cleanup;
+        return cleanup;
+    }
+
+    /**
      * Haelt die Kopfzeile der Matrix beim vertikalen Scrollen sichtbar.
      *
      * Zusammenspiel:
@@ -898,16 +1144,33 @@
         }
 
         const headerCells = Array.from(thead.querySelectorAll('th'));
+        // Aufklappbare App-Abschnitte (ohne Flat-Zeilen): Deren Überschriftenzeile
+        // klemmt beim vertikalen Scrollen direkt unterhalb des Tabellenkopfs.
+        const appSections = Array.from(table.querySelectorAll?.('tbody.pm-app-section:not(.pm-app-section-flat)') || [])
+            .map((section) => ({ section, heading: section.querySelector('tr.pm-app-heading th') }))
+            .filter((entry) => entry.heading);
         const clear = () => {
             headerCells.forEach((cell) => { cell.style.transform = ''; });
+            appSections.forEach(({ heading }) => {
+                heading.style.transform = '';
+                heading.classList?.remove('pm-app-heading-pinned');
+            });
             table.classList?.remove('pm-table-head-pinned');
+            tableWrap.style?.removeProperty?.('--pm-header-dy');
+            tableWrap.style?.removeProperty?.('--pm-header-strip-height');
+            tableWrap.style?.removeProperty?.('--pm-header-strip-width');
+            appRoot.style?.removeProperty?.('--pm-header-height');
         };
         const update = () => {
             clear();
             if (typeof tableWrap.getBoundingClientRect !== 'function' || typeof appRoot.getBoundingClientRect !== 'function') {
                 return;
             }
-            const headerHeight = thead.offsetHeight || headerCells[0]?.offsetHeight || 0;
+            // Effektive Header-Höhe inkl. Überstand der gedrehten Überschriften
+            // (padding-top des Wraps), damit gepinnte Kopfzeile die ganzen Label
+            // fasst und kein Content unter den Überschriften durchscrollt.
+            const headerHeight = (thead.offsetHeight || headerCells[0]?.offsetHeight || 0)
+                + (parseFloat(tableWrap.style?.paddingTop) || 0);
             if (!headerHeight) {
                 return;
             }
@@ -915,11 +1178,32 @@
             const wrapRect = tableWrap.getBoundingClientRect();
             const desiredTop = Math.min(Math.max(appRect.top, wrapRect.top), wrapRect.bottom - headerHeight);
             const dy = Math.round(desiredTop - wrapRect.top);
-            if (dy <= 0) {
-                return;
+            if (dy > 0) {
+                headerCells.forEach((cell) => { cell.style.transform = `translateY(${dy}px)`; });
+                table.classList?.add('pm-table-head-pinned');
+                // Deckender Streifen hinter die gepinnte Kopfzeile (inkl. des
+                // Überstands der gedrehten Label), damit kein Content durch die
+                // transparenten Bereiche hindurchscheint.
+                tableWrap.style?.setProperty?.('--pm-header-dy', `${dy}px`);
+                tableWrap.style?.setProperty?.('--pm-header-strip-height', `${headerHeight}px`);
+                tableWrap.style?.setProperty?.('--pm-header-strip-width', `${tableWrap.scrollWidth || 0}px`);
             }
-            headerCells.forEach((cell) => { cell.style.transform = `translateY(${dy}px)`; });
-            table.classList?.add('pm-table-head-pinned');
+            // Effektive Kopfhöhe als scroll-margin-top für das Zeilensnapping
+            // (scroll-snap-align: start auf den tbody-Zeilen), damit keine Zeile
+            // halb unter der gepinnten Kopfzeile stehen bleibt.
+            appRoot.style?.setProperty?.('--pm-header-height', `${headerHeight}px`);
+            // App-Überschriften klemmem direkt unterhalb des (gepinnten oder
+            // natürlichen) Tabellenkopfs, solange ihre Berechtigungszeilen
+            // durchlaufen.
+            const stickTop = desiredTop + headerHeight;
+            appSections.forEach(({ section, heading }) => {
+                const rect = section.getBoundingClientRect();
+                const offset = appHeadingOffset(rect.top, rect.bottom, heading.offsetHeight || 0, stickTop);
+                if (offset > 0) {
+                    heading.style.transform = `translateY(${offset}px)`;
+                    heading.classList?.add('pm-app-heading-pinned');
+                }
+            });
         };
 
         appRoot.addEventListener('scroll', update, { passive: true });
@@ -943,6 +1227,62 @@
         return cleanup;
     }
 
+    // Kurzform eines Änderungseintrags: „entzogen am 29.12.26 durch user“.
+    // Die vollständigen Vorher/Nachher-Werte bleiben serverseitig im Audit-Log.
+    function changeInfo(change) {
+        const actionLabel = change.action === 'grant'
+            ? translate('flz_permission_matrix', 'gewährt')
+            : translate('flz_permission_matrix', 'entzogen');
+        const date = String(change.created_at || '').slice(0, 10).split('-');
+        const shortDate = date.length === 3 ? `${date[2]}.${date[1]}.${String(date[0]).slice(2)}` : String(change.created_at || '');
+        return translate('flz_permission_matrix', '{action} am {date} durch {user}')
+            .replace('{action}', actionLabel)
+            .replace('{date}', shortDate)
+            .replace('{user}', String(change.actor || '-'));
+    }
+
+    // Änderungen-Tab (BPM-RIGHT-CHANGE): revisionssichere Liste aller
+    // Rechteänderungen im Zeitraum; Grant/Revoke-Wechsel je Zeile+Gruppe
+    // werden als Sequenz markiert, damit der BR sie prüfen kann.
+    function renderChanges(changes) {
+        if (!Array.isArray(changes) || !changes.length) {
+            return empty(translate('flz_permission_matrix', 'Keine Rechteänderungen im Zeitraum.'));
+        }
+        const seen = new Set();
+        const rows = changes.map((change) => {
+            const seqKey = change.row_key + '|' + change.group_key;
+            const sequence = seen.has(seqKey);
+            seen.add(seqKey);
+            const actionLabel = change.action === 'grant'
+                ? translate('flz_permission_matrix', 'gewährt')
+                : translate('flz_permission_matrix', 'entzogen');
+            const badgeClass = change.action === 'grant' ? 'pm-badge-green' : 'pm-badge-red';
+            const seqNote = sequence
+                ? `<small>${esc(translate('flz_permission_matrix', ' Teil einer Sequenz (gewährt/entzogen innerhalb des Zeitraums)'))}</small>`
+                : '';
+            return `<tr class="pm-change-row${sequence ? ' pm-change-sequence' : ''}">
+                <td>${esc(change.created_at)}</td>
+                <td>${esc(change.actor)}</td>
+                <td>${esc(change.object)} <small>(${esc(change.object_type)}${change.app_id ? ' · ' + esc(change.app_id) : ''})</small></td>
+                <td>${esc(change.group_key)}</td>
+                <td><span class="pm-badge ${badgeClass}">${esc(actionLabel)}</span>${seqNote}</td>
+                <td>${esc(changeInfo(change))}</td>
+            </tr>`;
+        }).join('');
+
+        return `<div class="pm-table-wrap flz-table-wrap"><table class="pm-table flz-table">
+            <thead><tr>
+                <th scope="col">${translate('flz_permission_matrix', 'Zeitpunkt')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Actor')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Objekt')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Gruppe')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Aktion')}</th>
+                <th scope="col">${translate('flz_permission_matrix', 'Info')}</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table></div>`;
+    }
+
     window.PermissionMatrix = window.PermissionMatrix || {};
     window.PermissionMatrix.render = {
         byId,
@@ -952,11 +1292,14 @@
         displayLabel,
         renderOverview,
         renderMatrix,
+        renderChanges,
+        changeInfo,
         renderApps,
         renderGroups,
         renderDiffs,
         renderSnapshots,
         renderSetup,
+        renderDpoSetup,
         fillFilters,
         formatTimestamp,
         adapterCoverage,
@@ -964,8 +1307,13 @@
         renderCoverageClusters,
         matrixSections,
         groupColumns,
+        groupLabel,
         aggregateCell,
         bindMatrixScrollTrack,
-        bindStickyMatrixHeader
+        bindStickyMatrixHeader,
+        rotatedGroupHeaderPadding,
+        groupHeaderExtent,
+        appHeadingOffset,
+        fitRotatedGroupHeaders
     };
 })();

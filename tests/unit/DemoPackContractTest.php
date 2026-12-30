@@ -176,17 +176,11 @@ namespace {
             throw new RuntimeException("Demokonto {$uid} fehlt nach der Installation.");
         }
     }
-    $demoGroup = $groups->get('flz-demo-matrix');
-    if ($demoGroup === null) {
-        throw new RuntimeException('Die Demo-Gruppe flz-demo-matrix fehlt nach der Installation.');
+    if ($groups->get('BR-Vorsitzende') !== null) {
+        throw new RuntimeException('install() darf die Demo-Gruppe flz-demo-matrix nicht automatisch anlegen.');
     }
-    foreach (['flz-demo-matrix-reviewer', 'flz-demo-matrix-viewer'] as $uid) {
-        if (!$demoGroup->inGroup($users->get($uid))) {
-            throw new RuntimeException("Demokonto {$uid} ist nicht Mitglied der Demo-Gruppe flz-demo-matrix.");
-        }
-    }
-    if (($installed['groups'] ?? []) !== ['flz-demo-matrix']) {
-        throw new RuntimeException('install() muss die Demo-Gruppe als app-eigenen Demo-Content melden.');
+    if (!in_array('BR-Vorsitzende', $installed['accounts']['proposedGroups'] ?? [], true)) {
+        throw new RuntimeException('install() muss die Demo-Gruppe flz-demo-matrix als Neuanlage-Vorschlag melden.');
     }
     if (!$pack->isActive()) {
         throw new RuntimeException('Nach install() muss der Demo-Content aktiv gemeldet werden.');
@@ -199,15 +193,15 @@ namespace {
     }
 
     $cleaned = $pack->cleanup();
-    if (($cleaned['deletedUsers'] ?? 0) !== 2 || ($cleaned['deletedGroups'] ?? 0) !== 1) {
-        throw new RuntimeException('cleanup() muss beide Demokonten und die Demo-Gruppe entfernen.');
+    if (($cleaned['deletedUsers'] ?? 0) !== 2 || ($cleaned['deletedGroups'] ?? 0) !== 0) {
+        throw new RuntimeException('cleanup() muss beide Demokonten entfernen; die nie angelegte Demo-Gruppe wird nicht gelöscht.');
     }
     foreach (['flz-demo-matrix-reviewer', 'flz-demo-matrix-viewer'] as $uid) {
         if ($users->get($uid) !== null) {
             throw new RuntimeException("Demokonto {$uid} wurde nicht entfernt.");
         }
     }
-    if ($groups->get('flz-demo-matrix') !== null) {
+    if ($groups->get('BR-Vorsitzende') !== null) {
         throw new RuntimeException('Die Demo-Gruppe flz-demo-matrix wurde nicht entfernt.');
     }
     if ($users->get('real-user') === null || $foreignUser->deleted) {

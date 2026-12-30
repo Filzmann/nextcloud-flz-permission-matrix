@@ -5,13 +5,92 @@ Produktentscheidungen und Freigabegates. Der aktuelle Coverage-Stand steht in
 `README.md`, erledigte Änderungen in `CHANGELOG.md` und geltende
 Architektur in `docs/architecture.md`.
 
+## Fachliche Weiterentwicklung 2026-12-28 (beauftragt Simon)
+
+### BPM-DPO-FIRSTSTART – DPO-Rolle beim Erststart spawnen
+
+- Auftrag: Beim Erststart der App (Erststart-Tab `setup`) wird die Rolle des
+  Datenschutzbeauftragten eingerichtet, sofern keine vergleichbare Rolle
+  gewählt wurde.
+- Designentscheidungen:
+  - Kanonische DPO-Gruppe bleibt `Datenschutzbeauftragte` (Konvention aus
+    flz_organization `DPO_GROUP` und flz_data_protection). App-lokale Pinne
+    `AppConfig dpo_group` (leer = nicht gepinnt); wirksam ist die Pinne, sonst
+    die kanonische Gruppe, sofern sie existiert.
+  - Der Erststart-Dialog bietet: (a) vorhandene Gruppe als DPO-Rolle wählen
+    (Pinne `dpo_group`), (b) kanonische Gruppe `Datenschutzbeauftragte` neu
+    spawnen via flz_shared `GroupProvisioningService::ensureGroups`
+    (idempotent), (c) „Später einrichten“. Ohne Auswahl wird beim Abschluss
+    die kanonische Gruppe gespawnt.
+  - Erststart gilt als abgeschlossen (`first_start_done=1`), sobald BR-Setup
+    oder DPO gespeichert oder ausdrücklich verschoben wurde. Admin-only
+    Seite, Schreibendpunkte CSRF-geschützt + serverseitiger Admin-Check +
+    `AdminWriteService::assertOptIn` + Audit.
+- Gleiche Erststart-Logik in `flz_data_protection` (eigene Erststart-Seite,
+  Umleitung von `page#index` für native Admins bis `first_start_done=1`).
+- Erledigt 2026-12-28 in `flz_permission_matrix` und `flz_data_protection`
+  (siehe CHANGELOG.md).
+
+### BPM-CELL-EDIT – Matrixzellen direkt bearbeiten (Bewertung)
+
+- Auftrag: Matrix editierbar machen — Zellen direkt bearbeiten.
+- Designentscheidung: Ist-Rechte aus Scans bleiben read-only (Kernprinzip
+  „dokumentiert und bewertet, verändert nicht“). Editierbar sind
+  ausschließlich app-eigene Bewertungs-Metadaten pro Matrixzeile
+  (z. B. Notiz/Risiko-Override), persistiert in eigener Tabelle
+  (additive, idempotente Migration + Versions-Bump). Schreibendpunkt
+  CSRF-geschützt, Admin-Check, `AdminWriteService::assertOptIn`, Audit mit
+  Alt-/Neuwerten; Allow/Deny-Tests inkl. Fremdobjekt- und Manipulationsfällen.
+- Erledigt 2026-12-28 (siehe CHANGELOG.md): Tabelle `flz_pm_cell_notes`
+  (Migration `Version000003Date202612280001`, Versions-Bump 0.4.0), neue
+  AdminWriteContract-Domäne `cell_note` mit `GET /api/cell-notes`,
+  `POST /api/cell-note`, `DELETE /api/cell-note/{rowKey}`; Notizen landen in
+  `api#state` (`cell_notes`, nur `can_manage`) und sind in der Matrix als
+  eigener Button je Zeile editierbar (`pm-cell-note`, Dialog in `main.js`).
+
+### BPM-RIGHT-CHANGE – Rechte gewähren/entfernen mit BR-Prüfpfad (beauftragt Simon 2026-12-28)
+
+- Auftrag: Die Matrix ist auch dafür da, dass die DPO Rechte gewähren und
+  entfernen kann. Wichtig ist nur, dass die Änderung festgehalten wird, damit
+  der Betriebsrat sie beim nächsten Check überprüfen kann — inklusive
+  Grant→Revoke- (bzw. Revoke→Grant-) Sequenzen innerhalb des
+  Überprüfungszeitraums.
+- Designentscheidungen:
+  - Jede Änderung läuft über einen eigenen Schreibendpunkt
+    `POST /api/right-change` (Domäne `right_change` des AdminWriteContract V1,
+    additiv): `assertCanManage` + CSRF + explizites Opt-in + Audit. Die
+    Ist-Änderung selbst erfolgt über einen Writer je Rechtequelle
+    (`RightWriterInterface` + Registry); Zeilen ohne freigegebenen Writer
+    werden strukturiert abgelehnt (HTTP 400, kein Zustand geändert).
+    Erster Writer: App-Gruppenrechte (App-Nutzung) über das native
+    AppConfig-Schlüssel `enabled` der jeweiligen App (identische Ablage, die
+    der Core liest).
+  - Jede erfolgreiche Änderung landet in der eigenen Tabelle
+    `flz_pm_right_changes` (additive idempotente Migration + Versions-Bump) mit
+    row_key, Objekt, Gruppe, Aktion (grant/revoke), Vorher/Nachher, Actor und
+    Zeitstempel.
+  - BR-Prüfung: eigener Tab „Änderungen“ mit Zeitraumfiltern (von/bis); die
+    Liste ist für alle View-Berechtigten lesbar (`GET /api/right-changes`),
+    schreibend bleibt DPO-only. Grant- und Revoke-Einträge desselben
+    row_key+Gruppe im Zeitraum werden als Sequenz hervorgehoben.
+  - Kernprinzip „dokumentiert und bewertet, verändert nicht“ aus AGENTS.md wird
+    durch diesen Auftrag (Simon 2026-12-28) für DPO-Schreibzugriffe
+    aufgehoben; die read-only-Projektion der Scan-Daten bleibt unberührt.
+- Erledigt 2026-12-29 (siehe CHANGELOG.md): Tabelle `flz_pm_right_changes`
+  (Migration `Version000004Date202612290001`, Versions-Bump 0.5.0), Domäne
+  `right_change` mit `POST /api/right-change` und lesendem
+  `GET /api/right-changes`; Writer-Registry mit `AppGroupWriter` (native
+  AppConfig `enabled`), alle anderen Zeilen strukturiert abgelehnt. UI: Tab
+  „Änderungen“ mit Zeitraumfilter (Sequenz-Markierung) und Grant/Revoke-Dialog
+  je schreibbarer Zelle.
+
 ## Nextcloud-Kompatibilitätsgate
 
 ### BPM-ORGANIZATION-V1-LIFECYCLE – realen Provider-Lifecycle belegen
 
 Erledigt 2026-12-08 (beauftragter Runtime-Lauf, Evidence
 `docs/compatibility-evidence-2026-12-08.md`, Rohdaten in
-`/home/filzmann/br-compat-gate/work/evidence-pm-lifecycle-nc34-20261208/`):
+`br-compat-gate/work/evidence-pm-lifecycle-nc34-20261208/`):
 auf NC 34.0.6 (sha256-verifiziert) in isolierter DDEV-Instanz — Fresh Install
 mit Provider (org VALID, BR-Snapshot valid), Deaktivierung und Entfernung von
 flz_organization (jeweils org MISSING, semantische Gruppen leer/UNKNOWN,
@@ -23,7 +102,7 @@ VALID). Runner: `tests/organization-lifecycle-nc34-ddev.sh`.
 Erledigt 2026-12-08 (beauftragt, RC=0): volle Matrix über alle 18 Apps —
 fresh 33/34/35/36 + upgrade 33→34, 34→35, 35→36, alle Stages grün (Evidence
 `docs/compatibility-evidence-2026-12-08.md`, Rohdaten
-`/home/filzmann/br-compat-gate/work/evidence-rc-20261208/`). Deklarierte
+`br-compat-gate/work/evidence-rc-20261208/`). Deklarierte
 Range 33–35 vollständig nachgewiesen; NC36-master grün als Zukunftsobergrenze
 (`max-version` bleibt 35 bis zur offiziellen NC-36-Freigabe). `min-version`
 bleibt 33. Der regelmäßige Entwicklungsruntime-Check ist davon getrennt und
@@ -128,11 +207,11 @@ bleiben sprachneutral. Eine Exportlocale muss reproduzierbar sein.
 
 - Aufgabe: Store-Upload nach Freigabe; Compliance-Bundle mit flz_data_protection + flz_organization planen (Permission-Audit + Art.-15-Auskunft als Paket für Behörden/KMU, NC-Store-Nische schwach besetzt).
 - Begründung: P2-Empfehlung Compliance-Bundle (organization + permission_matrix + data_protection) für Behörden/KMU mit schwach besetzter NC-Store-Nische (Parent `docs/market-analysis/roadmap-empfehlungen.md`, `docs/market-analysis/produkte/flz_permission_matrix.md`).
-- Status: offen. Stand 08.12.2026: Zertifikats-PR nextcloud/app-certificate-requests#1571 gestellt (Branch `cert-flz_permission_matrix`, DCO grün, AI-Section im Template vollständig) — wartet auf Review/Merge; danach crt holen + signierten Kandidaten bauen + Store-Upload (Freigabe Simon).
+- Status: offen. Stand 28.12.2026: Zertifikats-PR nextcloud/app-certificate-requests#1571 **gemerged 2026-12-10T16:20:07Z** (mgallien). `flz_permission_matrix.crt` aus upstream master geholt (`~/.nextcloud/certificates/flz_permission_matrix.crt`, SHA-256 `a16b6f546e9d427120c86743be0b09ad81a397b0fdc80105cec9361c01c66d93`) und verifiziert: CN=flz_permission_matrix, Issuer NC Code Signing Intermediate, gültig bis 2037-03-17, key↔cert-Pubkey-Match OK. Verbleibend: signierten Kandidaten bauen + Store-Upload (Freigabe Simon).
 - Gate: Freigabe Simon
 
 ### MKT-PM-03 – DP-10 schreibende Matrix-Oberfläche weiterführen
 
 - Aufgabe: DP-10 schreibende Matrix-Oberfläche (BPM-WRITE-UI) gemäß ADR-0003-Erweiterung weiterführen.
 - Begründung: Der freigegebene schreibende Verwaltungsvertrag differenziert das Compliance-Angebot gegenüber reinen Audit-Apps im Marktvergleich (Parent `docs/market-analysis/produkte/flz_permission_matrix.md`, `docs/market-analysis/review-2026-12-06.md`).
-- Status: umgesetzt und gebündelt 2026-12-08 — schreibende Aktionen (Scan, Baseline, BR-Gruppen/Erststart, Einstellungen, Admin-Freigaben) sind vollständig im zugänglichen Verwaltungs-Overlay (`pm-manage-overlay`) gebündelt; alle Schreibendpunkte erzwingen serverseitig `AdminWriteService::assertOptIn` (explizites Opt-in, keine truthy-Koercion) + app-lokales Audit mit Alt-/Neuwerten. JS-Smoke deckt alle fünf Overlay-Aktionen ab. Der ehemals hier als offen geführte Provider-Lifecycle auf NC 34 (BPM-ORGANIZATION-V1-LIFECYCLE) und die RC-Kompatibilitätsmatrix (BPM-NC-COMPAT) sind inzwischen erledigt — siehe Abschnitte oben und `docs/compatibility-evidence-2026-12-08.md` (Runtime-Läufe 2026-12-08, Evidence unter `/home/filzmann/br-compat-gate/work/`).
+- Status: umgesetzt und gebündelt 2026-12-08 — schreibende Aktionen (Scan, Baseline, BR-Gruppen/Erststart, Einstellungen, Admin-Freigaben) sind vollständig im zugänglichen Verwaltungs-Overlay (`pm-manage-overlay`) gebündelt; alle Schreibendpunkte erzwingen serverseitig `AdminWriteService::assertOptIn` (explizites Opt-in, keine truthy-Koercion) + app-lokales Audit mit Alt-/Neuwerten. JS-Smoke deckt alle fünf Overlay-Aktionen ab. Der ehemals hier als offen geführte Provider-Lifecycle auf NC 34 (BPM-ORGANIZATION-V1-LIFECYCLE) und die RC-Kompatibilitätsmatrix (BPM-NC-COMPAT) sind inzwischen erledigt — siehe Abschnitte oben und `docs/compatibility-evidence-2026-12-08.md` (Runtime-Läufe 2026-12-08, Evidence unter `br-compat-gate/work/`).

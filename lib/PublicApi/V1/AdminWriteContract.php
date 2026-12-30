@@ -25,16 +25,34 @@ namespace OCA\FlzPermissionMatrix\PublicApi\V1;
  * /apps/flz_permission_matrix/api/baseline). Version und Domänenliste bleiben
  * V1-kompatibel (ADR 0005: nur additive Erweiterungen öffentlicher APIs); die
  * Demo-Pack-Schreibendpunkte (DC-01) bleiben bewusst außerhalb dieses Vertrags.
+ *
+ * Additiv 2026-12-28 (BPM-DPO-FIRSTSTART): Die Domäne `config` führt neben
+ * POST /api/config nun auch POST /api/dpo-setup (DPO-Rolle beim Erststart:
+ * vorhandene Gruppe pinnen, kanonische Gruppe spawnen oder „Später
+ * einrichten“). Weiterhin V1-kompatibel und opt-in-pflichtig.
+ *
+ * Additiv 2026-12-28 (BPM-CELL-EDIT): Neue Domäne `cell_note` für
+ * Bewertungs-Notizen pro Matrixzeile (POST /api/cell-note, DELETE
+ * /api/cell-note/{rowKey}). Ist-Rechte bleiben read-only; der Vertrag bleibt
+ * V1-kompatibel.
+ *
+ * Additiv 2026-12-29 (BPM-RIGHT-CHANGE): Neue Domäne `right_change` für
+ * DPO-Rechteänderungen (POST /api/right-change: grant/revoke je Matrixzeile
+ * und Gruppe über einen Writer der Rechtequelle). Jede Änderung wird
+ * revisionssicher festgehalten (flz_pm_right_changes), damit der BR sie im
+ * Überprüfungszeitraum prüfen kann. Der Vertrag bleibt V1-kompatibel.
  */
 final class AdminWriteContract {
     public const VERSION = '1.0';
 
     /** @var array<string,string> Domäne => Route */
     public const WRITE_ROUTES = [
-        'config' => 'POST /apps/flz_permission_matrix/api/config',
+        'config' => 'POST /apps/flz_permission_matrix/api/config | POST /apps/flz_permission_matrix/api/dpo-setup',
         'baseline' => 'POST /apps/flz_permission_matrix/api/baseline/{snapshotId} | DELETE /apps/flz_permission_matrix/api/baseline',
         'scan' => 'POST /apps/flz_permission_matrix/api/scan',
         'admin_grant' => 'POST|DELETE /apps/flz_permission_matrix/api/admin/full-access[/{targetUid}]',
+        'cell_note' => 'POST /apps/flz_permission_matrix/api/cell-note | DELETE /apps/flz_permission_matrix/api/cell-note/{rowKey}',
+        'right_change' => 'POST /apps/flz_permission_matrix/api/right-change',
     ];
 
     /** @return list<string> */

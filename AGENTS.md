@@ -20,7 +20,16 @@ Nextcloud-Berechtigungen bereit. Sie ist keine Gremien-Arbeits-App.
 
 Kernprinzipien:
 
-- Die App dokumentiert und bewertet Berechtigungen, veraendert sie aber nicht.
+- Die App dokumentiert und bewertet Berechtigungen. Schreibzugriffe auf Rechte
+  sind ausschließlich der Rolle des Datenschutzbeauftragten vorbehalten
+  (BPM-RIGHT-CHANGE, Entscheidung Simon 2026-12-28): Die DPO legt alle Rechte
+  fest, die native Nextcloud-Administration tut das nicht mehr über diese App.
+  Jede Rechteänderung läuft über einen Writer je Rechtequelle
+  (standardisierte öffentliche Schreibmuster, z. B. App-Gruppenbeschränkung
+  über die native AppConfig-Ablage `enabled`) und wird revisionssicher in
+  `flz_pm_right_changes` festgehalten, damit der Betriebsrat sie im
+  Überprüfungszeitraum prüfen kann. Zeilen ohne Writer bleiben read-only und
+  werden strukturiert abgelehnt.
 - Nicht auslesbare, unbekannte oder nicht adaptergestuetzte Berechtigungen duerfen nie als freigegeben erscheinen.
 - Aktivierte Apps ohne Detailadapter werden als `UNSUPPORTED` bzw. im Strict Mode compliance-relevant markiert.
 - Standardexporte enthalten keine Passwoerter, Tokens, privaten Schluessel, Dateiinhalte oder personenbezogenen Dateipfade.
@@ -96,6 +105,13 @@ Wichtige Pruefungen:
   öffentlichen flz_organization-V1-Vertrag sowie fuer die feste native Gruppe
   `Datenschutzbeauftragte` erlaubt. Fehlt der BR-Provider oder ist er
   deaktiviert, inkompatibel oder ungültig, entsteht daraus kein Zugriff.
+- Rechte gewähren und entziehen darf ausschließlich die Gruppe
+  `Datenschutzbeauftragte` über die Domäne `right_change` des
+  AdminWriteContract V1 (`POST /api/right-change`, Opt-in + CSRF + Audit +
+  revisionssicherer Eintrag in `flz_pm_right_changes`). Der Betriebsrat liest
+  die Änderungen im Tab „Änderungen“ (`GET /api/right-changes`) und kann sie
+  im Überprüfungszeitraum nachvollziehen, inklusive Grant→Revoke-Sequenzen.
+  Nativer Nextcloud-Adminstatus allein berechtigt nicht zum Ändern von Rechten.
 - BR-Leserechte sind nicht app-lokal konfigurierbar oder entziehbar.
   App-Konfiguration und Baseline-Freigabe bleiben
   `Datenschutzbeauftragte` vorbehalten. Nextcloud-Admins erhalten fachlichen

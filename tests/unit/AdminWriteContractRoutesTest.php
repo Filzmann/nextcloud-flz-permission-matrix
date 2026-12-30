@@ -14,7 +14,7 @@ $contract = \OCA\FlzPermissionMatrix\PublicApi\V1\AdminWriteContract::class;
 $service = \OCA\FlzPermissionMatrix\Service\AdminWriteService::class;
 
 assertSameValue('1.0', $contract::VERSION, 'Der Verwaltungsvertrag muss versioniert V1 sein.');
-assertSameValue(['config', 'baseline', 'scan', 'admin_grant'], $contract::domains(), 'Der Vertrag muss genau die vier Verwaltungsdomänen führen.');
+assertSameValue(['config', 'baseline', 'scan', 'admin_grant', 'cell_note', 'right_change'], $contract::domains(), 'Der Vertrag muss genau die sechs Verwaltungsdomänen führen (BPM-CELL-EDIT 2026-12-28: cell_note; BPM-RIGHT-CHANGE 2026-12-29: right_change ergänzt).');
 assertSameValue($contract::domains(), $service::DOMAINS, 'Vertrag und Service müssen dieselben Domänen führen.');
 
 $writeRoutes = [];
@@ -26,9 +26,9 @@ foreach ($routes['routes'] as $route) {
     $writeRoutes[$route['name']] = ['verb' => $verb, 'url' => $route['url']];
 }
 assertSameValue(
-    ['api#scan', 'api#setBaseline', 'api#clearBaseline', 'config#save', 'br_setup#save', 'temporary_admin_access#activate', 'temporary_admin_access#revoke', 'demo_admin#install', 'demo_admin#cleanup'],
+    ['api#scan', 'api#setBaseline', 'api#clearBaseline', 'config#save', 'br_setup#save', 'dpo_setup#save', 'cell_note#save', 'cell_note#delete', 'right_change#apply', 'api#setRowApproval', 'br_note#save', 'br_note#delete', 'temporary_admin_access#activate', 'temporary_admin_access#revoke', 'demo_admin#install', 'demo_admin#cleanup'],
     array_keys($writeRoutes),
-    'Genau die neun bekannten Schreibendpunkte dürfen existieren (DP-10 Lifecycle 2026-12-19: api#clearBaseline ergänzt).'
+    'Genau die sechzehn bekannten Schreibendpunkte dürfen existieren (DP-10 Lifecycle 2026-12-19: api#clearBaseline ergänzt; BPM-DPO-FIRSTSTART 2026-12-28: dpo_setup#save ergänzt; BPM-CELL-EDIT 2026-12-28: cell_note#save und cell_note#delete ergänzt; BPM-RIGHT-CHANGE 2026-12-29: right_change#apply ergänzt; BPM-ROW-APPROVAL 2026-12-29: api#setRowApproval ergänzt; BPM-BR-NOTE 2026-12-29: br_note#save und br_note#delete ergänzt).'
 );
 
 // Die Demo-Pack-Schreibendpunkte gehören nicht zum öffentlichen AdminWriteContract V1
@@ -45,6 +45,13 @@ $expectedDomains = [
     'api#clearBaseline' => 'baseline',
     'config#save' => 'config',
     'br_setup#save' => 'config',
+    'dpo_setup#save' => 'config',
+    'cell_note#save' => 'cell_note',
+    'cell_note#delete' => 'cell_note',
+    'right_change#apply' => 'right_change',
+    'api#setRowApproval' => 'right_change',
+    'br_note#save' => 'cell_note',
+    'br_note#delete' => 'cell_note',
     'temporary_admin_access#activate' => 'admin_grant',
     'temporary_admin_access#revoke' => 'admin_grant',
 ];
@@ -57,12 +64,18 @@ $controllers = [
     'api' => $appRoot . '/lib/Controller/ApiController.php',
     'config' => $appRoot . '/lib/Controller/ConfigController.php',
     'br_setup' => $appRoot . '/lib/Controller/BrSetupController.php',
+    'dpo_setup' => $appRoot . '/lib/Controller/DpoSetupController.php',
+    'cell_note' => $appRoot . '/lib/Controller/CellNoteController.php',
+    'right_change' => $appRoot . '/lib/Controller/RightChangeController.php',
     'temporary_admin_access' => $appRoot . '/lib/Controller/TemporaryAdminAccessController.php',
 ];
 $writeMethods = [
     'api' => ['scan', 'setBaseline', 'clearBaseline'],
     'config' => ['save'],
     'br_setup' => ['save'],
+    'dpo_setup' => ['save'],
+    'cell_note' => ['save', 'delete'],
+    'right_change' => ['apply'],
     'temporary_admin_access' => ['activate', 'revoke'],
 ];
 foreach ($controllers as $prefix => $file) {

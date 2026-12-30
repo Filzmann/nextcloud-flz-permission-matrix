@@ -92,7 +92,9 @@ namespace {
     use OCA\FlzPermissionMatrix\Service\ConfigService;
     use OCA\FlzPermissionMatrix\Service\DiffService;
     use OCA\FlzPermissionMatrix\Service\ExportService;
+    use OCA\FlzPermissionMatrix\Service\RowApprovalService;
     use OCA\FlzPermissionMatrix\Service\ScannerService;
+    use OCA\FlzPermissionMatrix\Model\MatrixRow;
     use OCP\IRequest;
     use Psr\Log\LoggerInterface;
 
@@ -109,6 +111,7 @@ namespace {
         public bool $viewAllowed = false;
         public bool $scanAllowed = false;
         public bool $manageAllowed = false;
+        public bool $approveAllowed = false;
 
         public function __construct() {
         }
@@ -137,6 +140,10 @@ namespace {
 
         public function canManageCurrentUser(): bool {
             return $this->manageAllowed;
+        }
+
+        public function canApproveCurrentUser(): bool {
+            return $this->approveAllowed;
         }
 
         public function currentUserId(): ?string {
@@ -325,6 +332,50 @@ namespace {
     $baselineCoerced = $buildOptIn(['opt_in' => '0'])->setBaseline('snap-1');
     assertSameValue(400, $baselineCoerced->getStatus(), 'Falsches Opt-in darf die Baseline nicht ändern.');
     assertSameValue($setCallsBefore, $optInBaseline->setCalls, 'Abgelehnte Baseline darf nicht persistieren.');
+
+    // --- state() wendet BR-Freigaben auf den letzten Snapshot an (sonst spiegelt der
+    // Switch eine soeben gesetzte Freigabe nicht wider, bis ein neuer Scan läuft) ---
+    $row = new MatrixRow('App', 'activity', 'Aktivität', 'App-Nutzung', 'use', 'NOT_APPROVED', 'core-app-config', 'high', []);
+    $snapshotWithRow = new Snapshot('snap-row', '2026-12-19T18:28:01+00:00', '35.0.4', ['Betriebsrat'], [], [$row]);
+    $snapshotsWithRow = new class($snapshotWithRow) extends SnapshotMapper {
+        public function __construct(private ?Snapshot $snap) {}
+        public function latest(): ?Snapshot { return $this->snap; }
+    };
+    // MatrixRow::key() ist sha1 — der Row-Key im Config muss zum echten Key passen
+    $approvalConfig = new class($row->key()) extends ConfigService {
+        public function __construct(private string $key) {}
+        public function approvedRowKeys(): array { return [$this->key]; }
+        public function approvedRowTimes(): array { return [$this->key => '2026-12-29T08:00:00+00:00']; }
+        public function exportFormats(): array { return ['md', 'csv', 'json', 'html']; }
+    };
+    $approvals = new RowApprovalService($approvalConfig, $snapshotsWithRow, new ApiAccessTestAudit());
+    $accessApprove = new ApiAccessTestAccess();
+    $accessApprove->viewAllowed = true;
+    $accessApprove->approveAllowed = true;
+    $stateController = new ApiController(
+        new ApiAccessTestRequest(),
+        $accessApprove,
+        $snapshotsWithRow,
+        new ApiAccessTestScanner(),
+        new ApiAccessTestBaseline(),
+        new DiffService(),
+        new ExportService($approvalConfig),
+        new ApiAccessTestExportMapper(),
+        new ApiAccessTestAudit(),
+        new ApiAccessTestLogger(),
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        $approvals,
+    );
+    $stateResponse = $stateController->state();
+    assertSameValue(200, $stateResponse->getStatus(), 'state() muss mit BR-Freigabe-Service 200 liefern.');
+    $matrix = $stateResponse->getData()['snapshot']['matrix'] ?? [];
+    assertSameValue('APPROVED', $matrix[0]['status'] ?? '', 'Freigegebene Zeile muss im state()-Snapshot APPROVED tragen (Switch spiegelt die Freigabe sofort).');
+    assertSameValue([$row->key()], $stateResponse->getData()['approved_row_keys'], 'approved_row_keys muessen fuer BR-Mitglieder geliefert werden.');
 
     echo 'ApiController access tests passed' . PHP_EOL;
 }

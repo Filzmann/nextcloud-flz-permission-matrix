@@ -36,6 +36,8 @@ final class PermissionRule {
     public function permissionLabel(): string { return $this->permissionLabel; }
     public function effect(): string { return $this->effect; }
     public function scope(): string { return $this->scope; }
+    public function operation(): ?PermissionOperation { return PermissionOperation::fromString($this->permission); }
+    public function canonicalScope(): ?PermissionScope { return PermissionScope::fromString($this->scope); }
     public function condition(): PermissionCondition { return $this->condition; }
     public function source(): string { return $this->source; }
     public function confidence(): string { return $this->confidence; }

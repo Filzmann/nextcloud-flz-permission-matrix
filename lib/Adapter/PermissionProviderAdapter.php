@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace OCA\FlzPermissionMatrix\Adapter;
 
+use InvalidArgumentException;
 use OCA\FlzPermissionMatrix\Model\AccessCondition;
 use OCA\FlzPermissionMatrix\Model\AccessRule;
 use OCA\FlzPermissionMatrix\Model\MatrixRow;
 use OCA\FlzPermissionMatrix\PublicApi\V1\PermissionCondition;
+use OCA\FlzPermissionMatrix\PublicApi\V1\PermissionOperation;
 use OCA\FlzPermissionMatrix\PublicApi\V1\PermissionRule;
+use OCA\FlzPermissionMatrix\PublicApi\V1\PermissionScope;
 use OCA\FlzPermissionMatrix\Service\InventoryService;
 use OCA\FlzPermissionMatrix\Service\PermissionProviderSourceInterface;
 use Throwable;
@@ -43,6 +46,9 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
             try {
                 $result = $provider->collect();
                 foreach ($result->rules() as $rule) {
+                    $rows[] = $this->row($appId, $rule, $groups, $result->complete(), $result->warnings());
+                }
+                foreach ($this->modelRules($result->groupPermissionModel()) as $rule) {
                     $rows[] = $this->row($appId, $rule, $groups, $result->complete(), $result->warnings());
                 }
                 if (!$result->complete()) {
@@ -98,6 +104,69 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
         );
     }
 
+    /**
+     * Wandelt das serialisierte gruppenbezogene Berechtigungsmodell
+     * (flz_shared-Vertrag `flz_shared/group-permission-model`, toArray()-Form) in
+     * PermissionRule-Zeilen um: eine Zeile je (Objekttyp, Scope own/group/foreign)
+     * mit den kanonischen Operationen als Berechtigungsart. Unbekannte Scopes,
+     * Operationen oder Vertragsversionen werden fail-closed als Exception geworfen
+     * (der Aufrufer faengt sie wie Provider-Fehler ab).
+     *
+     * @param array<string, mixed>|null $model
+     * @return list<PermissionRule>
+     */
+    private function modelRules(?array $model): array {
+        if ($model === null) {
+            return [];
+        }
+        // Vertragsversion des flz_shared-Modells `flz_shared/group-permission-model` (V1)
+        if (($model['contract_version'] ?? null) !== '1.0') {
+            throw new InvalidArgumentException('Inkompatible Modell-Vertragsversion.');
+        }
+        $rules = [];
+        foreach ((array)$model['lines'] as $line) {
+            if (!is_array($line)) {
+                throw new InvalidArgumentException('Ungültige Modell-Zeile.');
+            }
+            $scope = PermissionScope::fromString((string)($line['scope'] ?? ''));
+            if ($scope === null) {
+                throw new InvalidArgumentException('Unbekannter Geltungsbereich in der Modell-Zeile.');
+            }
+            $operations = [];
+            foreach ((array)($line['operations'] ?? []) as $operation) {
+                $parsed = PermissionOperation::fromString((string)$operation);
+                if ($parsed === null) {
+                    throw new InvalidArgumentException('Unbekannte Operation in der Modell-Zeile.');
+                }
+                $operations[] = $parsed;
+            }
+            if ($operations === []) {
+                throw new InvalidArgumentException('Modell-Zeile ohne Operation.');
+            }
+            $condition = PermissionCondition::fromArray(is_array($line['condition'] ?? null) ? $line['condition'] : []);
+            // Jede Operation wird eine eigene Berechtigungszeile (z. B. „Eigene Sprechstunde
+            // lesen“ / „… schreiben“ / „… ausführen“), damit Rechte einzeln ablesbar sind.
+            $objectType = (string)($line['object_type'] ?? '');
+            $objectLabel = (string)($line['object_label'] ?? '');
+            $detail = (string)($line['detail'] ?? '');
+            foreach ($operations as $operation) {
+                $rules[] = new PermissionRule(
+                    $objectType,
+                    $objectLabel,
+                    $detail,
+                    $operation->value,
+                    trim($objectLabel . ' ' . $operation->label()),
+                    'allow',
+                    $scope->value,
+                    $condition,
+                    (string)($line['source'] ?? ''),
+                    (string)($line['confidence'] ?? 'low'),
+                );
+            }
+        }
+        return $rules;
+    }
+
     private function condition(PermissionCondition $condition): AccessCondition {
         return match ($condition->operator()) {
             'group' => AccessCondition::group((string)$condition->groupId()),
@@ -127,9 +196,9 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
         foreach ($condition->children() as $child) {
             $projection = $this->groupProjection($child);
             if ($projection === null) {
-                // UND: nicht projizierbare Kinder (self, object-invite, app-admin-grant)
-                // landen als Residuum im Bedingungstext; projizierbare Gruppen projektieren
-                // trotzdem als AND, sobald mindestens ein Kind projizierbar ist.
+                // Nicht projizierbare Kinder (object-invite, app-admin-grant, self, ...)
+                // bleiben als Residuum im maschinenlesbaren Bedingungstext der Regel;
+                // die Detailbeschreibung der Zeile formuliert sie bereits in Worten.
                 if ($condition->operator() === 'any') {
                     return null;
                 }
@@ -140,7 +209,9 @@ final class PermissionProviderAdapter implements PermissionAdapterInterface {
         if ($groups === []) {
             return null;
         }
-        return ['groups' => array_values(array_unique($groups)), 'value' => $condition->operator() === 'all' ? 'AND' : 'X'];
+        // Genuegt ein einfaches X: Steht neben der Gruppe eine weitere Bedingung,
+        // sagt der Detailtext der Zeile das bereits aus — kein UND in der Zelle.
+        return ['groups' => array_values(array_unique($groups)), 'value' => 'X'];
     }
 
     public function getConfidence(): string { return 'high'; }
