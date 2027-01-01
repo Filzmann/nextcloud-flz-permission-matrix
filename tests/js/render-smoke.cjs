@@ -245,7 +245,7 @@ assert(flatCore.includes('pm-badge-nextcloud-default">Nextcloud-Default</span>')
 assert(!flatCore.includes('1 Berechtigung'), 'bei Nextcloud-Default wird die Berechtigungs-Anzahl nicht aufgefuehrt.');
 assert(!flatCore.includes('App-Verfuegbarkeit') && !flatCore.includes('App-Verfügbarkeit'), 'bei Nextcloud-Default wird die Art nicht aufgefuehrt.');
 assert(!flatCore.includes('App-Nutzung'), 'bei Nextcloud-Default wird das Detail nicht aufgefuehrt.');
-assert(flatCore.includes('<strong>Kern-App</strong>') && flatCore.includes('<code>coreapp</code>'), 'App-Name und ID bleiben sichtbar.');
+assert(flatCore.includes('<strong>Kern-App</strong>') && !flatCore.includes('<code>coreapp</code>'), 'App-Name bleibt sichtbar, die Snake-case-ID entfaellt.');
 assert(flatCore.includes('pm-cell-x') || flatDeck.includes('pm-cell-x'), 'Zellen bleiben sichtbar.');
 // App-Nutzung steht innerhalb jeder App an erster Stelle (vor Administration/AppPermission)
 const flzSection = matrix.match(/<tbody class="pm-app-section" data-app-section="flztest">[\s\S]*?<\/tbody>/)[0];
@@ -271,6 +271,32 @@ assert(matrix.includes('aria-label="Assistent*innen: X (1/2). Einzelwerte: flz-A
 assert(matrix.includes('>UND</td>'), 'UND-Zelle rendert als volles Wort UND');
 assert(!matrix.includes('>&amp;</td>'), 'kein schmales & als Zellinhalt');
 assert(matrix.includes('<strong>UND</strong>'), 'Legende erklaert UND');
+// Policy-Zellen (Erlaubt/Verweigert) als kompakte Zeichen statt Wortueberlauf in schmalen Spalten
+const policySnapshot = {
+    ...snapshot,
+    apps: [...snapshot.apps, { app_id: 'files_sharing', display_name: 'Dateifreigabe', version: '1.0', source: 'shipped', restricted: false, groups: [] }],
+    adapter_status: [...snapshot.adapter_status, { app_id: 'files_sharing', adapter: 'SharingAdapter', status: 'SUPPORTED', confidence: 'high', warnings: [] }],
+    matrix: [...snapshot.matrix, {
+        object_type: 'SharingPolicy',
+        app_id: 'files_sharing',
+        object: 'Globale Nextcloud-Policy',
+        detail: 'Gruppen-Sharing – Freigabe an Gruppen',
+        permission_type: 'Sharing',
+        status: 'NEW',
+        source: 'nextcloud:OCP\\Share\\IManager',
+        confidence: 'high',
+        cells: { Betriebsrat: 'allow', 'IKT-Ausschuss': 'deny', 'flz-ASN-Ada': 'allow', 'flz-ASN-Berta': 'deny', 'flz-EB-Ada': 'allow' },
+        access_rules: []
+    }]
+};
+const policyMatrix = render.renderMatrix(policySnapshot, { app: '', group: '', groupMode: 'raw', status: '', coverage: '', text: '' });
+assert(policyMatrix.includes('pm-cell-allow'), 'Policy-Zeile behaelt die allow-Farbklasse');
+assert(!policyMatrix.includes('>Erlaubt<'), 'Zelle zeigt nicht das lange Wort Erlaubt');
+assert(!policyMatrix.includes('>Verweigert<'), 'Zelle zeigt nicht das lange Wort Verweigert');
+assert(policyMatrix.includes('>X</td>'), 'Erlaubt rendert als kompaktes X');
+assert(policyMatrix.includes('>✗</td>'), 'Verweigert rendert als kompaktes Kreuz-Zeichen');
+// Appsabschnittskoepfe zeigen nur den lesbaren Namen, keine Snake-case-App-ID
+assert(!matrix.includes('<code>flztest</code>') && !matrix.includes('<code>coreapp</code>') && !matrix.includes('<code>deck</code>'), 'keine App-ID (code-Tag) im Abschnittskopf');
 // Rohmatrix und Team-Ansicht behalten die Einzelgruppen als eigene Spalten
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Ada"'));
 assert(rawMatrix.includes('data-group-focus="flz-ASN-Berta"'));
