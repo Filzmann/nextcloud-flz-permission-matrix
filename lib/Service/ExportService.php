@@ -181,11 +181,7 @@ class ExportService {
             '',
             '## Legende',
             '',
-            'X = App oder Funktion nutzbar / sichtbar; R = Lesen; W = Schreiben / Bearbeiten; C = Erstellen / Hochladen; D = Löschen; S = Teilen / Freigeben; A = Administrieren / Verwalten; ? = technisch nicht eindeutig auslesbar; UNSUPPORTED = App oder Berechtigungsmodell noch nicht unterstützt; NOT_APPROVED = nicht in der Positivliste freigegeben.',
-            '',
-            'AND = markierte Gruppenbedingungen müssen gemeinsam erfüllt sein',
-            '- = kein Gruppenrecht (kein Kreuz)',
-            'n/a (k. A.) = Zeile fachlich nicht auf Gruppen anwendbar',
+            ...$this->legendMarkdown(),
             '',
             '## Zusammenfassung',
             '',
@@ -202,7 +198,7 @@ class ExportService {
             '',
             $this->hasGroupFamilies($snapshot) ? '## Hauptmatrix (Gruppenfamilien)' : '## Hauptmatrix',
             '',
-            $this->markdownTable($snapshot, $this->groupColumns($snapshot)),
+            $this->markdownMatrix($snapshot, $this->groupColumns($snapshot)),
             ...($this->hasGroupFamilies($snapshot) ? [
                 '',
                 '## Enthaltene Rohgruppen',
@@ -245,12 +241,23 @@ class ExportService {
 
     private function html(Snapshot $snapshot): array {
         $title = 'Berechtigungsmatrix Nextcloud';
+        $style = '<style>'
+            . 'table{border-collapse:collapse;margin-bottom:1em;}'
+            . 'th,td{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top;}'
+            . 'thead th{background:#f4f4f4;}'
+            . '.pm-cell-allow{color:#2e7d32;font-weight:700;}'
+            . '.pm-cell-deny{color:#c62828;font-weight:700;}'
+            . '</style>';
         $body = '<h1>' . $this->esc($title) . '</h1>'
             . '<p>Stand: ' . $this->esc($snapshot->createdAt()) . '<br>Scan-ID: ' . $this->esc($snapshot->snapshotId()) . '</p>'
             . '<p>' . $this->esc($this->organizationLabel($snapshot)) . '</p>'
             . '<h2>Compliance-Status</h2><p>' . $this->esc(strtoupper((string)($snapshot->summary()['compliance_status'] ?? 'UNKNOWN'))) . '</p>'
+            . '<h2>Legende</h2><ul>' . implode('', array_map(
+                fn(string $line): string => '<li><strong>' . $this->esc(explode(' – ', $line, 2)[0]) . '</strong> – ' . $this->esc(explode(' – ', $line, 2)[1] ?? '') . '</li>',
+                $this->legendLines()
+            )) . '</ul>'
             . '<h2>' . ($this->hasGroupFamilies($snapshot) ? 'Hauptmatrix (Gruppenfamilien)' : 'Hauptmatrix') . '</h2>'
-            . $this->htmlTable($snapshot, $this->groupColumns($snapshot))
+            . $this->htmlMatrix($snapshot, $this->groupColumns($snapshot))
             . ($this->hasGroupFamilies($snapshot)
                 ? '<h2>Enthaltene Rohgruppen</h2>' . $this->groupCatalogHtml($snapshot)
                     . '<h2>Rohmatrix</h2>' . $this->htmlTable($snapshot, $this->rawGroupColumns($snapshot))
@@ -258,10 +265,228 @@ class ExportService {
             . '<h2>Technische Hinweise</h2><p>Keine Dateiinhalte, Passwoerter, Tokens oder privaten Schluessel enthalten.</p>';
 
         return [
-            'content' => '<!doctype html><meta charset="utf-8"><title>' . $this->esc($title) . '</title>' . $body,
+            'content' => '<!doctype html><meta charset="utf-8"><title>' . $this->esc($title) . '</title>' . $style . $body,
             'filename' => $snapshot->snapshotId() . '.html',
             'content_type' => 'text/html; charset=utf-8',
         ];
+    }
+
+    /**
+     * Legendentexte der Zellzeichen — identisch zur Browser-Matrix (js/modules/render.js).
+     */
+    private function legendLines(): array {
+        return [
+            'X – Recht vorhanden (grün): Gruppenrecht oder Richtlinienwirkung „Erlaubt“',
+            '✗ – explizite Richtlinienwirkung „Verweigert“ (rot)',
+            '- – kein Recht',
+            'k. A. – Zeile fachlich nicht auf Gruppen anwendbar (z. B. Datenschutzgrenze Dateiinhalte)',
+            '? – technisch nicht eindeutig auslesbar',
+            'UND – markierte Gruppenbedingungen müssen gemeinsam erfüllt sein',
+            'R/W/C/D/S/A – Datei-Rechte: Lesen, Schreiben/Bearbeiten, Erstellen/Hochladen, Löschen, Teilen/Freigeben, Administrieren/Verwalten',
+            'X (n/m) – bei Gruppenfamilien: nur n von m Gruppen haben dieses Recht (gilt auch für ✗)',
+            'gemischt (x/y) – bei Gruppenfamilien: unterschiedliche Rechte über die Einzelgruppen (Details im Tooltip)',
+        ];
+    }
+
+    private function legendMarkdown(): array {
+        return array_map(static function (string $line): string {
+            [$glyph, $text] = array_pad(explode(' – ', $line, 2), 2, '');
+            return '- **' . $glyph . '** – ' . $text;
+        }, $this->legendLines());
+    }
+
+    /**
+     * Zell-Glyph wie in der Browser-Matrix (Spiegelung von cellGlyph() in js/modules/render.js):
+     * Langwerte werden kompakt, n/a wird zu k. A., alle übrigen Werte (X, S, R, -, ?, UND,
+     * Teilbelegungen, gemischt) bleiben stehen.
+     */
+    private function cellGlyph(string $value): string {
+        if ($value === 'Erlaubt') {
+            return 'X';
+        }
+        if ($value === 'Verweigert') {
+            return '✗';
+        }
+        if (str_starts_with($value, 'Erlaubt (')) {
+            return 'X (' . substr($value, strlen('Erlaubt ('));
+        }
+        if (str_starts_with($value, 'Verweigert (')) {
+            return '✗ (' . substr($value, strlen('Verweigert ('));
+        }
+        if ($value === 'n/a') {
+            return 'k. A.';
+        }
+        return $value;
+    }
+
+    private function cellGlyphClass(string $glyph): string {
+        if ($glyph === 'X' || str_starts_with($glyph, 'X (')) {
+            return 'pm-cell pm-cell-allow';
+        }
+        if ($glyph === '✗' || str_starts_with($glyph, '✗ (')) {
+            return 'pm-cell pm-cell-deny';
+        }
+        return 'pm-cell';
+    }
+
+    private function appSource(Snapshot $snapshot, string $appId): string {
+        foreach ($snapshot->apps() as $app) {
+            if ((string)($app['app_id'] ?? '') === $appId) {
+                return (string)($app['source'] ?? '');
+            }
+        }
+        return '';
+    }
+
+    /**
+     * Spiegelung von adapterCoverage() in js/modules/render.js.
+     */
+    private function adapterCoverage(Snapshot $snapshot, string $appId): string {
+        $statuses = [];
+        foreach ($snapshot->adapterStatus() as $entry) {
+            if ((string)($entry['app_id'] ?? '') === $appId && (string)($entry['status'] ?? '') !== 'AVAILABILITY_ONLY') {
+                $statuses[] = (string)($entry['status'] ?? 'UNKNOWN');
+            }
+        }
+        if (in_array('IMPLEMENTED', $statuses, true) || in_array('SUPPORTED', $statuses, true)) {
+            return 'IMPLEMENTED';
+        }
+        if (in_array('PARTIAL', $statuses, true)) {
+            return 'PARTIAL';
+        }
+        if (in_array('UNSUPPORTED', $statuses, true)) {
+            return 'UNSUPPORTED';
+        }
+        return 'UNKNOWN';
+    }
+
+    /**
+     * Spiegelung von isNextcloudDefaultCoverage() in js/modules/render.js.
+     */
+    private function isNextcloudDefaultCoverage(Snapshot $snapshot, string $appId): bool {
+        $coverage = $this->adapterCoverage($snapshot, $appId);
+        return in_array($coverage, ['UNSUPPORTED', 'UNKNOWN'], true) && $this->appSource($snapshot, $appId) === 'shipped';
+    }
+
+    private function coverageLabel(Snapshot $snapshot, string $appId): string {
+        if ($this->isNextcloudDefaultCoverage($snapshot, $appId)) {
+            return 'Nextcloud-Default';
+        }
+        return match ($this->adapterCoverage($snapshot, $appId)) {
+            'IMPLEMENTED' => 'Vollständig',
+            'PARTIAL' => 'Teilweise',
+            'UNSUPPORTED' => 'Kein Detailadapter',
+            default => 'Unklar',
+        };
+    }
+
+    private function permissionCountLabel(int $count): string {
+        return $count === 1 ? '1 Berechtigung' : $count . ' Berechtigungen';
+    }
+
+    /**
+     * App-Abschnitte wie in der Browser-Matrix (Spiegelung von matrixSections() in
+     * js/modules/render.js): Sortierung nach App-ID, App-Nutzung innerhalb der App zuerst,
+     * Anzeigename bevorzugt aus dem Snapshot-Inventar.
+     *
+     * @return array<int, array{appId: string, label: string, coverage: string, suppressDetail: bool, rows: MatrixRow[]}>
+     */
+    private function matrixSections(Snapshot $snapshot): array {
+        $labels = [];
+        foreach ($snapshot->apps() as $app) {
+            $labels[(string)($app['app_id'] ?? '')] = (string)($app['display_name'] ?? $app['app_id'] ?? '');
+        }
+        $rows = $snapshot->matrix();
+        usort($rows, static function (MatrixRow $a, MatrixRow $b): int {
+            $cmp = strnatcasecmp($a->appId(), $b->appId());
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            $usageA = ($a->objectType() === 'App' || $a->detail() === 'App-Nutzung') ? 0 : 1;
+            $usageB = ($b->objectType() === 'App' || $b->detail() === 'App-Nutzung') ? 0 : 1;
+            if ($usageA !== $usageB) {
+                return $usageA - $usageB;
+            }
+            return strnatcasecmp($a->objectType() . ' ' . $a->objectName(), $b->objectType() . ' ' . $b->objectName());
+        });
+        $sections = [];
+        foreach ($rows as $row) {
+            $appId = $row->appId();
+            $last = $sections === [] ? null : $sections[count($sections) - 1];
+            if ($last === null || $last['appId'] !== $appId) {
+                $sections[] = [
+                    'appId' => $appId,
+                    'label' => $labels[$appId] ?? $appId,
+                    'coverage' => $this->coverageLabel($snapshot, $appId),
+                    'suppressDetail' => $this->isNextcloudDefaultCoverage($snapshot, $appId),
+                    'rows' => [],
+                ];
+            }
+            $sections[count($sections) - 1]['rows'][] = $row;
+        }
+        return $sections;
+    }
+
+    private function rowLabel(array $section, MatrixRow $row): string {
+        // Wie im UI: bei Nextcloud-Default-Zeilen bleibt der Objektname als Zeilenanker.
+        if ($section['suppressDetail']) {
+            return $row->objectName();
+        }
+        return $row->detail() !== '' ? $row->detail() : '-';
+    }
+
+    /**
+     * Hauptmatrix im Markdown wie die Browser-Matrix: ein Abschnitt pro App mit
+     * Abdeckungs-Badge und Berechtigungsanzahl, darunter die Tabelle
+     * Berechtigung | BR-Freigabe | Gruppenspalten mit den UI-Glyphen.
+     */
+    private function markdownMatrix(Snapshot $snapshot, array $columns): string {
+        $out = [];
+        foreach ($this->matrixSections($snapshot) as $section) {
+            $out[] = '### ' . $section['label'] . ' · ' . $section['coverage'] . ' · ' . $this->permissionCountLabel(count($section['rows']));
+            $out[] = '';
+            $header = ['Berechtigung', 'BR-Freigabe', ...array_column($columns, 'label')];
+            $out[] = '| ' . implode(' | ', array_map([$this, 'mdCell'], $header)) . ' |';
+            $out[] = '| ' . implode(' | ', array_fill(0, count($header), '---')) . ' |';
+            foreach ($section['rows'] as $row) {
+                $cells = array_map(
+                    fn(array $column): string => $this->cellGlyph($this->aggregateCell($row->cells(), $column)['value']),
+                    $columns
+                );
+                $out[] = '| ' . implode(' | ', array_map([$this, 'mdCell'], [$this->rowLabel($section, $row), $row->status(), ...$cells])) . ' |';
+            }
+            $out[] = '';
+        }
+        return implode("\n", $out);
+    }
+
+    /**
+     * Hauptmatrix im HTML wie die Browser-Matrix (App-Abschnitte, Berechtigung |
+     * BR-Freigabe | Gruppenspalten, Glyphen mit farbigen Klassen und Rohwerten im title).
+     */
+    private function htmlMatrix(Snapshot $snapshot, array $columns): string {
+        $html = '';
+        foreach ($this->matrixSections($snapshot) as $section) {
+            $html .= '<h3>' . $this->esc($section['label']) . ' · ' . $this->esc($section['coverage']) . ' · '
+                . $this->esc($this->permissionCountLabel(count($section['rows']))) . '</h3>';
+            $html .= '<table><thead><tr><th scope="col">Berechtigung</th><th scope="col">BR-Freigabe</th>';
+            foreach ($columns as $column) {
+                $html .= '<th scope="col">' . $this->esc($column['label']) . '</th>';
+            }
+            $html .= '</tr></thead><tbody>';
+            foreach ($section['rows'] as $row) {
+                $html .= '<tr><th scope="row">' . $this->esc($this->rowLabel($section, $row)) . '</th>'
+                    . '<td>' . $this->esc($row->status()) . '</td>';
+                foreach ($columns as $column) {
+                    $cell = $this->aggregateCell($row->cells(), $column);
+                    $glyph = $this->cellGlyph($cell['value']);
+                    $html .= '<td class="' . $this->cellGlyphClass($glyph) . '" title="' . $this->esc($cell['detail']) . '">' . $this->esc($glyph) . '</td>';
+                }
+                $html .= '</tr>';
+            }
+            $html .= '</tbody></table>';
+        }
+        return $html;
     }
 
     private function markdownTable(Snapshot $snapshot, array $columns): string {
