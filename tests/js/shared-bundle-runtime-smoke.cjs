@@ -149,5 +149,28 @@ assert.ok(!('LocalBase' in context.window), 'Das Bundle erzeugt weiterhin window
     tabB.keydown('ArrowLeft');
     assert.strictEqual(tabA.getAttribute('aria-selected'), 'true', 'ArrowLeft wechselt zum vorherigen Tab.');
 
+    // Deaktivierte Tabs (Erststart-Gate) duerfen weder per Klick noch per Tastatur
+    // aktiviert oder fokussiert werden; die Navigation springt sie ueber.
+    const tabD = makeTab('d', 'pm-view-d', false);
+    const tabE = makeTab('e', 'pm-view-e', false);
+    tabE.disabled = true;
+    const panels2 = { 'pm-view-d': { hidden: true }, 'pm-view-e': { hidden: true } };
+    const fakeRoot2 = {
+        querySelectorAll: (selector) => (selector === '.pm-tabs [role="tab"]' ? [tabD, tabE] : []),
+        getElementById: (id) => panels2[id] || null,
+    };
+    const tabList2 = new shared.ui.Tabs({ root: fakeRoot2, tablistSelector: '.pm-tabs' });
+    tabE.click();
+    assert.strictEqual(tabE.getAttribute('aria-selected'), 'false', 'Deaktivierter Tab reagiert nicht auf Klick.');
+    assert.strictEqual(panels2['pm-view-e'].hidden, true, 'Deaktivierter Tab schaltet sein Panel nicht frei.');
+    tabList2.activate(tabE, true);
+    assert.strictEqual(tabE.getAttribute('aria-selected'), 'false', 'activate() ignoriert deaktivierte Tabs.');
+    assert.strictEqual(tabE.focused, false, 'Deaktivierter Tab wird nicht fokussiert.');
+    tabD.keydown('ArrowRight');
+    assert.strictEqual(tabD.getAttribute('aria-selected'), 'true', 'ArrowRight ueberspringt den deaktivierten Tab und wrappt zum ersten.');
+    assert.strictEqual(tabD.focused, true, 'Fokus landet auf dem naechsten aktivierten Tab.');
+    tabD.keydown('ArrowLeft');
+    assert.strictEqual(tabD.getAttribute('aria-selected'), 'true', 'ArrowLeft ueberspringt den deaktivierten Tab rueckwaerts.');
+
     console.log('Permission Matrix shared bundle runtime smoke passed.');
 })().catch((error) => { console.error(error); process.exit(1); });

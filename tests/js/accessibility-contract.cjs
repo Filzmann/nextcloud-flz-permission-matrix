@@ -21,7 +21,7 @@ const info = readFileSync(join(root, 'appinfo', 'info.xml'), 'utf8');
 
 assert(template.includes('aria-controls="pm-view-matrix"'));
 assert(template.includes('aria-controls="pm-view-settings"'));
-assert(template.includes('id="pm-view-settings" class="pm-view" role="tabpanel"'));
+assert(template.includes('id="pm-view-settings" class="pm-view <?= $initialTab === \'settings\' ? \'active\' : \'\' ?>" role="tabpanel"'));
 assert(template.includes("require __DIR__ . '/settings-form.php'"));
 assert(adminTemplate.includes("require __DIR__ . '/partials/frontend/settings-form.php'"));
 assert(template.includes('aria-labelledby="pm-tab-matrix" hidden'));
@@ -36,14 +36,25 @@ for (const contract of ['.flz-app-shell{', '.flz-app-shell [hidden]', '.flz-app-
     assert(bundleAppShell.includes(contract), `App-Shell-Vertrag fehlt in shared/app-shell.js: ${contract}`);
 }
 // Genau ein Tab ist initial aktiv: serverseitig gerechnet ($initialTab), die übrigen
-// Tabs tragen aria-selected="false" tabindex="-1".
-assert(template.includes("<?php $initialTab = ($_['can_manage'] && !(($_['br_setup']['app_configured'] ?? false))) ? 'setup' : 'overview'; ?>"));
-assert(template.includes('id="pm-tab-overview" data-tab="overview" role="tab" aria-selected="<?= $initialTab === \'overview\' ? \'true\' : \'false\' ?>" tabindex="<?= $initialTab === \'overview\' ? \'0\' : \'-1\' ?>"'));
-assert(template.includes('id="pm-tab-setup" data-tab="setup" role="tab" aria-selected="<?= $initialTab === \'setup\' ? \'true\' : \'false\' ?>" tabindex="<?= $initialTab === \'setup\' ? \'0\' : \'-1\' ?>"'));
-assert(template.includes('id="pm-view-setup" class="pm-view <?= $initialTab === \'setup\' ? \'active\' : \'\' ?>" role="tabpanel" aria-labelledby="pm-tab-setup"'));
+// Tabs tragen aria-selected="false" tabindex="-1". Erststart und Einstellungen sind
+// zusammengelegt: bei offenem Erststart ($setupOpen) ist der Einstellungen-Tab initial
+// aktiv und alle uebrigen Tabs sind deaktiviert.
+assert(template.includes("<?php $setupOpen = ($_['can_manage'] && !(($_['br_setup']['app_configured'] ?? false))); $initialTab = $setupOpen ? 'settings' : 'overview'; ?>"));
+assert(template.includes('id="pm-tab-overview" data-tab="overview" role="tab" aria-selected="<?= $initialTab === \'overview\' ? \'true\' : \'false\' ?>"'), 'Uebersicht-Tab traegt den initialen aria-selected.');
+const overviewTabLine = template.split('\n').find((line) => line.includes('id="pm-tab-overview"'));
+assert(overviewTabLine && overviewTabLine.includes("<?= $setupOpen ? 'disabled aria-disabled=\"true\"' : '' ?>"), 'Uebersicht-Tab ist bei offenem Erststart deaktiviert.');
+assert(!template.includes('pm-tab-setup'), 'Der eigene Erststart-Tab ist in den Einstellungen aufgegangen.');
+assert(!template.includes('view-setup.php'), 'view-setup.php wird nicht mehr inkludiert.');
+assert(template.includes('id="pm-tab-settings" data-tab="settings" role="tab" aria-selected="<?= $initialTab === \'settings\' ? \'true\' : \'false\' ?>" tabindex="<?= $initialTab === \'settings\' ? \'0\' : \'-1\' ?>"'));
+assert(template.includes('id="pm-view-settings" class="pm-view <?= $initialTab === \'settings\' ? \'active\' : \'\' ?>" role="tabpanel" aria-labelledby="pm-tab-settings"'));
 assert(template.includes('id="pm-view-overview" class="pm-view <?= $initialTab === \'overview\' ? \'active\' : \'\' ?>" role="tabpanel" aria-labelledby="pm-tab-overview"'));
-assert(template.includes('id="pm-setup"'));
-assert((template.match(/aria-selected="<\?= \$initialTab/g) || []).length === 2, 'nur Uebersicht und Erststart duerfen den initialen Tab wechseln');
+assert(template.includes('id="pm-setup"'), 'Die Erststart-Boxen liegen jetzt in der Einstellungen-Ansicht.');
+assert(template.includes('id="pm-dpo-setup"'), 'Die DPO-Erststart-Box liegt jetzt in der Einstellungen-Ansicht.');
+assert((template.match(/aria-selected="<\?= \$initialTab/g) || []).length === 2, 'nur Uebersicht und Einstellungen duerfen den initialen Tab wechseln');
+assert((template.match(/<\?= \$setupOpen \? 'disabled aria-disabled="true"' : '' \?>/g) || []).length >= 7, 'bei offenem Erststart sind alle Tabs ausser Einstellungen deaktiviert');
+assert(main.includes('function applySetupGate'), 'main.js schaltet die Tab-Sperre nach abgeschlossenem Erststart wieder frei (applySetupGate).');
+assert(bundleTabs.includes('disabled'), 'shared/tabs.js ignoriert deaktivierte Tabs bei Klick und Tastatur.');
+assert(style.includes('.flz-tabs [role="tab"][disabled]'), 'Deaktivierte Tabs haben einen sichtbaren Disabled-Stil.');
 assert(template.includes('role="tabpanel"'));
 assert(template.includes('id="pm-reset-filters"'));
 assert(template.includes('<option value="teams">Teams</option>'));

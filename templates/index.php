@@ -24,7 +24,6 @@ style('flz_permission_matrix', 'style');
     <?php if ($hasMatrixAccess): ?>
 <?php require __DIR__ . '/partials/frontend/tabs.php'; ?>
 <?php require __DIR__ . '/partials/frontend/view-overview.php'; ?>
-<?php require __DIR__ . '/partials/frontend/view-setup.php'; ?>
 <?php require __DIR__ . '/partials/frontend/view-matrix.php'; ?>
 <?php require __DIR__ . '/partials/frontend/view-apps.php'; ?>
 <?php require __DIR__ . '/partials/frontend/view-groups.php'; ?>

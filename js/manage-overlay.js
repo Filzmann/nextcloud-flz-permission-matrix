@@ -39,9 +39,10 @@
                 const tab = byId('pm-tab-settings');
                 if (tab) tab.click();
             } else if (action === 'br-setup') {
+                // Erststart liegt jetzt in den Einstellungen
                 overlay.close();
-                const setupTab = byId('pm-tab-setup');
-                if (setupTab) setupTab.click();
+                const settingsTab = byId('pm-tab-settings');
+                if (settingsTab) settingsTab.click();
             } else if (action === 'admin-access') {
                 // data-open-admin-access wird von der AdminAccessOverlay-Komponente geöffnet
                 overlay.close();

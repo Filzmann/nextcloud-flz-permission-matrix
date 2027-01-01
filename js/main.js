@@ -116,7 +116,7 @@
 
     function handleTabKeydown(event) {
         if (!tabs || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
-        const buttons = tabs.tabs;
+        const buttons = tabs.enabledTabs ? tabs.enabledTabs() : tabs.tabs.filter((tab) => !tab.disabled);
         const current = buttons.indexOf(event.target);
         if (current < 0) return;
         const targetIndex = nextTabIndex(current, event.key, buttons.length);
@@ -299,6 +299,24 @@
         updateFilters();
     }
 
+    // Erststart-Gate: solange die BR-Gruppen nicht app-lokal konfiguriert sind, bleiben
+    // alle Tabs ausser "Einstellungen" deaktiviert (serverseitig initial gesetzt, hier nach
+    // jedem Zeichnen/Zustand neu synchronisiert, damit ein abgeschlossener Erststart ohne
+    // Reload freischaltet).
+    function applySetupGate() {
+        if (!state.canManage || !tabs) return;
+        const open = !(state.brSetup && state.brSetup.app_configured);
+        tabs.tabs.forEach((tab) => {
+            if (tab.dataset.tab === 'settings') return;
+            tab.disabled = open;
+            if (open) {
+                tab.setAttribute('aria-disabled', 'true');
+            } else {
+                tab.removeAttribute('aria-disabled');
+            }
+        });
+    }
+
     function draw() {
         const summary = state.snapshot ? state.snapshot.summary || {} : {};
         render.byId('pm-status-line').innerHTML = state.snapshot
@@ -323,6 +341,7 @@
         document.querySelectorAll('[data-export]').forEach((button) => {
             button.hidden = !state.exportFormats.includes(button.dataset.export);
         });
+        applySetupGate();
     }
 
     function bindSetupForm() {
