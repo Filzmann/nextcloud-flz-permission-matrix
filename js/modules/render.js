@@ -303,15 +303,6 @@
         }).join('')}</ul>`;
     }
 
-    function renderAccessRules(row) {
-        const rules = Array.isArray(row.access_rules) ? row.access_rules : [];
-        if (!rules.length) {
-            return esc(row.detail || '-');
-        }
-
-        return `${esc(row.detail || '-')}${renderRuleList(row)}`;
-    }
-
     /**
      * Zweck: App-Quelle aus dem Snapshot-Inventar (shipped/custom/appstore).
      */
@@ -482,14 +473,14 @@
             return parts.join('');
         };
 
-        // Eine Spalte beschreibt die Berechtigung vollstaendig (Objekt, Typ, Art,
-        // Detail/Regeln) — Berechtigung/Detail/Art sind zusammengelegt.
+        // Eine Spalte zeigt nur die fachliche Beschreibung der Berechtigung (detail).
+        // Objektname, Typ/Art und die technische Quellzeile (Wirkung · Quelle · Sicherheit)
+        // sind Wiederholung bzw. für Nutzer uninteressant und entfallen (Entscheidung Simon).
+        // Ohne anzeigbares Detail (z. B. Nextcloud-Default-Zeilen) bleibt der Objektname als Zeilenanker.
         const matrixRow = (row, suppressDetail) => `
             <tr>
                 <th scope="row" class="pm-permission-cell">
-                    ${esc(row.object)}
-                    <small>${esc(displayLabel(row.object_type))} · ${esc(displayLabel(row.permission_type))}</small>
-                    ${suppressDetail ? '' : `<small class="pm-row-subline">${renderAccessRules(row)}</small>`}
+                    ${suppressDetail ? esc(row.object) : esc(row.detail || '-')}
                 </th>
                 <td${statusCellAttrs(row)}>${statusBadge(row, options)}${statusActions(row)}</td>
                 ${groupCells(row)}

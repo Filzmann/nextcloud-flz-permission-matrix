@@ -68,3 +68,14 @@ Ein `complete: false` ist verpflichtend, sobald dynamische Ausnahmen oder
 weitere relevante Berechtigungspfade nicht vollständig beschrieben sind. Die
 gelieferten Regeln dürfen sichtbar bleiben, erhalten dann aber ebenfalls den
 Status `UNKNOWN` und niedrige Gesamt-Confidence.
+
+## Gruppenbezogenes Berechtigungsmodell (GroupPermissionModel)
+
+Gruppenbezogene Rechte (own/group/foreign je Objekttyp) liefert die App
+ausschließlich über `PermissionProviderResult::groupPermissionModel()` im
+flz_shared-Vertrag `flz_shared/group-permission-model` (V1, `toArray()`-Form).
+Die Matrix wandelt jede Modell-Zeile und -Operation in eine eigene
+Berechtigungszeile um. `rules()` enthält nur Rechte, die das Modell nicht
+abbilden kann (z. B. objektbezogene Einladungen via `objectInvite()` oder
+Administration); eine App darf modell-abbildbare Gruppenrechte nicht
+zugleich als `PermissionRule` liefern, damit keine doppelten Zeilen entstehen.

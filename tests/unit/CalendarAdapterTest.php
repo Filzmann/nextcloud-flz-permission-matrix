@@ -6,6 +6,7 @@ namespace OCP {
     class Constants {
         public const PERMISSION_READ = 1;
         public const PERMISSION_UPDATE = 2;
+        public const PERMISSION_DELETE = 4;
         public const PERMISSION_SHARE = 16;
         public const PERMISSION_ALL = 31;
     }
@@ -94,7 +95,9 @@ namespace {
         throw new \RuntimeException('Bei deaktivierter calendar-App darf der Adapter nichts liefern.');
     }
 
-    // 2) Aktiviert: Termininhalte-Zeile, Kalenderzeilen je Principal, Share-Zeile UNKNOWN.
+    // 2) Aktiviert: je eine zusammengefasste Zeile für eigenen Kalender lesen/bearbeiten/teilen
+    //    (selbstbezogen, Zellen -) sowie eine UNKNOWN-Zeile für fremde (geteilte) Kalender.
+    //    Termininhalte sind keine Berechtigung und erscheinen nicht als Zeile.
     $adapter = new CalendarAdapter(
         new CalendarFakeInventory(true),
         usersStub(['anna', 'bert']),
@@ -109,29 +112,57 @@ namespace {
     $result = $adapter->collect();
     $rows = $result->rows();
     if (count($rows) !== 4) {
-        throw new \RuntimeException('Erwartet: Termininhalte + 2 Kalender (anna) + Share-Zeile = 4 Zeilen, got ' . count($rows));
+        throw new \RuntimeException('Erwartet: lesen + bearbeiten + teilen (je eigene Zeile) + fremde Shares (UNKNOWN) = 4 Zeilen, got ' . count($rows));
     }
-    $termininhalte = $rows[0];
-    if ($termininhalte->objectType() !== 'Calendar' || $termininhalte->objectName() !== 'Termininhalte' || $termininhalte->status() !== 'NEW') {
-        throw new \RuntimeException('Termininhalte-Zeile falsch.');
+    $byPermission = [];
+    foreach ($rows as $row) {
+        $byPermission[$row->permissionType()] = $row;
     }
-    $personal = $rows[1];
-    if ($personal->objectName() !== 'Privater Kalender' || $personal->status() !== 'NEW' || $personal->source() !== 'OCP\Calendar\IManager::getCalendarsForPrincipal') {
-        throw new \RuntimeException('Kalenderzeile (lesbar) falsch.');
+    $personal = $byPermission['Eigenen Kalender lesen'] ?? null;
+    if ($personal === null
+        || $personal->objectType() !== 'Calendar'
+        || $personal->objectName() !== 'Persönlicher Kalender'
+        || $personal->status() !== 'NEW'
+        || $personal->confidence() !== 'high'
+        || $personal->source() !== 'OCP\Calendar\IManager::getCalendarsForPrincipal') {
+        throw new \RuntimeException('Zusammengefasste Zeile „Eigenen Kalender lesen" falsch.');
     }
-    if ($personal->cells() !== ['Betriebsrat' => '?', 'Datenschutzbeauftragte' => '?']) {
-        throw new \RuntimeException('Gruppenzellen müssen ? bleiben (Shares nicht auslesbar).');
+    if ($personal->cells() !== ['Betriebsrat' => '-', 'Datenschutzbeauftragte' => '-']) {
+        throw new \RuntimeException('Eigener Kalender ist selbstbezogen (kein Gruppenrecht): Zellen müssen -, keine ? mehr.');
     }
-    $team = $rows[2];
-    if ($team->status() !== 'UNKNOWN') {
-        throw new \RuntimeException('Kalender ohne READ-Bit muss UNKNOWN sein.');
+    if (!str_contains($personal->detail(), 'principals/users/')) {
+        throw new \RuntimeException('Die Detail-Zeile muss den Principal-Bezug erklären.');
     }
-    $share = $rows[3];
-    if ($share->objectType() !== 'CalendarShare' || $share->status() !== 'UNKNOWN' || $share->confidence() !== 'low') {
-        throw new \RuntimeException('Share-Zeile muss UNKNOWN/low sein.');
+    $write = $byPermission['Eigenen Kalender bearbeiten'] ?? null;
+    if ($write === null
+        || $write->status() !== 'NEW'
+        || $write->confidence() !== 'high'
+        || !str_contains($write->detail(), 'Termine')
+        || $write->cells() !== ['Betriebsrat' => '-', 'Datenschutzbeauftragte' => '-']) {
+        throw new \RuntimeException('Zeile „Eigenen Kalender bearbeiten" (Termine anlegen/ändern/löschen, selbstbezogen -) fehlt oder ist falsch.');
     }
-    if (!str_contains(implode(' ', $share->warnings()), 'Vollständigkeitsgrenze')) {
-        throw new \RuntimeException('Share-Zeile muss die Vollständigkeitsgrenze als Warnung tragen.');
+    $shareOwn = $byPermission['Eigenen Kalender teilen'] ?? null;
+    if ($shareOwn === null
+        || $shareOwn->status() !== 'NEW'
+        || $shareOwn->confidence() !== 'high'
+        || $shareOwn->cells() !== ['Betriebsrat' => '-', 'Datenschutzbeauftragte' => '-']) {
+        throw new \RuntimeException('Zeile „Eigenen Kalender teilen" (SHARE-Bit des Principals, selbstbezogen -) fehlt oder ist falsch.');
+    }
+    if (!str_contains($shareOwn->detail(), 'pro Principal und Kalender')) {
+        throw new \RuntimeException('Teilen-Zeile muss sichtbar machen, dass das SHARE-Bit pro Principal und Kalender (ACL) vergeben ist.');
+    }
+    $foreign = $rows[3];
+    if ($foreign->objectType() !== 'CalendarShare' || $foreign->status() !== 'UNKNOWN' || $foreign->confidence() !== 'low') {
+        throw new \RuntimeException('Fremde-Share-Zeile muss UNKNOWN/low sein.');
+    }
+    if ($foreign->cells() !== ['Betriebsrat' => '?', 'Datenschutzbeauftragte' => '?']) {
+        throw new \RuntimeException('Wer auf fremde Kalender zugreifen darf, ist share-basiert und nicht auslesbar: Zellen müssen ? bleiben.');
+    }
+    if (!str_contains($foreign->detail(), 'nicht auslesbar')) {
+        throw new \RuntimeException('Fremde-Share-Zeile muss erklären, dass die Gruppen-Freigaben über den öffentlichen Vertrag nicht auslesbar sind (daher ?).');
+    }
+    if (!str_contains(implode(' ', $foreign->warnings()), 'Vollständigkeitsgrenze')) {
+        throw new \RuntimeException('Fremde-Share-Zeile muss die Vollständigkeitsgrenze als Warnung tragen.');
     }
     $status = $result->adapterStatus();
     if (($status[0]['app_id'] ?? '') !== 'calendar' || ($status[0]['status'] ?? '') !== 'PARTIAL') {
@@ -141,7 +172,22 @@ namespace {
         throw new \RuntimeException('Vollständigkeitsgrenze muss als Adapter-Warnung gemeldet sein.');
     }
 
-    // 3) Truncation: > 50 Kalender -> Warnung.
+    // 3) Kein bestätigter Lesezugriff: zusammengefasste Zeile UNKNOWN/low, Zellen bleiben -.
+    $adapter = new CalendarAdapter(
+        new CalendarFakeInventory(true),
+        usersStub(['anna']),
+        managerStub(['principals/users/anna' => [calendarStub('team', 'Teamkalender', 0)]])
+    );
+    $rows = $adapter->collect()->rows();
+    $personal = $rows[0];
+    if ($personal->permissionType() !== 'Eigenen Kalender lesen' || $personal->status() !== 'UNKNOWN' || $personal->confidence() !== 'low') {
+        throw new \RuntimeException('Ohne bestätigten Lesezugriff muss die Lese-Zeile UNKNOWN/low sein.');
+    }
+    if ($personal->cells() !== ['Betriebsrat' => '-', 'Datenschutzbeauftragte' => '-']) {
+        throw new \RuntimeException('Auch UNKNOWN bleibt selbstbezogen: Zellen -, keine ?.');
+    }
+
+    // 4) Viele Kalender: weiterhin genau EINE zusammengefasste Zeile (keine Truncation nötig).
     $many = [];
     for ($i = 0; $i < 55; $i++) {
         $many[] = calendarStub('cal-' . $i, 'Kalender ' . $i, Constants::PERMISSION_READ);
@@ -152,12 +198,12 @@ namespace {
         managerStub(['principals/users/anna' => $many])
     );
     $result = $adapter->collect();
-    $calendarRows = array_filter($result->rows(), static fn($row) => $row->objectType() === 'Calendar' && $row->objectName() !== 'Termininhalte');
-    if (count($calendarRows) !== 50) {
-        throw new \RuntimeException('Kalenderzeilen müssen auf 50 begrenzt werden, got ' . count($calendarRows));
+    if (count($result->rows()) !== 4) {
+        throw new \RuntimeException('Auch bei vielen Kalendern genau 4 zusammengefasste Zeilen erwartet, got ' . count($result->rows()));
     }
-    if (!str_contains(implode(' ', $result->warnings()), '50')) {
-        throw new \RuntimeException('Truncation-Warnung fehlt.');
+    $readRows = array_filter($result->rows(), static fn($row) => $row->permissionType() === 'Eigenen Kalender lesen');
+    if (count($readRows) !== 1) {
+        throw new \RuntimeException('Persönliche Kalender müssen zu genau einer Lese-Zeile zusammengefasst werden, got ' . count($readRows));
     }
 
     echo 'FlzPermissionMatrix CalendarAdapter tests passed' . PHP_EOL;

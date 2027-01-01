@@ -6,7 +6,6 @@ namespace OCA\FlzPermissionMatrix\Adapter;
 
 use OCA\FlzPermissionMatrix\Model\MatrixRow;
 use OCA\FlzPermissionMatrix\Service\InventoryService;
-use OCP\Calendar\ICalendar;
 use OCP\Calendar\IManager as ICalendarManager;
 use OCP\Constants;
 use OCP\IUser;
@@ -19,15 +18,15 @@ use OCP\IUserManager;
  * Vertrag:
  * - Auslesbar sind Kalender je Principal inklusive der Permissions-Bits des Principals
  *   (IManager::getCalendarsForPrincipal + ICalendar::getPermissions).
- * - Nicht ueber diesen Vertrag auslesbar: Gruppen-Freigaben (Shares) und Public Links
- *   von Kalendern sowie Termininhalte. Beides bleibt sichtbar als UNKNOWN /
- *   Datenschutzgrenze, statt erraten zu werden.
- * - Maximal MAX_CALENDAR_ROWS Kalenderzeilen; darueber wird die Vollstaendigkeitsgrenze
- *   als Warnung gemeldet.
+ * - Nicht ueber diesen Vertrag auslesbar: welche Gruppen/Nutzer auf fremde Kalender
+ *   zugreifen (Shares/Public Links). Das bleibt als UNKNOWN mit ?-Zellen sichtbar,
+ *   statt erraten zu werden. Termininhalte sind keine Berechtigung und werden nicht
+ *   als Zeile exportiert (Datenschutzgrenze bleibt als Warnung).
+ * - Alle persönlichen Kalender werden je Recht (lesen/bearbeiten/teilen) zu einer
+ *   Zeile zusammengefasst, weil diese Rechte selbstbezogen je Principal und keine
+ *   Gruppenrechte sind.
  */
 class CalendarAdapter implements PermissionAdapterInterface {
-    private const MAX_CALENDAR_ROWS = 50;
-
     public function __construct(
         private InventoryService $inventory,
         private IUserManager $users,
@@ -51,58 +50,80 @@ class CalendarAdapter implements PermissionAdapterInterface {
         $boundaryWarning = 'Vollständigkeitsgrenze: OCP\Calendar\IManager liefert Kalender je Principal und die Permissions-Bits des Principals; Gruppen-Freigaben (Shares) und Public Links von Kalendern sind darüber nicht auslesbar und bleiben UNKNOWN. Termininhalte werden nicht exportiert.';
         $warnings[] = $boundaryWarning;
 
-        $rows[] = new MatrixRow(
-            'Calendar',
-            'calendar',
-            'Termininhalte',
-            'Keine Termininhalte im Matrix-Export',
-            'Datenschutzgrenze',
-            'NEW',
-            'adapter',
-            'high',
-            array_fill_keys($groups, 'n/a')
-        );
-
-        $calendarCount = 0;
-        $truncated = false;
-        $this->users->callForSeenUsers(function (IUser $user) use (&$calendarCount, &$truncated, &$rows, $groups): void {
-            if ($calendarCount >= self::MAX_CALENDAR_ROWS) {
-                $truncated = true;
-                return;
-            }
+        // Alle persönlichen Kalender werden je Recht zu einer Zeile zusammengefasst:
+        // lesen/bearbeiten/teilen des eigenen Kalenders ist selbstbezogen (jeder Principal
+        // unter principals/users/<uid>), kein Gruppenrecht — die Zellen bleiben "-".
+        // Termininhalte sind keine Berechtigung und erscheinen nicht als Zeile; der
+        // Datenschutzhinweis bleibt als Adapter-Warnung erhalten.
+        $confirmed = ['read' => false, 'write' => false, 'share' => false];
+        $this->users->callForSeenUsers(function (IUser $user) use (&$confirmed): void {
             $principal = 'principals/users/' . $user->getUID();
             try {
                 $calendars = $this->calendarManager->getCalendarsForPrincipal($principal);
             } catch (\Throwable) {
-                // Principal ohne auslesbare Kalender (z. B. deaktiviert): keine Zeile, kein Erraten.
+                // Principal ohne auslesbare Kalender (z. B. deaktiviert): nicht mitzaehlen, kein Erraten.
                 return;
             }
             foreach ($calendars as $calendar) {
-                if ($calendarCount >= self::MAX_CALENDAR_ROWS) {
-                    $truncated = true;
-                    return;
+                $perms = $calendar->getPermissions();
+                if (($perms & Constants::PERMISSION_READ) === Constants::PERMISSION_READ) {
+                    $confirmed['read'] = true;
                 }
-                $calendarCount++;
-                $rows[] = $this->calendarRow($calendar, $principal, $groups);
+                if (($perms & (Constants::PERMISSION_UPDATE | Constants::PERMISSION_DELETE)) !== 0) {
+                    $confirmed['write'] = true;
+                }
+                if (($perms & Constants::PERMISSION_SHARE) === Constants::PERMISSION_SHARE) {
+                    $confirmed['share'] = true;
+                }
             }
         });
 
+        $source = 'OCP\Calendar\IManager::getCalendarsForPrincipal';
+        $ownRows = [
+            [
+                'Eigenen Kalender lesen',
+                'Eigenen Kalender lesen: jeder Nutzer liest seine Kalender als Principal principals/users/<uid>. Selbstbezogen, kein Gruppenrecht.',
+                $confirmed['read'],
+            ],
+            [
+                'Eigenen Kalender bearbeiten',
+                'Termine im eigenen Kalender anlegen, ändern und löschen. Selbstbezogen, kein Gruppenrecht.',
+                $confirmed['write'],
+            ],
+            [
+                'Eigenen Kalender teilen',
+                'Eigenen Kalender an Gruppen, Nutzer oder per Public Link freigeben. Das SHARE-Bit ist pro Principal und Kalender in der Kalender-ACL vergeben (Eigentümer auf ihren eigenen Kalendern, andere nur bei expliziter Freigabe). Selbstbezogen, kein Gruppenrecht.',
+                $confirmed['share'],
+            ],
+        ];
+        foreach ($ownRows as [$permission, $detail, $ok]) {
+            $rows[] = new MatrixRow(
+                'Calendar',
+                'calendar',
+                'Persönlicher Kalender',
+                $detail,
+                $permission,
+                $ok ? 'NEW' : 'UNKNOWN',
+                $source,
+                $ok ? 'high' : 'low',
+                array_fill_keys($groups, '-')
+            );
+        }
+
+        // Wer auf fremde (geteilte) Kalender zugreifen darf, ist share-basiert und über
+        // den öffentlichen Vertrag nicht auslesbar — die Gruppenfelder bleiben ehrlich ?.
         $rows[] = new MatrixRow(
             'CalendarShare',
             'calendar',
-            'Kalender-Freigaben (Shares/Public Links)',
-            'Share- und Public-Link-Rechte auf Kalender',
-            'Teilen',
+            'Geteilte (fremde) Kalender',
+            'Zugriff auf geteilte fremde Kalender und deren Gruppen-Freigaben (Shares/Public Links) ist über den öffentlichen Vertrag nicht auslesbar; die Gruppenfelder bleiben daher ?.',
+            'Fremde Kalender lesen/schreiben',
             'UNKNOWN',
             'OCP\Calendar\IManager (Vollständigkeitsgrenze)',
             'low',
             array_fill_keys($groups, '?'),
             [$boundaryWarning]
         );
-
-        if ($truncated) {
-            $warnings[] = sprintf('Mehr als %d Kalender vorhanden; die Matrix zeigt die ersten %d Kalenderzeilen.', self::MAX_CALENDAR_ROWS, self::MAX_CALENDAR_ROWS);
-        }
 
         return new AdapterResult($rows, $warnings, [], [[
             'app_id' => 'calendar',
@@ -113,24 +134,6 @@ class CalendarAdapter implements PermissionAdapterInterface {
         ]]);
     }
 
-    /** @param string[] $groups */
-    private function calendarRow(ICalendar $calendar, string $principal, array $groups): MatrixRow {
-        $name = $calendar->getDisplayName() ?: $calendar->getUri();
-        $readable = ($calendar->getPermissions() & Constants::PERMISSION_READ) === Constants::PERMISSION_READ;
-
-        return new MatrixRow(
-            'Calendar',
-            'calendar',
-            $name,
-            'Kalender des Principals ' . $principal,
-            'Lesen',
-            $readable ? 'NEW' : 'UNKNOWN',
-            'OCP\Calendar\IManager::getCalendarsForPrincipal',
-            'medium',
-            array_fill_keys($groups, '?'),
-            ['Gruppen-Freigaben (Shares/Public Links) sind über IManager nicht auslesbar; Zellen bleiben ?.']
-        );
-    }
 
     public function getConfidence(): string {
         return 'medium';

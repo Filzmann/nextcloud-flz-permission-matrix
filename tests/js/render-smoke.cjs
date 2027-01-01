@@ -252,10 +252,18 @@ const flzSection = matrix.match(/<tbody class="pm-app-section" data-app-section=
 assert(flzSection.indexOf('App-Nutzung') < flzSection.indexOf('Einstellungen'), 'App-Nutzung-Zeile vor Administration-Zeile');
 assert(!matrix.includes('<strong>Bedingung:</strong>'), 'die Bedingung wird nicht erneut als Text in der ersten Spalte formuliert — die Beschreibung enthaelt sie bereits');
 assert(!matrix.includes('Gruppe Betriebsrat UND Eigene Person'), 'der Bedingungstext erscheint nicht doppelt im Detail');
-assert(matrix.includes('flztest:AccessService · Hoch'), 'Quellzeile mit Wirkung und Sicherheit bleibt sichtbar');
 assert(matrix.includes('core-app-config · Hoch'));
-assert(matrix.includes('permission-provider:v1 · Hoch'));
-assert(/<small>App-Berechtigung · [^<]*<\/small>/.test(matrix), 'Objekt-Typ und Art stehen gemeinsam in der Berechtigungs-Spalte.');
+// Capability-Zeilen zeigen nur noch die fachliche Beschreibung (detail): Objektname,
+// Typ·Art-Zeile und die technische Quellzeile (Wirkung · Quelle · Sicherheit) entfallen
+// in der Matrixansicht (Entscheidung Simon: Wiederholung bzw. fuer Nutzer unnuetz).
+assert(!flzSection.includes('flztest:AccessService'), 'keine technische Quellzeile (Erlaubt · Quelle · Hoch) in Capability-Zeilen');
+assert(!flzSection.includes('permission-provider:v1 · Hoch'), 'keine Quellzeile mit Wirkung und Sicherheit in Capability-Zeilen');
+assert(!flzSection.includes('pm-rule-list'), 'keine Regel-Liste mehr in Capability-Zeilen');
+assert(!flzSection.includes('Bearbeiter einladen'), 'Objektname und Typ·Art-Zeile entfallen, nur die Beschreibung bleibt');
+assert(!flzSection.includes('Test-Recht') && !flzSection.includes('Admin-Recht'), 'die Art (permission_type) wird nicht mehr angezeigt');
+assert(flzSection.includes('Weitere BR-Mitglieder einladen'), 'die Beschreibung (detail) bleibt als einzige Zeile sichtbar');
+assert(flzSection.includes('Aktive Bereiche verwalten') && flzSection.includes('Providerabdeckung'), 'alle Capability-Zeilen zeigen ihre Beschreibung');
+assert(/<th scope="row" class="pm-permission-cell">\s*[^<\s][^<]*<\/th>/.test(flzSection), 'Berechtigungs-Zelle enthaelt nur noch den Beschreibungstext');
 // Familien-Aggregation im Summary: Teilbelegung bleibt als n/m sichtbar, Rohwerte im aria-label
 assert(matrix.includes('X (1/2)'), 'Teilbelegte Familienzellen tragen n/m im Summary.');
 assert(matrix.includes('aria-label="Assistent*innen: X (1/2). Einzelwerte: flz-ASN-Ada: X; flz-ASN-Berta: -"'));
