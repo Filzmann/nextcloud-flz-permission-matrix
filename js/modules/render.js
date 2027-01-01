@@ -535,13 +535,15 @@
             <details class="pm-legend flz-details">
                 <summary>${translate('flz_permission_matrix', 'Legende der Zellzeichen')}</summary>
                 <ul>
-                    <li><strong>X</strong> – ${translate('flz_permission_matrix', 'Gruppenrecht vorhanden (Kreuz)')}</li>
-                    <li><strong>-</strong> – ${translate('flz_permission_matrix', 'kein Gruppenrecht (kein Kreuz)')}</li>
+                    <li><strong>X</strong> – ${translate('flz_permission_matrix', 'Recht vorhanden (grün): Gruppenrecht oder Richtlinienwirkung „Erlaubt“')}</li>
+                    <li><strong>✗</strong> – ${translate('flz_permission_matrix', 'explizite Richtlinienwirkung „Verweigert“ (rot)')}</li>
+                    <li><strong>-</strong> – ${translate('flz_permission_matrix', 'kein Recht')}</li>
                     <li><strong>k. A.</strong> – ${translate('flz_permission_matrix', 'Zeile fachlich nicht auf Gruppen anwendbar (z. B. Datenschutzgrenze Dateiinhalte)')}</li>
                     <li><strong>?</strong> – ${translate('flz_permission_matrix', 'technisch nicht eindeutig auslesbar')}</li>
                     <li><strong>UND</strong> – ${translate('flz_permission_matrix', 'markierte Gruppenbedingungen müssen gemeinsam erfüllt sein')}</li>
                     <li><strong>R/W/C/D/S/A</strong> – ${translate('flz_permission_matrix', 'Datei-Rechte: Lesen, Schreiben/Bearbeiten, Erstellen/Hochladen, Löschen, Teilen/Freigeben, Administrieren/Verwalten')}</li>
-                    <li><strong>✗</strong> – ${translate('flz_permission_matrix', 'explizite Richtlinienwirkung „Verweigert“ (rot); „Erlaubt“ erscheint als X')}</li>
+                    <li><strong>X (n/m)</strong> – ${translate('flz_permission_matrix', 'bei Gruppenfamilien: nur n von m Gruppen haben dieses Recht (gilt auch für ✗)')}</li>
+                    <li><strong>gemischt (x/y)</strong> – ${translate('flz_permission_matrix', 'bei Gruppenfamilien: unterschiedliche Rechte über die Einzelgruppen (Details im Tooltip)')}</li>
                 </ul>
             </details>
             <div class="pm-matrix-scroll-track" data-pm-matrix-scroll-track tabindex="0" role="region" aria-label="Berechtigungsmatrix horizontal scrollen" aria-controls="pm-matrix-table" hidden><div data-pm-matrix-scroll-spacer></div></div>

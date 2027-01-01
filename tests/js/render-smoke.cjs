@@ -271,6 +271,12 @@ assert(matrix.includes('aria-label="Assistent*innen: X (1/2). Einzelwerte: flz-A
 assert(matrix.includes('>UND</td>'), 'UND-Zelle rendert als volles Wort UND');
 assert(!matrix.includes('>&amp;</td>'), 'kein schmales & als Zellinhalt');
 assert(matrix.includes('<strong>UND</strong>'), 'Legende erklaert UND');
+// Legende deckt jedes gerenderte Zellzeichen ab: X, Kreuz (Verweigert), -, k. A., ?, UND,
+// Datei-Rechte, Teilbelegung n/m und gemischt
+assert(matrix.includes('<strong>✗</strong>'), 'Legende erklaert das Verweigert-Zeichen');
+assert(matrix.includes('n/m'), 'Legende erklaert die Teilbelegung n/m bei Familien');
+assert(matrix.includes('gemischt'), 'Legende erklaert gemischte Familien-Zellen');
+assert(!matrix.includes('Erlaubt/Verweigert</strong>'), 'Legende nennt nicht mehr die worthafte Alt-Darstellung');
 // Policy-Zellen (Erlaubt/Verweigert) als kompakte Zeichen statt Wortueberlauf in schmalen Spalten
 const policySnapshot = {
     ...snapshot,
