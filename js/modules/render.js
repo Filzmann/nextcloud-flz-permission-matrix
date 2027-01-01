@@ -70,8 +70,25 @@
 
     // Zell-Glyph: UND bleibt als Wort stehen (kein schmales &), damit die
     // Bedingung nicht kryptisch abgekuerzt wird. Tooltip/aria-label bleiben gleich.
+    // Zellzeichen bleiben kompakt, damit schmale Gruppenspalten nicht mit langen
+    // Woertern ueberlaufen; die Langform bleibt in title/aria-label erhalten.
     function cellGlyph(value) {
-        return displayLabel(value);
+        const allowed = translate('flz_permission_matrix', 'Erlaubt');
+        const denied = translate('flz_permission_matrix', 'Verweigert');
+        const v = String(value || '');
+        if (v === allowed) {
+            return 'X';
+        }
+        if (v === denied) {
+            return '✗';
+        }
+        if (v.startsWith(`${allowed} (`)) {
+            return `X (${v.slice(allowed.length + 2)}`;
+        }
+        if (v.startsWith(`${denied} (`)) {
+            return `✗ (${v.slice(denied.length + 2)}`;
+        }
+        return displayLabel(v);
     }
 
     function badge(value) {
@@ -498,7 +515,6 @@
                 <th scope="row" class="pm-permission-cell">
                     <span class="pm-app-heading-label">
                         <strong>${esc(section.label)}</strong>
-                        <code>${esc(section.appId)}</code>
                         <span class="pm-coverage">${translate('flz_permission_matrix', 'Detailabdeckung')} ${coverageBadge(snapshot, section.appId)}</span>
                         ${nextcloudDefault ? '' : `<small>${esc(permissionCountLabel(section.rows.length))}</small>`}
                     </span>
@@ -519,13 +535,15 @@
             <details class="pm-legend flz-details">
                 <summary>${translate('flz_permission_matrix', 'Legende der Zellzeichen')}</summary>
                 <ul>
-                    <li><strong>X</strong> – ${translate('flz_permission_matrix', 'Gruppenrecht vorhanden (Kreuz)')}</li>
-                    <li><strong>-</strong> – ${translate('flz_permission_matrix', 'kein Gruppenrecht (kein Kreuz)')}</li>
+                    <li><strong>X</strong> – ${translate('flz_permission_matrix', 'Recht vorhanden (grün): Gruppenrecht oder Richtlinienwirkung „Erlaubt“')}</li>
+                    <li><strong>✗</strong> – ${translate('flz_permission_matrix', 'explizite Richtlinienwirkung „Verweigert“ (rot)')}</li>
+                    <li><strong>-</strong> – ${translate('flz_permission_matrix', 'kein Recht')}</li>
                     <li><strong>k. A.</strong> – ${translate('flz_permission_matrix', 'Zeile fachlich nicht auf Gruppen anwendbar (z. B. Datenschutzgrenze Dateiinhalte)')}</li>
                     <li><strong>?</strong> – ${translate('flz_permission_matrix', 'technisch nicht eindeutig auslesbar')}</li>
                     <li><strong>UND</strong> – ${translate('flz_permission_matrix', 'markierte Gruppenbedingungen müssen gemeinsam erfüllt sein')}</li>
                     <li><strong>R/W/C/D/S/A</strong> – ${translate('flz_permission_matrix', 'Datei-Rechte: Lesen, Schreiben/Bearbeiten, Erstellen/Hochladen, Löschen, Teilen/Freigeben, Administrieren/Verwalten')}</li>
-                    <li><strong>Erlaubt/Verweigert</strong> – ${translate('flz_permission_matrix', 'explizite Richtlinienwirkung')}</li>
+                    <li><strong>X (n/m)</strong> – ${translate('flz_permission_matrix', 'bei Gruppenfamilien: nur n von m Gruppen haben dieses Recht (gilt auch für ✗)')}</li>
+                    <li><strong>gemischt (x/y)</strong> – ${translate('flz_permission_matrix', 'bei Gruppenfamilien: unterschiedliche Rechte über die Einzelgruppen (Details im Tooltip)')}</li>
                 </ul>
             </details>
             <div class="pm-matrix-scroll-track" data-pm-matrix-scroll-track tabindex="0" role="region" aria-label="Berechtigungsmatrix horizontal scrollen" aria-controls="pm-matrix-table" hidden><div data-pm-matrix-scroll-spacer></div></div>
@@ -551,7 +569,6 @@
                                     <button type="button" data-app-toggle="${esc(section.appId)}" aria-expanded="${collapsed ? 'false' : 'true'}">
                                         <span aria-hidden="true">${collapsed ? '▸' : '▾'}</span>
                                         <strong>${esc(section.label)}</strong>
-                                        <code>${esc(section.appId)}</code>
                                         <span class="pm-coverage">${translate('flz_permission_matrix', 'Detailabdeckung')} ${coverageBadge(snapshot, section.appId)}</span>
                                         <small>${esc(permissionCountLabel(section.rows.length))}</small>
                                     </button>
