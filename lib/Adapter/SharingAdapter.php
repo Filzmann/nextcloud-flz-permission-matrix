@@ -70,8 +70,8 @@ class SharingAdapter implements PermissionAdapterInterface {
             $rows[] = new MatrixRow(
                 'SharingPolicy',
                 'files_sharing',
-                $label,
                 'Globale Nextcloud-Policy',
+                $label . ' – ' . $type,
                 $type,
                 $unknown ? 'UNKNOWN' : 'NEW',
                 (string)($policy['source'] ?? 'nextcloud:OCP\\Share\\IManager'),
