@@ -86,6 +86,13 @@ assertSameValue(1, $defaultSource->policyCalls, 'Global native sharing policies 
 assertSameValue(0, $defaultSource->shareCalls, 'Individual shares must not be enumerated without explicit opt-in.');
 assertSameValue(0, count(array_filter($default->rows(), static fn($row): bool => $row->objectType() === 'SharedFolder')), 'Default scans must not persist share paths.');
 
+$policyRows = array_values(array_filter($default->rows(), static fn($row): bool => $row->objectType() === 'SharingPolicy' && $row->objectName() !== 'Einzelne Gruppenfreigaben'));
+assertSameValue(11, count($policyRows), 'Each native sharing policy should produce one row.');
+$policyDetails = array_map(static fn($row): string => $row->detail(), $policyRows);
+assertSameValue(11, count(array_unique($policyDetails)), 'Each policy row must carry its own fachliche Detailzeile, not the constant "Globale Nextcloud-Policy".');
+assertContainsText('Gruppen-Sharing', implode('|', $policyDetails), 'The group sharing policy detail should name the policy.');
+assertContainsText('Oeffentliche Links', implode('|', $policyDetails), 'The link sharing policy detail should name the policy.');
+
 $source = new SharingAdapterFakeSource([[
     'reference' => 'share-a1',
     'group_id' => 'Betriebsrat',
