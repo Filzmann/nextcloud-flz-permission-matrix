@@ -29,7 +29,7 @@ const element = (id) => ({
 
 const ids = [
     'pm-manage-overlay', 'pm-open-manage', 'pm-manage-overlay-close',
-    'pm-run-scan', 'pm-set-baseline', 'pm-clear-baseline', 'pm-tab-settings', 'pm-tab-setup',
+    'pm-run-scan', 'pm-set-baseline', 'pm-clear-baseline', 'pm-tab-settings',
 ];
 const byId = {};
 for (const id of ids) byId[id] = element(id);
@@ -107,11 +107,11 @@ assert.equal(byId['pm-set-baseline'].clicked, 1, 'Baseline-Aktion klickt den Bas
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionBaselineClear }));
 assert.equal(byId['pm-clear-baseline'].clicked, 1, 'Baseline-Entfernen-Aktion klickt den Clear-Button (DP-10 Lifecycle).');
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionBrSetup }));
-assert.equal(byId['pm-tab-setup'].clicked, 1, 'BR-Gruppen-Aktion aktiviert den Erststart-Tab.');
+assert.equal(byId['pm-tab-settings'].clicked, 1, 'BR-Gruppen-Aktion aktiviert den Einstellungen-Tab (dort liegt der Erststart).');
 assert.equal(byId['pm-manage-overlay'].hidden, true, 'BR-Gruppen-Aktion schließt das Verwaltungs-Overlay.');
 byId['pm-open-manage'].click();
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionSettings }));
-assert.equal(byId['pm-tab-settings'].clicked, 1, 'Einstellungen-Aktion aktiviert den Settings-Tab.');
+assert.equal(byId['pm-tab-settings'].clicked, 2, 'Einstellungen-Aktion aktiviert ebenfalls den Settings-Tab.');
 assert.equal(byId['pm-manage-overlay'].hidden, true, 'Einstellungen-Aktion schließt das Verwaltungs-Overlay.');
 byId['pm-open-manage'].click();
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionGrant }));

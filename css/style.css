@@ -74,6 +74,10 @@
 }
 
 /* Tablist-Basis (flex, gap, border-bottom, Tab-Reset, aria-selected, Fokus) kommt aus .flz-tabs; nur app-spezifische Abweichungen bleiben. */
+#permission-matrix-app .flz-tabs [role="tab"][disabled] {
+    opacity: .5;
+    cursor: not-allowed;
+}
 #permission-matrix-app .pm-tabs {
     flex-wrap: wrap;
     gap: 6px;

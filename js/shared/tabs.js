@@ -36,7 +36,7 @@
                 const selected = (hashTarget && this.tabs.find((tab) => {
                     const panel = this.panelFor(tab);
                     return panel && (panel === hashTarget || panel.contains(hashTarget));
-                })) || this.tabs[0];
+                })) || this.enabledTabs()[0] || this.tabs[0];
                 this.activate(selected, false);
             }
         }
@@ -57,7 +57,14 @@
             }
         }
 
+        enabledTabs() {
+            return this.tabs.filter((tab) => !tab.disabled);
+        }
+
         activate(target, focus = false) {
+            if (!target || target.disabled) {
+                return;
+            }
             for (const tab of this.tabs) {
                 const selected = tab === target;
                 tab.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -76,25 +83,27 @@
         }
 
         onKeydown(event, tab) {
-            const index = this.tabs.indexOf(tab);
+            // Deaktivierte Tabs (z. B. Erststart-Gate) werden in der Tastaturnavigation uebersprungen.
+            const enabled = this.enabledTabs();
+            const index = enabled.indexOf(tab);
             if (index < 0) {
                 return;
             }
             let targetIndex = null;
             if (event.key === 'ArrowLeft') {
-                targetIndex = (index - 1 + this.tabs.length) % this.tabs.length;
+                targetIndex = (index - 1 + enabled.length) % enabled.length;
             } else if (event.key === 'ArrowRight') {
-                targetIndex = (index + 1) % this.tabs.length;
+                targetIndex = (index + 1) % enabled.length;
             } else if (event.key === 'Home') {
                 targetIndex = 0;
             } else if (event.key === 'End') {
-                targetIndex = this.tabs.length - 1;
+                targetIndex = enabled.length - 1;
             }
             if (targetIndex === null) {
                 return;
             }
             event.preventDefault();
-            this.activate(this.tabs[targetIndex], true);
+            this.activate(enabled[targetIndex], true);
         }
     }
 
