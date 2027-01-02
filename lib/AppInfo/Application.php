@@ -18,6 +18,7 @@ use OCA\FlzPermissionMatrix\Service\NativeSharingSourceInterface;
 use OCA\FlzPermissionMatrix\Service\NextcloudSharingSource;
 use OCA\FlzPermissionMatrix\Service\NextcloudPermissionProviderSource;
 use OCA\FlzPermissionMatrix\Service\PermissionProviderSourceInterface;
+use OCA\FlzPermissionMatrix\Service\ProviderDelegatingWriter;
 use OCA\FlzPermissionMatrix\Service\RightWriterRegistry;
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\DbTemporaryAdminAccessRepository;
 use OCA\FlzPermissionMatrix\Vendor\Filzmann\Shared\AdminAccess\GroupTemporaryAdminAccessManagerPolicy;
@@ -101,6 +102,7 @@ class Application extends App implements IBootstrap
         // aufloesen, daher explizite Registrierung mit dem AppGroupWriter.
         $context->registerService(RightWriterRegistry::class, static fn($c): RightWriterRegistry => new RightWriterRegistry([
             new AppGroupWriter($c->get(IAppConfig::class), $c->get(IGroupManager::class)),
+            new ProviderDelegatingWriter($c->get(\OCP\EventDispatcher\IEventDispatcher::class)),
         ]));
     }
 
