@@ -41,6 +41,14 @@ namespace OCA\FlzPermissionMatrix\PublicApi\V1;
  * und Gruppe über einen Writer der Rechtequelle). Jede Änderung wird
  * revisionssicher festgehalten (flz_pm_right_changes), damit der BR sie im
  * Überprüfungszeitraum prüfen kann. Der Vertrag bleibt V1-kompatibel.
+ *
+ * Additiv 2026-12-31 (BPM-RIGHT-CHANGE-DURCHREICHUNG): Apps, die Detail-Rechte
+ * über einen PermissionProvider liefern, können zusätzlich einen
+ * PermissionChangeHandler über das RegisterPermissionChangeHandlersEvent
+ * registrieren (Fähigkeit `right-change`, appId der eigenen App). Der
+ * ProviderDelegatingWriter reicht grant/revoke solcher Zeilen an den Handler
+ * der liefernden App durch; Zeilen ohne Handler bleiben read-only. Der Vertrag
+ * bleibt V1-kompatibel (nur additive Schnittstellen).
  */
 final class AdminWriteContract {
     public const VERSION = '1.0';

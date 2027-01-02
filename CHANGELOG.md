@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.6 (unreleased)
+
+- Detailberechtigungen aus App-PermissionProvidern sind in der Matrix nicht mehr nur read-only: Neue additive V1-Schnittstelle `PermissionChangeHandler` + `RegisterPermissionChangeHandlersEvent` (Fähigkeit `right-change`). Registriert die liefernde App einen Handler, reicht der neue `ProviderDelegatingWriter` grant/revoke an die App durch (Vorher/Nachher kommt vom Handler, Audit-Log und BR-Switch bleiben unverändert); ohne Handler bleibt die Zeile read-only und wird strukturiert abgelehnt. `writableRowKeys()` deckt damit automatisch alle handler-abgedeckten Provider-Zeilen ab. Tests: ProviderDelegatingWriterTest (Delegation, read-only-Fälle, einmalige Discovery, Service-Level writableRowKeys/apply), `php tests/run.php` grün.
+
 ## 0.7.5 (unreleased)
 
 - Versions-Bump 0.7.4 → 0.7.5: Ohne Bump käme das JS nach den UI-Änderungen weiter aus dem Browser-Cache (altes main.js gegen neues Template — „Cannot set properties of null (setting 'innerHTML')“). Nächste UI-Änderungen immer mit Bump deployen.
