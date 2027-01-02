@@ -326,7 +326,6 @@
         drawMatrix();
         render.byId('pm-apps').innerHTML = render.renderApps(state.snapshot);
         render.byId('pm-groups').innerHTML = render.renderGroups(state.snapshot);
-        render.byId('pm-diffs').innerHTML = render.renderDiffs(state.snapshot);
         render.byId('pm-snapshots').innerHTML = render.renderSnapshots(state.snapshots, state.baseline, state.canManage);
         const setupBox = render.byId('pm-setup');
         if (setupBox) {
