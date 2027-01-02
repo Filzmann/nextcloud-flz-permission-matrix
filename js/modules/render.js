@@ -728,28 +728,6 @@
         `;
     }
 
-    function renderDiffs(snapshot) {
-        if (!snapshot) {
-            return empty(translate('flz_permission_matrix', 'Keine Abweichungsdaten vorhanden.'));
-        }
-        const diffs = snapshot.diff_to_baseline || [];
-        if (!diffs.length) {
-            return empty(translate('flz_permission_matrix', 'Keine Abweichungen.'));
-        }
-
-        return `
-            <div class="pm-diff-list">
-                ${diffs.map((diff) => `
-                    <article class="pm-diff pm-diff-${esc(diff.severity || 'info')} flz-box">
-                        ${badge(diff.type || 'PERMISSION_CHANGED')}
-                        <p>${esc(diff.message || '')}</p>
-                        <small>${esc(diff.group || '')} ${esc(displayLabel(diff.old || ''))} ${esc(diff.new ? '→ ' + displayLabel(diff.new) : '')}</small>
-                    </article>
-                `).join('')}
-            </div>
-        `;
-    }
-
     function renderSnapshots(items, baselineId, canManage) {
         if (!items || !items.length) {
             return empty(translate('flz_permission_matrix', 'Keine Snapshots vorhanden.'));
@@ -1304,7 +1282,6 @@
         changeInfo,
         renderApps,
         renderGroups,
-        renderDiffs,
         renderSnapshots,
         renderSetup,
         renderDpoSetup,

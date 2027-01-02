@@ -51,7 +51,11 @@ assert(template.includes('id="pm-view-overview" class="pm-view <?= $initialTab =
 assert(template.includes('id="pm-setup"'), 'Die Erststart-Boxen liegen jetzt in der Einstellungen-Ansicht.');
 assert(template.includes('id="pm-dpo-setup"'), 'Die DPO-Erststart-Box liegt jetzt in der Einstellungen-Ansicht.');
 assert((template.match(/aria-selected="<\?= \$initialTab/g) || []).length === 2, 'nur Uebersicht und Einstellungen duerfen den initialen Tab wechseln');
-assert((template.match(/<\?= \$setupOpen \? 'disabled aria-disabled="true"' : '' \?>/g) || []).length >= 7, 'bei offenem Erststart sind alle Tabs ausser Einstellungen deaktiviert');
+assert((template.match(/<\?= \$setupOpen \? 'disabled aria-disabled="true"' : '' \?>/g) || []).length >= 6, 'bei offenem Erststart sind alle Tabs ausser Einstellungen deaktiviert');
+// Der Abweichungen-Tab ist in den Matrix-Badges/API/Export aufgegangen
+assert(!template.includes('pm-tab-diffs'), 'Der Abweichungen-Tab entfaellt (Diffs bleiben ueber Matrix-Badges, API und Export sichtbar).');
+assert(!template.includes('view-diffs.php'), 'view-diffs.php wird nicht mehr inkludiert.');
+assert(!renderModule.includes('function renderDiffs'), 'render.js exportiert renderDiffs nicht mehr.');
 assert(main.includes('function applySetupGate'), 'main.js schaltet die Tab-Sperre nach abgeschlossenem Erststart wieder frei (applySetupGate).');
 assert(bundleTabs.includes('disabled'), 'shared/tabs.js ignoriert deaktivierte Tabs bei Klick und Tastatur.');
 assert(style.includes('.flz-tabs [role="tab"][disabled]'), 'Deaktivierte Tabs haben einen sichtbaren Disabled-Stil.');

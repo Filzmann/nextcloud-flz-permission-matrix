@@ -165,7 +165,7 @@ const teamMatrix = render.renderMatrix(snapshot, { app: '', group: '', groupMode
 const collapsedMatrix = render.renderMatrix(snapshot, { app: '', group: '', groupMode: 'teams', status: '', text: '', collapsedApps: ['flztest'] });
 const apps = render.renderApps(snapshot);
 const groups = render.renderGroups(snapshot);
-const diffs = render.renderDiffs(snapshot);
+assert.equal(typeof render.renderDiffs, 'undefined', 'renderDiffs ist entfernt; Abweichungen bleiben ueber API/Export und Matrix-Badges sichtbar.');
 
 assert(overview.includes('Apps ohne Detailadapter'));
 // Zeitstempel sprachabhaengig lesbar statt ISO-Rohwert
@@ -326,8 +326,6 @@ assert(groups.includes('<li>flz-ASN-Ada</li>'));
 assert(groups.includes('<li>flz-ASN-Berta</li>'));
 assert(!groups.includes('<h2>Team Ada · Assistenz</h2>'), 'Einzelne Teams sind in der Familienansicht keine eigenen Eintraege.');
 assert(groups.includes('<dt>Bedeutung</dt><dd><span class="pm-badge pm-badge-unknown">Unklar</span></dd>'));
-assert(diffs.includes('App-Gruppe erweitert'));
-
 const mixed = render.aggregateCell(
     { 'flz-ASN-Ada': 'X', 'flz-ASN-Berta': '?' },
     { key: 'family:test', label: 'Familie', type: 'family', groups: ['flz-ASN-Ada', 'flz-ASN-Berta'], count: 2 }
