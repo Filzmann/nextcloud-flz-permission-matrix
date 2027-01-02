@@ -107,7 +107,12 @@
         // BR-Mitglieder schalten die Freigabe als Switch direkt in der Status-Spalte um
         if (options && options.canApprove && ['APPROVED', 'NOT_APPROVED', 'CHANGED'].includes(status)) {
             const label = displayLabel(status);
-            const on = status === 'APPROVED';
+            // Schalter-Zustand kommt aus der BR-Registry (approvedRowKeys), nicht aus
+            // dem abgeleiteten Status: applyApprovals stuft serverseitig nur hoch,
+            // daher wuerde ein ON-Schalter ohne Registry-Eintrag nie umlegbar sein.
+            const on = options && Array.isArray(options.approvedRowKeys)
+                ? options.approvedRowKeys.includes(row.row_key)
+                : status === 'APPROVED';
             const actionLabel = on
                 ? translate('flz_permission_matrix', 'Freigabe zurücknehmen')
                 : translate('flz_permission_matrix', 'Zeile freigeben');

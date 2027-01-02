@@ -45,6 +45,7 @@
         brNotes: {},
         rowChanges: {},
         writableRows: [],
+        approvedRowKeys: [],
         changes: [],
         exportFormats: ['md', 'csv', 'json', 'html'],
         filters: emptyFilters()
@@ -152,6 +153,7 @@
             state.brNotes = data.br_notes || {};
             state.rowChanges = data.row_changes || {};
             state.writableRows = data.writable_rows || [];
+            state.approvedRowKeys = Array.isArray(data.approved_row_keys) ? data.approved_row_keys : [];
             const snapshots = await api.snapshots();
             state.snapshots = snapshots.snapshots || [];
             render.fillFilters(state.snapshot, state.filters.groupMode);
@@ -745,7 +747,7 @@
 
     function drawMatrix() {
         const matrix = render.byId('pm-matrix');
-        matrix.innerHTML = render.renderMatrix(state.snapshot, state.filters, { canManage: state.canManage, canApprove: state.canApprove, cellNotes: state.cellNotes, brNotes: state.brNotes, rowChanges: state.rowChanges, writableRows: state.writableRows });
+        matrix.innerHTML = render.renderMatrix(state.snapshot, state.filters, { canManage: state.canManage, canApprove: state.canApprove, cellNotes: state.cellNotes, brNotes: state.brNotes, rowChanges: state.rowChanges, writableRows: state.writableRows, approvedRowKeys: state.approvedRowKeys });
         render.bindMatrixScrollTrack(matrix);
         render.fitRotatedGroupHeaders(matrix);
         render.bindStickyMatrixHeader(matrix);
