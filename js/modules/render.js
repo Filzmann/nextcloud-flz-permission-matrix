@@ -98,10 +98,9 @@
     }
 
     /**
-     * Status-Badge einer Matrixzeile. Bei NOT_APPROVED nennt der Tooltip
-     * (title + aria-label) den jeweiligen Blocker (Warnings und
-     * Richtlinienbedingungen der Zeile) sowie den Freigabeweg ueber die
-     * Baseline in der Verwaltung.
+     * Status-Badge einer Matrixzeile. NOT_APPROVED und CHANGED werden bewusst nicht
+     * mit Grund unterschieden: Fuer den BR-Switch zaehlen beide als „nicht
+     * freigegeben“, der Blocker-Grund wird nicht angezeigt.
      */
     function statusBadge(row, options) {
         const status = String(row.status || 'UNKNOWN');
@@ -116,28 +115,7 @@
             const info = `${label} — ${hint}`;
             return `<button type="button" role="switch" aria-checked="${on}" class="pm-switch${on ? ' pm-switch-on' : ' pm-switch-off'} pm-approval-toggle" data-row-approval="${esc(row.row_key || '')}" title="${esc(info)}" aria-label="${esc('BR-Freigabe: ' + actionLabel)}"><span class="pm-switch-knob" aria-hidden="true"></span></button>`;
         }
-        if (status !== 'NOT_APPROVED') {
-            return badge(status);
-        }
-        const blockers = [];
-        (Array.isArray(row.warnings) ? row.warnings : []).forEach((warning) => {
-            const text = String(warning || '').trim();
-            if (text !== '') {
-                blockers.push(text);
-            }
-        });
-        (Array.isArray(row.access_rules) ? row.access_rules : []).forEach((rule) => {
-            const text = String(rule.condition_text || '').trim();
-            if (text !== '') {
-                blockers.push(text);
-            }
-        });
-        const blocker = blockers.length > 0
-            ? blockers.join(' · ')
-            : translate('flz_permission_matrix', 'Nicht in der Baseline-Positivliste freigegeben (Strict Mode).');
-        const hint = translate('flz_permission_matrix', 'Freigabe: Verwaltung öffnen und Baseline setzen (Gruppe „Datenschutzbeauftragte“). Bedingungen siehe Spalte „Detail“. Freigabebedingungen kommentieren: Spalte „Detail“ der Zeile.');
-        const info = `${blocker} — ${hint}`;
-        return `<span class="pm-badge pm-badge-not_approved" tabindex="0" title="${esc(info)}" aria-label="${esc(displayLabel(status) + ': ' + info)}">${esc(displayLabel(status))}</span>`;
+        return badge(status);
     }
 
     function empty(message) {
