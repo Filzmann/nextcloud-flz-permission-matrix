@@ -280,6 +280,12 @@
             return;
         }
 
+        const readonlyCell = event.target.closest('[data-cell-readonly]');
+        if (readonlyCell) {
+            openReadonlyInfo(readonlyCell.dataset.cellReadonly, readonlyCell.dataset.cellGroup);
+            return;
+        }
+
         const action = event.target.closest('[data-matrix-action]');
         if (!action) {
             return;
@@ -632,6 +638,24 @@
         }
     }
 
+    // Erklärungs-Popup für nicht änderbare Zellen: nennt den Grund, warum die
+    // Zeile nicht über die Matrix geändert werden kann.
+    function readonlyReason(canManage) {
+        return canManage
+            ? translate('flz_permission_matrix', 'Diese Berechtigung wird nicht über die Matrix vergeben. Sie wird von der App selbst oder nativ von Nextcloud verwaltet und kann nur dort geändert werden.')
+            : translate('flz_permission_matrix', 'Sie verfügen nicht über die Berechtigung, Rechte zu ändern. Nur die freigeschaltete DPO-Administration kann Rechte in der Matrix ändern.');
+    }
+
+    function openReadonlyInfo(rowKey, groupKey) {
+        const row = ((state.snapshot && state.snapshot.matrix) || []).find((item) => item.row_key === rowKey);
+        const rowLabel = row ? (row.detail || row.object || rowKey) : rowKey;
+        const label = translate('flz_permission_matrix', 'Recht nicht änderbar');
+        openOverlay(label, `
+            <p><strong>${render.esc(String(rowLabel))}</strong></p>
+            <p>${translate('flz_permission_matrix', 'Gruppe')}: <strong>${render.esc(render.groupLabel(state.snapshot, groupKey))}</strong></p>
+            <p>${render.esc(readonlyReason(state.canManage))}</p>`);
+    }
+
     // Grant/Revoke-Dialog (BPM-RIGHT-CHANGE): DPO kann Rechte je Zeile+Gruppe
     // gewähren/entfernen; jede Änderung wird serverseitig revisionssicher festgehalten.
     let rightDialog = null;
@@ -712,5 +736,6 @@
     }
 
     window.PermissionMatrix.navigation = { nextTabIndex, emptyFilters };
+    window.PermissionMatrix.readonly = { reason: readonlyReason };
     document.addEventListener('DOMContentLoaded', init);
 })();

@@ -631,6 +631,11 @@
     cursor: pointer;
 }
 
+/* Nicht änderbare Zellen öffnen das Erklärungs-Popup */
+.pm-cell-readonly {
+    cursor: help;
+}
+
 .pm-changes-filter {
     display: flex;
     gap: 8px;

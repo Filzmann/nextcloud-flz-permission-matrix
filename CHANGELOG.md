@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.8 (unreleased)
+
+- Nicht änderbare Matrixzellen erzeugen beim Klick ein Erklärungs-Popup: Zellen ohne `data-cell-right` tragen jetzt `data-cell-readonly` mit aria-label („Warum kann dieses Recht nicht geändert werden?“) und öffnen einen Dialog mit dem Grund — entweder fehlende Änderungsberechtigung (kein canManage) oder „wird von der App selbst / nativ von Nextcloud verwaltet“. `cursor: help` für `.pm-cell-readonly`. 4 neue l10n-Schlüssel. Test: `tests/js/readonly-cell-popup.cjs` (red→grün), `node tests/run-js.mjs` und `php tests/run.php` grün.
+
 ## 0.7.7 (unreleased)
 
 - Detail-Stufe für die Handler-Durchreichung: neues additives V1-Unter-Interface `DetailedPermissionChangeHandler` (supportsDetailed/grantDetailed/revokeDetailed mit objectType + Permission-Key), damit Apps Matrixzeilen eindeutig identifizieren, die sich ein Objekt-Label teilen (z. B. mehrere Operationen auf „Eigener Monatswert“). Der interne `RightWriterInterface::grant/revoke` erhält optionale Kontextparameter (abwärtskompatibel), `RightChangeService` reicht objectType/permissionType der Zeile durch. `ProviderDelegatingWriter` nutzt die Detail-Methoden, sobald ein Handler sie anbietet. Tests: ProviderDelegatingWriterTest erweitert (Detail-Delegation, Basis-Fallback), `php tests/run.php` grün.

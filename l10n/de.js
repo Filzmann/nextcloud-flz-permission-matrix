@@ -320,6 +320,10 @@ OC.L10N.register(
     "Unbekannter Geltungsbereich in der Modell-Zeile.": "Unbekannter Geltungsbereich in der Modell-Zeile.",
     "Unbekannte Operation in der Modell-Zeile.": "Unbekannte Operation in der Modell-Zeile.",
     "Modell-Zeile ohne Operation.": "Modell-Zeile ohne Operation.",
+    "Warum kann dieses Recht nicht geändert werden?": "Warum kann dieses Recht nicht geändert werden?",
+    "Recht nicht änderbar": "Recht nicht änderbar",
+    "Diese Berechtigung wird nicht über die Matrix vergeben. Sie wird von der App selbst oder nativ von Nextcloud verwaltet und kann nur dort geändert werden.": "Diese Berechtigung wird nicht über die Matrix vergeben. Sie wird von der App selbst oder nativ von Nextcloud verwaltet und kann nur dort geändert werden.",
+    "Sie verfügen nicht über die Berechtigung, Rechte zu ändern. Nur die freigeschaltete DPO-Administration kann Rechte in der Matrix ändern.": "Sie verfügen nicht über die Berechtigung, Rechte zu ändern. Nur die freigeschaltete DPO-Administration kann Rechte in der Matrix ändern."
 
 
 

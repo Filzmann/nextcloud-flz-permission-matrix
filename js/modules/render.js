@@ -415,6 +415,10 @@
             const rightAttrs = writable
                 ? ` data-cell-right="${esc(row.row_key)}" data-cell-group="${esc(group.key)}" role="button" tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Recht für diese Gruppe ändern'))}"`
                 : '';
+            // Nicht änderbare Zellen bleiben klickbar und öffnen das Erklärungs-Popup.
+            const readonlyAttrs = (!writable && row.row_key)
+                ? ` data-cell-readonly="${esc(row.row_key)}" data-cell-group="${esc(group.key)}" role="button" tabindex="0" aria-label="${esc(translate('flz_permission_matrix', 'Warum kann dieses Recht nicht geändert werden?'))}"`
+                : '';
             // Änderungs-Icon nur wenn seit der letzten BR-Freigabe Änderungen für diese
             // Zeile + Gruppe vorliegen (bei Familien: Änderung einer Mitgliedgruppe).
             const rowChanges = (options.rowChanges || {})[row.row_key] || [];
@@ -423,7 +427,7 @@
             const changeIcon = cellChanges.length
                 ? `<button type="button" class="pm-cell-change" data-cell-change="${esc(row.row_key)}" data-cell-change-group="${esc(group.key)}" title="${esc(translate('flz_permission_matrix', 'Änderungen seit der letzten Freigabe anzeigen'))}" aria-label="${esc(translate('flz_permission_matrix', 'Änderungen seit der letzten Freigabe anzeigen'))}">!</button>`
                 : '';
-            return `<td class="pm-cell pm-cell-${cell.className}${writable ? ' pm-cell-writable' : ''}"${rightAttrs} title="${esc(cell.title)}" aria-label="${esc(accessibleValue)}">${esc(cellGlyph(cell.value))}${changeIcon}</td>`;
+            return `<td class="pm-cell pm-cell-${cell.className}${writable ? ' pm-cell-writable' : ' pm-cell-readonly'}"${rightAttrs}${readonlyAttrs} title="${esc(cell.title)}" aria-label="${esc(accessibleValue)}">${esc(cellGlyph(cell.value))}${changeIcon}</td>`;
         }).join('');
 
         // Status-Spalte: BR sieht einen Switch (an = grün, aus = rot); andere nur das Badge.
