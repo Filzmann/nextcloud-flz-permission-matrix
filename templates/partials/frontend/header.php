@@ -15,8 +15,6 @@
                 <button type="button" id="pm-run-scan">Scan</button>
             <?php endif; ?>
             <?php if ($_['can_manage']): ?>
-                <button type="button" id="pm-set-baseline">Baseline</button>
-                <button type="button" id="pm-clear-baseline">Baseline entfernen</button>
                 <button type="button" id="pm-open-manage" aria-haspopup="dialog" aria-expanded="false" aria-controls="pm-manage-overlay">Verwaltung</button>
             <?php endif; ?>
             <button type="button" data-export="json">JSON</button>

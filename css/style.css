@@ -78,6 +78,24 @@
     opacity: .5;
     cursor: not-allowed;
 }
+/* NEW-Zeilen: schraeges Banner ueber der rechten oberen Ecke der Detailzelle */
+#permission-matrix-app .pm-permission-cell {
+    position: relative;
+    overflow: hidden;
+}
+#permission-matrix-app .pm-new-ribbon {
+    position: absolute;
+    top: 7px;
+    right: -30px;
+    transform: rotate(45deg);
+    background: #f9a825;
+    color: #1a1a1a;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    padding: 1px 28px;
+    pointer-events: none;
+}
 #permission-matrix-app .pm-tabs {
     flex-wrap: wrap;
     gap: 6px;

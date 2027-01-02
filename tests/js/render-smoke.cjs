@@ -194,6 +194,15 @@ assert(matrix.includes('data-pm-matrix-scroll'));
 // App ohne Detailabdeckung: kein Aufklapp-Schalter, X direkt in der Zeile
 assert(!matrix.includes('data-app-toggle="deck"'));
 assert(matrix.includes('data-app-toggle="flztest"'));
+// NEW-Zeilen: schraeges Banner ueber der Ecke der Detailzelle
+assert(matrix.includes('pm-cell-new'), 'NEW-Zeilen tragen die Banner-Klasse an der Detailzelle.');
+assert(matrix.includes('pm-new-ribbon'), 'NEW-Zeilen rendern das schraege Ecken-Banner.');
+const snapshotsView = render.renderSnapshots([
+    { snapshot_id: 's1', created_at: '2026-01-01T10:00:00+00:00', compliance_status: 'green', object_count: 5, warning_count: 0 },
+    { snapshot_id: 's2', created_at: '2026-01-02T10:00:00+00:00', compliance_status: 'red', object_count: 6, warning_count: 1 },
+], 's2', true);
+assert(snapshotsView.includes('data-baseline-id="s1"'), 'Jeder Snapshot bietet "als Baseline" an.');
+assert(snapshotsView.includes('data-clear-baseline'), 'Die aktive Baseline-Zeile bietet "Baseline entfernen" an.');
 // Familienansicht (Summary): jede Gruppenfamilie ist GENAU EINE aggregierte Spalte —
 // die Einzelgruppen (Teams/Büros) erscheinen im Summary nicht als eigene Spalten.
 assert(matrix.includes('data-group-focus="family:flzplaner_mixed"'), 'Gemischte Familien werden als eigene Spalte aggregiert.');
@@ -263,7 +272,7 @@ assert(!flzSection.includes('Bearbeiter einladen'), 'Objektname und Typ·Art-Zei
 assert(!flzSection.includes('Test-Recht') && !flzSection.includes('Admin-Recht'), 'die Art (permission_type) wird nicht mehr angezeigt');
 assert(flzSection.includes('Weitere BR-Mitglieder einladen'), 'die Beschreibung (detail) bleibt als einzige Zeile sichtbar');
 assert(flzSection.includes('Aktive Bereiche verwalten') && flzSection.includes('Providerabdeckung'), 'alle Capability-Zeilen zeigen ihre Beschreibung');
-assert(/<th scope="row" class="pm-permission-cell">\s*[^<\s][^<]*<\/th>/.test(flzSection), 'Berechtigungs-Zelle enthaelt nur noch den Beschreibungstext');
+assert(/<th scope="row" class="pm-permission-cell(?: pm-cell-new)?">\s*(?:<span class="pm-new-ribbon" aria-hidden="true"><\/span>)?\s*[^<\s][^<]*<\/th>/.test(flzSection), 'Berechtigungs-Zelle enthaelt nur noch den Beschreibungstext (ggf. plus aria-hidden NEW-Banner)');
 // Familien-Aggregation im Summary: Teilbelegung bleibt als n/m sichtbar, Rohwerte im aria-label
 assert(matrix.includes('X (1/2)'), 'Teilbelegte Familienzellen tragen n/m im Summary.');
 assert(matrix.includes('aria-label="Assistent*innen: X (1/2). Einzelwerte: flz-ASN-Ada: X; flz-ASN-Berta: -"'));

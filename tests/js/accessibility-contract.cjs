@@ -65,7 +65,14 @@ assert(template.includes('<option value="teams">Teams</option>'));
 assert(template.includes('id="pm-notice" class="pm-notice" role="status" aria-live="polite"'));
 assert(template.includes('data-can-scan="<?php p($_[\'can_scan\'] ? \'1\' : \'0\'); ?>"'));
 assert(/<\?php if \(\$_\['can_scan'\]\): \?>\s*<button type="button" id="pm-run-scan">Scan<\/button>/s.test(template));
-assert(/<\?php if \(\$_\['can_manage'\]\): \?>\s*<button type="button" id="pm-set-baseline">Baseline<\/button>/s.test(template));
+// Baseline-Aktionen liegen in der Snapshots-Ansicht (je Snapshot), nicht in der Kopfzeile
+assert(!template.includes('id="pm-set-baseline"'), 'Kein Baseline-Button mehr in der Kopfzeile.');
+assert(!template.includes('id="pm-clear-baseline"'), 'Kein Baseline-Entfernen-Button mehr in der Kopfzeile.');
+assert(renderModule.includes('data-baseline-id'), 'Snapshots-Ansicht bietet "als Baseline" pro Snapshot.');
+assert(renderModule.includes('data-clear-baseline'), 'Snapshots-Ansicht bietet "Baseline entfernen" an der Baseline-Zeile.');
+// NEW-Zeilen tragen ein schraeges Ecken-Banner an der Detailzelle
+assert(renderModule.includes('pm-new-ribbon'), 'NEW-Zeilen rendern das Ecken-Banner in der Detailzelle.');
+assert(style.includes('.pm-new-ribbon'), 'Das NEW-Ecken-Banner hat einen sichtbaren Stil.');
 assert(!template.includes("script('orgsuite', 'suite-navigation')"));
 assert(!template.includes("style('orgsuite', 'suite-navigation')"));
 assert(template.includes('data-orgsuite data-suite="ds" data-current-app="flz_permission_matrix"'));

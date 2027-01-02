@@ -29,7 +29,7 @@ const element = (id) => ({
 
 const ids = [
     'pm-manage-overlay', 'pm-open-manage', 'pm-manage-overlay-close',
-    'pm-run-scan', 'pm-set-baseline', 'pm-clear-baseline', 'pm-tab-settings',
+    'pm-run-scan', 'pm-tab-snapshots', 'pm-tab-settings',
 ];
 const byId = {};
 for (const id of ids) byId[id] = element(id);
@@ -103,9 +103,9 @@ byId['pm-open-manage'].click();
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionScan }));
 assert.equal(byId['pm-run-scan'].clicked, 1, 'Scan-Aktion klickt den Scan-Button.');
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionBaseline }));
-assert.equal(byId['pm-set-baseline'].clicked, 1, 'Baseline-Aktion klickt den Baseline-Button.');
+assert.equal(byId['pm-tab-snapshots'].clicked, 1, 'Baseline-Aktion wechselt in die Snapshots-Ansicht (dort je Snapshot setzbar).');
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionBaselineClear }));
-assert.equal(byId['pm-clear-baseline'].clicked, 1, 'Baseline-Entfernen-Aktion klickt den Clear-Button (DP-10 Lifecycle).');
+assert.equal(byId['pm-tab-snapshots'].clicked, 2, 'Baseline-Entfernen-Aktion wechselt ebenfalls in die Snapshots-Ansicht (DP-10 Lifecycle).');
 byId['pm-manage-overlay'].listeners.click.forEach(cb => cb({ target: actionBrSetup }));
 assert.equal(byId['pm-tab-settings'].clicked, 1, 'BR-Gruppen-Aktion aktiviert den Einstellungen-Tab (dort liegt der Erststart).');
 assert.equal(byId['pm-manage-overlay'].hidden, true, 'BR-Gruppen-Aktion schließt das Verwaltungs-Overlay.');

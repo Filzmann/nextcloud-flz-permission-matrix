@@ -82,14 +82,6 @@
         if (scan) {
             scan.addEventListener('click', runScan);
         }
-        const baseline = render.byId('pm-set-baseline');
-        if (baseline) {
-            baseline.addEventListener('click', setLatestBaseline);
-        }
-        const clearBaselineButton = render.byId('pm-clear-baseline');
-        if (clearBaselineButton) {
-            clearBaselineButton.addEventListener('click', clearBaseline);
-        }
         ['pm-filter-app', 'pm-filter-group', 'pm-filter-status', 'pm-filter-coverage', 'pm-filter-text'].forEach((id) => {
             const element = render.byId(id);
             element.addEventListener('input', updateFilters);
@@ -106,6 +98,13 @@
         render.byId('pm-matrix').addEventListener('keydown', handleMatrixKeydown);
         render.byId('pm-changes-load').addEventListener('click', loadChanges);
         render.byId('pm-snapshots').addEventListener('click', async (event) => {
+            // Baseline-Aktionen leben in der Snapshots-Ansicht: je Snapshot setzen,
+            // an der aktiven Baseline-Zeile entfernen.
+            const clear = event.target.closest('[data-clear-baseline]');
+            if (clear) {
+                await clearBaseline();
+                return;
+            }
             const button = event.target.closest('[data-baseline-id]');
             if (!button) {
                 return;
@@ -176,14 +175,6 @@
         } catch (error) {
             notice(error.message || translate('flz_permission_matrix', 'Scan fehlgeschlagen.'), 'error');
         }
-    }
-
-    async function setLatestBaseline() {
-        if (!state.snapshot) {
-            notice(translate('flz_permission_matrix', 'Kein Snapshot vorhanden.'), 'error');
-            return;
-        }
-        await setBaseline(state.snapshot.snapshot_id);
     }
 
     async function setBaseline(snapshotId) {
