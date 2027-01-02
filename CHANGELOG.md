@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.5 (unreleased)
+
+- Versions-Bump 0.7.4 → 0.7.5: Ohne Bump käme das JS nach den UI-Änderungen weiter aus dem Browser-Cache (altes main.js gegen neues Template — „Cannot set properties of null (setting 'innerHTML')“). Nächste UI-Änderungen immer mit Bump deployen.
+
+- UI vereinfacht: Erststart in den Einstellungen (bei offenem Erststart nur dieser Tab aktiv, Rest disabled); Abweichungen-Tab entfernt (Diffs bleiben über Matrix-Badges, API und Export sichtbar); Baseline setzen/entfernen in der Snapshots-Ansicht; NEW-Zeilen mit schrägem Ecken-Banner an der Detailzelle; Blocker-Grund am NOT_APPROVED-Badge entfernt (für den BR-Switch zählen NOT_APPROVED und CHANGED gleich). MD/HTML-Export rendern die Hauptmatrix wie die Browser-Matrix (App-Abschnitte, Berechtigung | BR-Freigabe | Gruppenspalten, UI-Glyphen und -Legende).
+
 ## 0.7.4 (unreleased)
 
 - Berechtigungen sind einzeln getrennt: Im Gruppen-Berechtigungsmodell V1 hat jede Zeile genau eine Operation (Vertrag fail-closed gegen kombinierte Operationen). Der Adapter projiziert pro Operation eine eigene Matrixzeile (z. B. „Eigene Sprechstunde lesen“ / „… schreiben“ / „… ausführen“) statt einer kombinierten Zeile „lesen/schreiben/ausführen“. DDEV-Verifikation (Snapshot pm-20261229215912-7bb2ed73): brsprechstundenbuch liefert die getrennten Zeilen, je mit X auf der Gremiengruppe. Tests: PermissionProviderAdapterTest angepasst, alle Suiten grün.
