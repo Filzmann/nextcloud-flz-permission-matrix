@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.9 (unreleased)
+
+- Apps-Tab als kompakte Positivliste der aktivierten Apps: eine Zeile pro App (Name, ID, Version, ggf. gruppenbeschränkt), Details klappen pro App auf; Abdeckungs-Cluster und -Badges entfallen hier (Coverage siehe Matrix). Export der Appsliste als `apps-csv` und `apps-pdf` (neue Formate in ExportService + Config-Allowlist, Buttons im Apps-Tab; PDF als minimales textbasiertes PDF 1.4). 2 neue l10n-Schlüssel. Tests: `tests/unit/ExportServiceTest.php` (apps-csv/apps-pdf, Allowlist-Ablehnung), `tests/js/apps-view-smoke.cjs` (neu, red→grün), render-smoke angepasst — `php tests/run.php` und `node tests/run-js.mjs` grün.
+
 ## 0.7.8 (unreleased)
 
 - Nicht änderbare Matrixzellen erzeugen beim Klick ein Erklärungs-Popup: Zellen ohne `data-cell-right` tragen jetzt `data-cell-readonly` mit aria-label („Warum kann dieses Recht nicht geändert werden?“) und öffnen einen Dialog mit dem Grund — entweder fehlende Änderungsberechtigung (kein canManage) oder „wird von der App selbst / nativ von Nextcloud verwaltet“. `cursor: help` für `.pm-cell-readonly`. 4 neue l10n-Schlüssel. Test: `tests/js/readonly-cell-popup.cjs` (red→grün), `node tests/run-js.mjs` und `php tests/run.php` grün.

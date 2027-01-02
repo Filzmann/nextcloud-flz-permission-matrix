@@ -855,6 +855,63 @@ button.pm-approval-toggle:focus-visible {
     gap: 10px;
 }
 
+/* Apps-Tab: kompakte Positivliste, Details klappen pro App auf */
+.pm-apps-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.pm-apps-toolbar h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.pm-apps-export {
+    display: flex;
+    gap: 8px;
+}
+
+.pm-apps-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.pm-app-toggle {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    text-align: left;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.pm-app-toggle small {
+    color: var(--color-text-maxcontrast);
+}
+
+.pm-app-details {
+    display: grid;
+    grid-template-columns: minmax(120px, 220px) 1fr;
+    gap: 5px 10px;
+    margin: 0;
+    padding: 0 10px 10px;
+}
+
+.pm-app-details dt {
+    color: var(--color-text-maxcontrast);
+}
+
+.pm-app-details dd {
+    margin: 0;
+}
+
 .pm-list-item h2 {
     margin: 0 0 8px;
     font-size: 18px;

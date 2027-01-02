@@ -359,4 +359,37 @@ foreach ([
     assertSameValue($text, $jsonContent['matrix'][0]['object'], 'The JSON export must preserve the original object value.');
 }
 
+// Apps-Positivliste: eigene Exportformate apps-csv und apps-pdf (nur aktivierte Apps).
+$appsService = new ExportService(new ExportTestConfig(['apps-csv', 'apps-pdf']));
+$appsCsv = $appsService->export($snapshot, 'apps-csv');
+assertSameValue('text/csv; charset=utf-8', $appsCsv['content_type'], 'apps-csv muss einen CSV-Content-Type liefern.');
+assertSameValue(true, str_ends_with($appsCsv['filename'], '.csv'), 'apps-csv-Dateiname muss auf .csv enden.');
+$appsStream = fopen('php://temp', 'w+');
+fwrite($appsStream, $appsCsv['content']);
+rewind($appsStream);
+$appsHeader = fgetcsv($appsStream, 0, ',', '"', '');
+$appsRow = fgetcsv($appsStream, 0, ',', '"', '');
+assertSameValue(['App-ID', 'App', 'Version', 'Quelle', 'Gruppenbeschraenkt', 'Gruppen'], $appsHeader, 'apps-csv-Header muss die App-Spalten deklarieren.');
+assertSameValue('files', $appsRow[0], 'apps-csv muss die aktivierte App als Zeile liefern.');
+assertSameValue('Dateien', $appsRow[1], 'apps-csv muss den Anzeigenamen liefern.');
+assertSameValue(false, fgetcsv($appsStream, 0, ',', '"', ''), 'apps-csv darf nur Header + eine Zeile pro aktivierter App enthalten.');
+fclose($appsStream);
+
+$appsPdf = $appsService->export($snapshot, 'apps-pdf');
+assertSameValue('application/pdf', $appsPdf['content_type'], 'apps-pdf muss einen PDF-Content-Type liefern.');
+assertSameValue(true, str_ends_with($appsPdf['filename'], '.pdf'), 'apps-pdf-Dateiname muss auf .pdf enden.');
+assertSameValue(true, str_starts_with($appsPdf['content'], '%PDF-'), 'apps-pdf muss ein PDF-Dokument beginnen.');
+assertSameValue(true, str_contains($appsPdf['content'], '%%EOF'), 'apps-pdf muss ein PDF-Ende enthalten.');
+assertSameValue(true, str_contains($appsPdf['content'], 'files'), 'apps-pdf muss die App-ID enthalten.');
+assertSameValue(true, str_contains($appsPdf['content'], 'Dateien'), 'apps-pdf muss den Anzeigenamen enthalten.');
+
+// Nicht freigegebene App-Formate bleiben abgelehnt.
+$denied = false;
+try {
+    $restrictedService->export($snapshot, 'apps-csv');
+} catch (ExportFormatNotAllowedException) {
+    $denied = true;
+}
+assertSameValue(true, $denied, 'apps-csv darf ohne Allowlist-Freigabe nicht exportierbar sein.');
+
 echo "ExportService tests passed\n";

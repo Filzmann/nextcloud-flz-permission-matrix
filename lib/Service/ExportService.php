@@ -17,7 +17,7 @@ use OCA\FlzPermissionMatrix\Model\Snapshot;
  * - Menschenlesbare Exporte zeigen zuerst Gruppenfamilien und danach die vollstaendige Rohmatrix.
  */
 class ExportService {
-    private const IMPLEMENTED_FORMATS = ['json', 'csv', 'md', 'html'];
+    private const IMPLEMENTED_FORMATS = ['json', 'csv', 'md', 'html', 'apps-csv', 'apps-pdf'];
     private const PATH_OBJECT_TYPES = ['SharedFolder', 'SharedFile', 'ExternalPath', 'TeamFolderPath'];
 
     public function __construct(
@@ -44,6 +44,8 @@ class ExportService {
             'csv' => $this->csv($snapshot),
             'md' => $this->markdown($snapshot),
             'html' => $this->html($snapshot),
+            'apps-csv' => $this->appsCsv($snapshot),
+            'apps-pdf' => $this->appsPdf($snapshot),
         };
     }
 
@@ -152,6 +154,104 @@ class ExportService {
             'filename' => $snapshot->snapshotId() . '.csv',
             'content_type' => 'text/csv; charset=utf-8',
         ];
+    }
+
+    /** Positivliste der aktivierten Apps als CSV. */
+    private function appsCsv(Snapshot $snapshot): array
+    {
+        $handle = fopen('php://temp', 'w+');
+        $header = ['App-ID', 'App', 'Version', 'Quelle', 'Gruppenbeschraenkt', 'Gruppen'];
+        fputcsv($handle, array_map([$this, 'csvText'], $header), ',', '"', '');
+        foreach ($snapshot->apps() as $app)
+        {
+            $cells = [
+                (string)($app['app_id'] ?? ''),
+                (string)($app['display_name'] ?? ''),
+                (string)($app['version'] ?? ''),
+                (string)($app['source'] ?? ''),
+                !empty($app['restricted']) ? 'ja' : 'nein',
+                implode(', ', array_map('strval', (array)($app['groups'] ?? []))) ?: 'global',
+            ];
+            fputcsv($handle, array_map([$this, 'csvText'], $cells), ',', '"', '');
+        }
+        rewind($handle);
+        $content = stream_get_contents($handle);
+        fclose($handle);
+
+        return [
+            'content' => $content === false ? '' : $content,
+            'filename' => $snapshot->snapshotId() . '.apps.csv',
+            'content_type' => 'text/csv; charset=utf-8',
+        ];
+    }
+
+    /** Positivliste der aktivierten Apps als minimales, textbasiertes PDF (Core-Font Helvetica, Latin-1). */
+    private function appsPdf(Snapshot $snapshot): array
+    {
+        $lines = ['Aktivierte Apps (' . $snapshot->snapshotId() . ')'];
+        foreach ($snapshot->apps() as $app)
+        {
+            $lines[] = implode(' | ', [
+                (string)($app['app_id'] ?? ''),
+                (string)($app['display_name'] ?? ''),
+                (string)($app['version'] ?? ''),
+                (string)($app['source'] ?? ''),
+                !empty($app['restricted']) ? 'gruppenbeschraenkt: ja' : 'gruppenbeschraenkt: nein',
+                'Gruppen: ' . (implode(', ', array_map('strval', (array)($app['groups'] ?? []))) ?: 'global'),
+            ]);
+        }
+        $content = $this->minimalPdf($lines);
+
+        return [
+            'content' => $content,
+            'filename' => $snapshot->snapshotId() . '.apps.pdf',
+            'content_type' => 'application/pdf',
+        ];
+    }
+
+    /** Baut ein einseitiges PDF 1.4 mit einer Textzeile pro Element (WinAnsi/Latin-1). */
+    private function minimalPdf(array $lines): string
+    {
+        $encoded = [];
+        foreach ($lines as $line)
+        {
+            $text = @iconv('UTF-8', 'ISO-8859-1//TRANSLIT', (string)$line);
+            $encoded[] = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $text === false ? (string)$line : $text);
+        }
+        $streamLines = ['BT', '/F1 10 Tf', '14 780 Td', '16 TL'];
+        foreach ($encoded as $text)
+        {
+            $streamLines[] = '(' . $text . ') Tj';
+            $streamLines[] = 'T*';
+        }
+        $streamLines[] = 'ET';
+        $stream = implode("\n", $streamLines) . "\n";
+
+        $objects = [];
+        $objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+        $objects[2] = '<< /Type /Pages /Kids [3 0 R] /Count 1 >>';
+        $objects[3] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>';
+        $objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+        $objects[5] = '<< /Length ' . strlen($stream) . ' >>' . "\n" . 'stream' . "\n" . $stream . 'endstream';
+
+        $pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
+        $offsets = [];
+        foreach ($objects as $num => $body)
+        {
+            $offsets[$num] = strlen($pdf);
+            $pdf .= $num . " 0 obj\n" . $body . "\nendobj\n";
+        }
+        $xrefPos = strlen($pdf);
+        $pdf .= 'xref' . "\n" . '0 ' . (count($objects) + 1) . "\n";
+        $pdf .= "0000000000 65535 f \n";
+        foreach ($objects as $num => $body)
+        {
+            $pdf .= sprintf('%010d 00000 n ', $offsets[$num]) . "\n";
+        }
+        $pdf .= 'trailer' . "\n" . '<< /Size ' . (count($objects) + 1) . ' /Root 1 0 R >>' . "\n"
+            . 'startxref' . "\n" . $xrefPos . "\n" . '%%EOF';
+
+        return $pdf;
     }
 
     /** CSV quoting alone does not prevent spreadsheet formula interpretation. */
