@@ -592,8 +592,9 @@ const doneSetup = render.renderSetup({
 });
 assert.ok(!doneSetup.includes('Die Ersteinrichtung ist noch nicht abgeschlossen.'), 'no incomplete notice once setup is done');
 
-// Status-Badge NOT_APPROVED: Blocker (Warnings + Richtlinienbedingungen) und
-// Freigabeweg muessen im Tooltip (title) und per aria-label stehen.
+// Status-Badge NOT_APPROVED: Der Grund (kritisch vs. geaendert) wird NICHT angezeigt —
+// fuer den BR-Switch zaehlen NOT_APPROVED und CHANGED gleich. Das Badge ist ein
+// einfaches Status-Badge ohne Blocker-Tooltip und ohne extra-tabindex.
 const blockedSnapshot = {
     apps: [{ app_id: 'flztest', display_name: 'Flztest' }],
     adapter_status: [{ app_id: 'flztest', adapter: 'PermissionProviderAdapter', status: 'SUPPORTED', confidence: 'high', warnings: [] }],
@@ -620,10 +621,10 @@ const blockedSnapshot = {
     metadata: {}
 };
 const blockedMatrix = render.renderMatrix(blockedSnapshot, { app: '', group: '', groupMode: 'summary', status: '', coverage: '', text: '' });
-assert.ok(blockedMatrix.includes('pm-badge-not_approved'), 'NOT_APPROVED-Badge muss gerendert werden.');
-assert.ok(blockedMatrix.includes('title="Nicht in der Baseline-Positivliste. · Gruppe Betriebsrat — Freigabe:'), 'Tooltip muss Blocker und Freigabeweg enthalten.');
-assert.ok(blockedMatrix.includes('aria-label="Nicht freigegeben: Nicht in der Baseline-Positivliste. · Gruppe Betriebsrat'), 'aria-label muss den Blocker nennen.');
-assert.ok(blockedMatrix.includes('tabindex="0"'), 'Badge muss per Tastatur erreichbar sein.');
+assert.ok(blockedMatrix.includes('pm-badge-not_approved">Nicht freigegeben</span>'), 'NOT_APPROVED-Badge muss als einfaches Status-Badge gerendert werden.');
+assert.ok(!blockedMatrix.includes('title="Nicht in der Baseline-Positivliste.'), 'Kein Blocker-Tooltip mehr am NOT_APPROVED-Badge.');
+assert.ok(!blockedMatrix.includes('Freigabe: Verwaltung öffnen'), 'Kein Freigabeweg-Hinweis mehr im Badge.');
+assert.ok(!/class="pm-badge pm-badge-not_approved"[^>]*title=/.test(blockedMatrix), 'Das NOT_APPROVED-Badge traegt kein title-Attribut mehr.');
 // App-Titelzeile (aufklappbar) ueber alle Spalten: CSS macht sie sticky left (Appname sichtbar)
 assert.ok(blockedMatrix.includes('pm-app-heading'), 'App-Titelzeile muss vorhanden sein.');
 
