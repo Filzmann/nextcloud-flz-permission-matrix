@@ -325,7 +325,9 @@ OC.L10N.register(
     "Warum kann dieses Recht nicht geändert werden?": "Why can this permission not be changed?",
     "Recht nicht änderbar": "Permission not editable",
     "Diese Berechtigung wird nicht über die Matrix vergeben. Sie wird von der App selbst oder nativ von Nextcloud verwaltet und kann nur dort geändert werden.": "This permission is not granted via the matrix. It is managed by the app itself or natively by Nextcloud and can only be changed there.",
-    "Sie verfügen nicht über die Berechtigung, Rechte zu ändern. Nur die freigeschaltete DPO-Administration kann Rechte in der Matrix ändern.": "You do not have the permission to change rights. Only the unlocked DPO administration can change rights in the matrix."
+    "Sie verfügen nicht über die Berechtigung, Rechte zu ändern. Nur die freigeschaltete DPO-Administration kann Rechte in der Matrix ändern.": "You do not have the permission to change rights. Only the unlocked DPO administration can change rights in the matrix.",
+    "Keine aktivierten Apps vorhanden.": "No activated apps available.",
+    "gruppenbeschränkt": "group-restricted"
 
 
 

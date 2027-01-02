@@ -565,27 +565,42 @@
         `;
     }
 
+    // Apps-Ansicht: kompakte Positivliste der aktivierten Apps; Details klappen pro
+    // App auf, Export als CSV/PDF. Die Detailabdeckung bleibt der Matrix vorbehalten.
     function renderApps(snapshot) {
         if (!snapshot) {
             return empty(translate('flz_permission_matrix', 'Keine Appdaten vorhanden.'));
         }
+        const apps = snapshot.apps || [];
+        if (!apps.length) {
+            return empty(translate('flz_permission_matrix', 'Keine aktivierten Apps vorhanden.'));
+        }
         return `
-            ${renderCoverageClusters(snapshot)}
-            <div class="pm-list">
-                ${(snapshot.apps || []).map((app) => `
-                    <article class="pm-list-item flz-box">
-                        <h2>${esc(app.display_name)}</h2>
-                        <dl>
+            <div class="pm-apps-toolbar">
+                <h2>${translate('flz_permission_matrix', 'Aktivierte Apps')} (${apps.length})</h2>
+                <div class="pm-apps-export">
+                    <button type="button" data-export="apps-csv">CSV</button>
+                    <button type="button" data-export="apps-pdf">PDF</button>
+                </div>
+            </div>
+            <ul class="pm-list pm-apps-list">
+                ${apps.map((app) => `
+                    <li class="pm-list-item flz-box pm-app-item">
+                        <button type="button" class="pm-app-toggle" data-app-details="${esc(app.app_id)}" aria-expanded="false">
+                            <strong>${esc(app.display_name || app.app_id)}</strong>
+                            <small>${esc(app.app_id)} · ${esc(app.version || '')}</small>
+                            ${app.restricted ? `<span class="pm-badge">${esc(translate('flz_permission_matrix', 'gruppenbeschränkt'))}</span>` : ''}
+                        </button>
+                        <dl class="pm-app-details" data-app-details-panel="${esc(app.app_id)}" hidden>
                             <dt>App-ID</dt><dd>${esc(app.app_id)}</dd>
                             <dt>Version</dt><dd>${esc(app.version)}</dd>
                             <dt>Quelle</dt><dd>${esc(displayLabel(app.source))}</dd>
                             <dt>${translate('flz_permission_matrix', 'Gruppenbeschraenkt')}</dt><dd>${esc(app.restricted ? translate('flz_permission_matrix', 'ja') : translate('flz_permission_matrix', 'nein'))}</dd>
                             <dt>${translate('flz_permission_matrix', 'Gruppen')}</dt><dd>${esc(app.groups && app.groups.length ? app.groups.join(', ') : translate('flz_permission_matrix', 'global'))}</dd>
-                            <dt>Detailabdeckung</dt><dd>${coverageBadge(snapshot, app.app_id)}</dd>
                         </dl>
-                    </article>
+                    </li>
                 `).join('')}
-            </div>
+            </ul>
         `;
     }
 

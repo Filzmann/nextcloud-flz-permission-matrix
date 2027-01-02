@@ -16,7 +16,8 @@ use OCP\IAppConfig;
  *   Format-Allowlist. Identitäten und App-Rechte sind ausdrücklich keine Konfiguration.
  */
 class ConfigService {
-    private const DEFAULT_EXPORT_FORMATS = ['md', 'csv', 'json', 'html'];
+    private const DEFAULT_EXPORT_FORMATS = ['md', 'csv', 'json', 'html', 'apps-csv', 'apps-pdf'];
+    public const KNOWN_EXPORT_FORMATS = ['md', 'csv', 'json', 'html', 'apps-csv', 'apps-pdf'];
     private const DEFAULT_RETENTION_DAYS = 180;
     private const MAX_RETENTION_DAYS = 3650;
 
@@ -354,9 +355,9 @@ class ConfigService {
 
         $formats = $this->normalizeStringList($payload['export_formats'] ?? self::DEFAULT_EXPORT_FORMATS);
         $formats = array_values(array_unique(array_map('strtolower', $formats)));
-        $unknownFormats = array_values(array_diff($formats, ['md', 'csv', 'json', 'html']));
+        $unknownFormats = array_values(array_diff($formats, self::KNOWN_EXPORT_FORMATS));
         if ($formats === [] || $unknownFormats !== []) {
-            throw new ConfigValidationException('Exportformate dürfen nur md, csv, json oder html enthalten.');
+            throw new ConfigValidationException('Exportformate dürfen nur md, csv, json, html, apps-csv oder apps-pdf enthalten.');
         }
         sort($formats, SORT_NATURAL | SORT_FLAG_CASE);
 

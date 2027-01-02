@@ -174,13 +174,16 @@ assert(render.formatTimestamp('2026-07-05T12:00:00+00:00') !== '2026-07-05T12:00
 assert(render.formatTimestamp('') === '-');
 // "Kein Detailadapter" ist offene Abdeckung, keine Warnung (auch in Bestands-Snapshots)
 assert(!overview.includes('kein Detailadapter vorhanden'));
-// Die Cluster-Tabelle gehoert in den Apps-Tab, nicht auf die Startseite
+// Die Cluster-Tabelle gehoert nicht in den Apps-Tab (Coverage siehe Matrix-Tab);
+// der Apps-Tab zeigt die kompakte Positivliste mit Aufklapp-Details und Export.
 assert(!overview.includes('pm-cluster-table'));
 assert(overview.includes('Abdeckungs-Cluster im Tab'));
-assert(apps.includes('pm-cluster-table'));
-assert(apps.includes('Abdeckungs-Cluster'));
-assert(apps.includes('Kein Detailadapter (offen)'));
-assert(apps.includes('pm-app-chip'));
+assert(!apps.includes('pm-cluster-table'));
+assert(!apps.includes('pm-app-chip'));
+assert(apps.includes('pm-apps-list'));
+assert(apps.includes('data-app-details='));
+assert(apps.includes('data-export="apps-csv"'));
+assert(apps.includes('data-export="apps-pdf"'));
 assert(overview.includes('Organisationsvertrag'));
 assert(overview.includes('Gültig · v1 · Definition 4'));
 assert(overview.includes('Deck &lt;unklar&gt;'));
@@ -239,7 +242,8 @@ assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-unsupport
 assert(matrix.includes('Detailabdeckung <span class="pm-badge pm-badge-implemented">Vollständig</span>'));
 // Kern-App (mit Nextcloud ausgeliefert) ohne Detailadapter: "Nextcloud-Default" statt "Nicht unterstützt"
 assert(matrix.includes('pm-badge-nextcloud-default">Nextcloud-Default</span>'));
-assert(apps.includes('pm-badge-nextcloud-default">Nextcloud-Default</span>'));
+// Coverage-Badges bleiben der Matrix vorbehalten; die Apps-Liste zeigt sie nicht mehr
+assert(!apps.includes('pm-badge-nextcloud-default'), 'Apps-Ansicht zeigt keine Abdeckungs-Badges mehr.');
 // Flache Sektion: genau eine Zeile, die App-Kopf UND App-Nutzung-Zellen (X) in sich traegt
 const flatDeck = matrix.match(/<tbody class="pm-app-section pm-app-section-flat" data-app-section="deck">[\s\S]*?<\/tbody>/)[0];
 assert.strictEqual((flatDeck.match(/<tr[\s>]/g) || []).length, 1, 'flache Sektion hat genau eine Zeile');
@@ -323,7 +327,8 @@ assert(teamMatrix.indexOf('Team Ada · Assistenz') < teamMatrix.indexOf('Rolle E
 assert(!collapsedMatrix.includes('Test-Recht</td>'));
 assert(/<small[^>]*>[^<]*App-Verfuegbarkeit[^<]*<\/small>|<small[^>]*>[^<]*App-Verfügbarkeit[^<]*<\/small>/.test(collapsedMatrix), 'flache App-Zeile bleibt sichtbar und traegt die Art in der Berechtigungs-Spalte.');
 assert(apps.includes('Deck &lt;Test&gt;'));
-assert(apps.includes('<dt>Detailabdeckung</dt><dd><span class="pm-badge pm-badge-unsupported">Kein Detailadapter</span></dd>'));
+// Detailabdeckung wird in der Apps-Liste nicht mehr ausgegeben (siehe Matrix)
+assert(!apps.includes('Detailabdeckung'), 'Apps-Ansicht verzichtet auf die Detailabdeckung.');
 assert(apps.includes('<dt>Quelle</dt><dd>App-Store</dd>'));
 assert(apps.includes('<dt>Quelle</dt><dd>Lokal installiert</dd>'));
 // Gruppenansicht zeigt Familien als aggregierte Eintraege mit aufklappbaren Rohgruppen

@@ -96,6 +96,7 @@
         render.byId('pm-reset-filters').addEventListener('click', resetFilters);
         render.byId('pm-matrix').addEventListener('click', handleMatrixClick);
         render.byId('pm-matrix').addEventListener('keydown', handleMatrixKeydown);
+        render.byId('pm-apps').addEventListener('click', handleAppsClick);
         render.byId('pm-changes-load').addEventListener('click', loadChanges);
         render.byId('pm-snapshots').addEventListener('click', async (event) => {
             // Baseline-Aktionen leben in der Snapshots-Ansicht: je Snapshot setzen,
@@ -223,6 +224,21 @@
         render.byId('pm-filter-text').value = '';
         render.fillFilters(state.snapshot, 'teams');
         updateFilters();
+    }
+
+    // Apps-Ansicht: Detailbereich pro App auf-/zuklappen.
+    function handleAppsClick(event) {
+        const toggle = event.target.closest('[data-app-details]');
+        if (!toggle) {
+            return;
+        }
+        const panel = render.byId('pm-apps').querySelector(`[data-app-details-panel="${toggle.dataset.appDetails}"]`);
+        if (!panel) {
+            return;
+        }
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        panel.hidden = expanded;
     }
 
     function handleMatrixClick(event) {
