@@ -28,12 +28,11 @@
             if (action === 'scan') {
                 const scan = byId('pm-run-scan');
                 if (scan) scan.click();
-            } else if (action === 'baseline') {
-                const baseline = byId('pm-set-baseline');
-                if (baseline) baseline.click();
-            } else if (action === 'baseline-clear') {
-                const clear = byId('pm-clear-baseline');
-                if (clear) clear.click();
+            } else if (action === 'baseline' || action === 'baseline-clear') {
+                // Baseline-Aktionen liegen in der Snapshots-Ansicht (je Snapshot setzbar/entfernbar)
+                overlay.close();
+                const snapshotsTab = byId('pm-tab-snapshots');
+                if (snapshotsTab) snapshotsTab.click();
             } else if (action === 'settings') {
                 overlay.close();
                 const tab = byId('pm-tab-settings');

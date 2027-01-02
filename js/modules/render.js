@@ -496,7 +496,8 @@
         // Ohne anzeigbares Detail (z. B. Nextcloud-Default-Zeilen) bleibt der Objektname als Zeilenanker.
         const matrixRow = (row, suppressDetail) => `
             <tr>
-                <th scope="row" class="pm-permission-cell">
+                <th scope="row" class="pm-permission-cell${row.status === 'NEW' ? ' pm-cell-new' : ''}">
+                    ${row.status === 'NEW' ? '<span class="pm-new-ribbon" aria-hidden="true"></span>' : ''}
                     ${suppressDetail ? esc(row.object) : esc(row.detail || '-')}
                 </th>
                 <td${statusCellAttrs(row)}>${statusBadge(row, options)}${statusActions(row)}</td>
@@ -744,7 +745,7 @@
                                 <td>${badge(item.compliance_status)}</td>
                                 <td>${esc(item.object_count)}</td>
                                 <td>${esc(item.warning_count)}</td>
-                                <td>${canManage ? `<button type="button" data-baseline-id="${esc(item.snapshot_id)}">Baseline</button>` : ''}</td>
+                                <td>${canManage ? `<button type="button" data-baseline-id="${esc(item.snapshot_id)}">${esc(translate('flz_permission_matrix', 'Baseline'))}</button>` : ''}${canManage && item.snapshot_id === baselineId ? ` <button type="button" data-clear-baseline>${esc(translate('flz_permission_matrix', 'Baseline entfernen'))}</button>` : ''}</td>
                             </tr>
                         `).join('')}
                     </tbody>
