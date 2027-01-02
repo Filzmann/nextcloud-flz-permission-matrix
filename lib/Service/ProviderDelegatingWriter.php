@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\FlzPermissionMatrix\Service;
 
 use OCA\FlzPermissionMatrix\Exception\RightChangeNotSupportedException;
+use OCA\FlzPermissionMatrix\PublicApi\V1\DetailedPermissionChangeHandler;
 use OCA\FlzPermissionMatrix\PublicApi\V1\PermissionChangeHandler;
 use OCA\FlzPermissionMatrix\PublicApi\V1\RegisterPermissionChangeHandlersEvent;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -32,18 +33,24 @@ final class ProviderDelegatingWriter implements RightWriterInterface {
         return $this->handlerFor($objectType, $object, $appId) !== null;
     }
 
-    public function grant(string $object, string $appId, string $group): array {
+    public function grant(string $object, string $appId, string $group, string $objectType = '', string $permissionType = ''): array {
         $handler = $this->handlerByAppId($appId);
         if ($handler === null) {
             throw new RightChangeNotSupportedException('Für diese Zeile ist kein App-Handler registriert.');
         }
+        if ($handler instanceof DetailedPermissionChangeHandler) {
+            return $handler->grantDetailed($objectType, $object, $permissionType, $appId, $group);
+        }
         return $handler->grant($object, $appId, $group);
     }
 
-    public function revoke(string $object, string $appId, string $group): array {
+    public function revoke(string $object, string $appId, string $group, string $objectType = '', string $permissionType = ''): array {
         $handler = $this->handlerByAppId($appId);
         if ($handler === null) {
             throw new RightChangeNotSupportedException('Für diese Zeile ist kein App-Handler registriert.');
+        }
+        if ($handler instanceof DetailedPermissionChangeHandler) {
+            return $handler->revokeDetailed($objectType, $object, $permissionType, $appId, $group);
         }
         return $handler->revoke($object, $appId, $group);
     }

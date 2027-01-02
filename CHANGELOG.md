@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.7 (unreleased)
+
+- Detail-Stufe für die Handler-Durchreichung: neues additives V1-Unter-Interface `DetailedPermissionChangeHandler` (supportsDetailed/grantDetailed/revokeDetailed mit objectType + Permission-Key), damit Apps Matrixzeilen eindeutig identifizieren, die sich ein Objekt-Label teilen (z. B. mehrere Operationen auf „Eigener Monatswert“). Der interne `RightWriterInterface::grant/revoke` erhält optionale Kontextparameter (abwärtskompatibel), `RightChangeService` reicht objectType/permissionType der Zeile durch. `ProviderDelegatingWriter` nutzt die Detail-Methoden, sobald ein Handler sie anbietet. Tests: ProviderDelegatingWriterTest erweitert (Detail-Delegation, Basis-Fallback), `php tests/run.php` grün.
+
 ## 0.7.6 (unreleased)
 
 - Detailberechtigungen aus App-PermissionProvidern sind in der Matrix nicht mehr nur read-only: Neue additive V1-Schnittstelle `PermissionChangeHandler` + `RegisterPermissionChangeHandlersEvent` (Fähigkeit `right-change`). Registriert die liefernde App einen Handler, reicht der neue `ProviderDelegatingWriter` grant/revoke an die App durch (Vorher/Nachher kommt vom Handler, Audit-Log und BR-Switch bleiben unverändert); ohne Handler bleibt die Zeile read-only und wird strukturiert abgelehnt. `writableRowKeys()` deckt damit automatisch alle handler-abgedeckten Provider-Zeilen ab. Tests: ProviderDelegatingWriterTest (Delegation, read-only-Fälle, einmalige Discovery, Service-Level writableRowKeys/apply), `php tests/run.php` grün.

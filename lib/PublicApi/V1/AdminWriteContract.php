@@ -49,6 +49,13 @@ namespace OCA\FlzPermissionMatrix\PublicApi\V1;
  * ProviderDelegatingWriter reicht grant/revoke solcher Zeilen an den Handler
  * der liefernden App durch; Zeilen ohne Handler bleiben read-only. Der Vertrag
  * bleibt V1-kompatibel (nur additive Schnittstellen).
+ *
+ * Additiv 2026-12-31 (Detail-Stufe): Das optionale Unter-Interface
+ * `DetailedPermissionChangeHandler` ergänzt supportsDetailed/grantDetailed/
+ * revokeDetailed mit objectType und Permission-Key (MatrixRow.permissionType),
+ * damit Apps Zeilen identifizieren können, die sich ein Objekt-Label teilen.
+ * Der interne RightWriterInterface::grant/revoke erhält dafür optionale
+ * Kontextparameter (abwärtskompatibel).
  */
 final class AdminWriteContract {
     public const VERSION = '1.0';

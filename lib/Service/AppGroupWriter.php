@@ -27,7 +27,7 @@ final class AppGroupWriter implements RightWriterInterface {
         return $objectType === 'App' && $appId !== '';
     }
 
-    public function grant(string $object, string $appId, string $group): array {
+    public function grant(string $object, string $appId, string $group, string $objectType = '', string $permissionType = ''): array {
         $this->assertGroup($group);
         $before = $this->read($appId);
         $beforeLabel = $before === 'yes' ? 'yes' : (string)json_encode($before, JSON_UNESCAPED_UNICODE);
@@ -46,7 +46,7 @@ final class AppGroupWriter implements RightWriterInterface {
         return ['before' => $beforeLabel, 'after' => (string)$after];
     }
 
-    public function revoke(string $object, string $appId, string $group): array {
+    public function revoke(string $object, string $appId, string $group, string $objectType = '', string $permissionType = ''): array {
         $this->assertGroup($group);
         $before = $this->read($appId);
         if ($before !== 'yes' && !in_array($group, $before, true)) {

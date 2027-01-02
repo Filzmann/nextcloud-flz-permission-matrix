@@ -20,10 +20,10 @@ interface RightWriterInterface {
     /**
      * @return array{before:string,after:string}
      */
-    public function grant(string $object, string $appId, string $group): array;
+    public function grant(string $object, string $appId, string $group, string $objectType = '', string $permissionType = ''): array;
 
     /**
      * @return array{before:string,after:string}
      */
-    public function revoke(string $object, string $appId, string $group): array;
+    public function revoke(string $object, string $appId, string $group, string $objectType = '', string $permissionType = ''): array;
 }

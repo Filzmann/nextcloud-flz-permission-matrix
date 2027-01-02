@@ -57,8 +57,8 @@ final class RightChangeService {
         $this->db->beginTransaction();
         try {
             $result = $action === self::ACTION_GRANT
-                ? $writer->grant($row->objectName(), $row->appId(), $group)
-                : $writer->revoke($row->objectName(), $row->appId(), $group);
+                ? $writer->grant($row->objectName(), $row->appId(), $group, $row->objectType(), $row->permissionType())
+                : $writer->revoke($row->objectName(), $row->appId(), $group, $row->objectType(), $row->permissionType());
             $change = [
                 'row_key' => $key,
                 'app_id' => $row->appId(),
