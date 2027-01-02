@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.10 (unreleased)
+
+- BR-Freigabe-Switch in der Matrix wird wieder aus der BR-Registry (`approved_row_keys`) gerendert statt aus dem abgeleiteten Zeilenstatus: `applyApprovals` stuft serverseitig nur hoch, nie herunter, daher war ein ON-Schalter ohne Registry-Eintrag (z. B. Baseline-APPROVED) nicht umlegbar. `aria-checked` folgt jetzt `approvedRowKeys` (Fallback auf Status, wenn die Option fehlt); `js/main.js` befüllt `state.approvedRowKeys` aus `data.approved_row_keys` und reicht sie an `drawMatrix` durch. Test: `tests/js/approval-switch-smoke.cjs` (neu, red→grün) — `node tests/run-js.mjs` und `php tests/run.php` grün.
+
 ## 0.7.9 (unreleased)
 
 - Apps-Tab als kompakte Positivliste der aktivierten Apps: eine Zeile pro App (Name, ID, Version, ggf. gruppenbeschränkt), Details klappen pro App auf; Abdeckungs-Cluster und -Badges entfallen hier (Coverage siehe Matrix). Export der Appsliste als `apps-csv` und `apps-pdf` (neue Formate in ExportService + Config-Allowlist, Buttons im Apps-Tab; PDF als minimales textbasiertes PDF 1.4). 2 neue l10n-Schlüssel. Tests: `tests/unit/ExportServiceTest.php` (apps-csv/apps-pdf, Allowlist-Ablehnung), `tests/js/apps-view-smoke.cjs` (neu, red→grün), render-smoke angepasst — `php tests/run.php` und `node tests/run-js.mjs` grün.
