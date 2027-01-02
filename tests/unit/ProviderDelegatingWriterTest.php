@@ -25,6 +25,7 @@ namespace {
     use OCA\FlzPermissionMatrix\Model\MatrixRow;
     use OCA\FlzPermissionMatrix\Model\Snapshot;
     use OCA\FlzPermissionMatrix\PublicApi\V1\Contract;
+    use OCA\FlzPermissionMatrix\PublicApi\V1\DetailedPermissionChangeHandler;
     use OCA\FlzPermissionMatrix\PublicApi\V1\PermissionChangeHandler;
     use OCA\FlzPermissionMatrix\PublicApi\V1\PermissionChangeHandlerDescriptor;
     use OCA\FlzPermissionMatrix\PublicApi\V1\RegisterPermissionChangeHandlersEvent;
@@ -45,7 +46,7 @@ namespace {
         }
     }
 
-    final class PdwHandler implements PermissionChangeHandler {
+    class PdwHandler implements PermissionChangeHandler {
         /** @var list<array{0:string,1:string,2:string,3:string}> */
         public array $calls = [];
         /** @param list<string> $supportedObjects */
@@ -63,6 +64,22 @@ namespace {
         public function revoke(string $object, string $appId, string $group): array {
             $this->calls[] = ['revoke', $object, $appId, $group];
             return ['before' => 'X', 'after' => '-'];
+        }
+    }
+
+    final class PdwDetailedHandler extends PdwHandler implements DetailedPermissionChangeHandler {
+        /** @var list<array{0:string,1:string,2:string,3:string,4:string,5:string}> */
+        public array $detailedCalls = [];
+        public function supportsDetailed(string $objectType, string $object, string $permission, string $appId): bool {
+            return $appId === 'brstunden' && str_starts_with($permission, 'hours.');
+        }
+        public function grantDetailed(string $objectType, string $object, string $permission, string $appId, string $group): array {
+            $this->detailedCalls[] = ['grant', $objectType, $object, $permission, $appId, $group];
+            return ['before' => '["member"]', 'after' => '["member","chair"]'];
+        }
+        public function revokeDetailed(string $objectType, string $object, string $permission, string $appId, string $group): array {
+            $this->detailedCalls[] = ['revoke', $objectType, $object, $permission, $appId, $group];
+            return ['before' => '["member","chair"]', 'after' => '["member"]'];
         }
     }
 
@@ -160,6 +177,19 @@ namespace {
     $change = $service->apply($providerRow->key(), 'BR', RightChangeService::ACTION_GRANT, 'dpo-1');
     pdwAssertSame('X', $change['after_value'], 'apply muss den Nachher-Wert des Handlers persistieren.');
     pdwAssertSame(1, count($changes->records), 'Die Änderung muss im Audit-Log landen.');
+
+    // 8) DetailedPermissionChangeHandler: grant/revoke mit objectType + permissionType
+    $detailed = new PdwDetailedHandler('brstunden', ['Eigener Monatswert']);
+    $detailedDispatcher = pdwDispatcherWith($detailed);
+    $detailedWriter = new ProviderDelegatingWriter($detailedDispatcher);
+    pdwAssertSame(true, $detailedWriter->supports('Stundeneintrag', 'Eigener Monatswert', 'brstunden'), 'Detail-Zeile muss via supports abgedeckt sein.');
+    $result = $detailedWriter->grant('Eigener Monatswert', 'brstunden', 'BR-Vors.', 'Stundeneintrag', 'hours.entry.manage-own');
+    pdwAssertSame(['before' => '["member"]', 'after' => '["member","chair"]'], $result, 'grant muss die Detailed-Methode mit Vorher/Nachher nutzen.');
+    pdwAssertSame([['grant', 'Stundeneintrag', 'Eigener Monatswert', 'hours.entry.manage-own', 'brstunden', 'BR-Vors.']], $detailed->detailedCalls, 'grantDetailed muss objectType, Objekt, Permission, App und Gruppe erhalten.');
+    $result = $detailedWriter->revoke('Eigener Monatswert', 'brstunden', 'BR-Vors.', 'Stundeneintrag', 'hours.entry.manage-own');
+    pdwAssertSame('["member"]', $result['after'], 'revokeDetailed muss durchgereicht werden.');
+    pdwAssertSame('revoke', $detailed->detailedCalls[1][0], 'revoke muss als revoke an den Handler gehen.');
+    pdwAssertSame([], $detailed->calls, 'Bei Detailed-Handler darf nicht die Basis-grant-Methode aufgerufen werden.');
 
     echo 'ProviderDelegatingWriterTest passed' . PHP_EOL;
 }
